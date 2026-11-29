@@ -39,6 +39,7 @@ export function PlannerArchitecture({
   hiddenWallIds = [],
   hiddenOpeningIds = [],
   hiddenObjectIds = [],
+  temporarilyHiddenIds,
   hiddenFixtureIds = [],
 }: {
   scene: SceneModel;
@@ -50,6 +51,7 @@ export function PlannerArchitecture({
   hiddenWallIds?: readonly string[];
   hiddenOpeningIds?: readonly string[];
   hiddenObjectIds?: readonly string[];
+  temporarilyHiddenIds?: ReadonlySet<string>;
   hiddenFixtureIds?: readonly string[];
 }) {
   const hiddenWalls = useMemo(() => new Set(hiddenWallIds), [hiddenWallIds]);
@@ -88,7 +90,7 @@ export function PlannerArchitecture({
       })}
       {scene.builtIns.filter((item) => !hiddenObjects.has(item.id)).map((item) => (
         <ObjectBox key={item.id} item={item} walls={scene.walls} bathFrontEndZ={bathFrontEndZ}
-          selected={selectionId === item.id} onSelect={onSelect} />
+          selected={selectionId === item.id} hidden={temporarilyHiddenIds?.has(item.id) ?? false} onSelect={onSelect} />
       ))}
       {scene.fixtures
         .filter((fixture) => !hiddenFixtures.has(fixture.id))
@@ -169,16 +171,20 @@ function ObjectBox({
   walls,
   bathFrontEndZ,
   selected,
+  hidden,
   onSelect,
 }: {
   item: SceneObject<PlannerBuiltIn>;
   walls: readonly SceneWall[];
   bathFrontEndZ?: number;
   selected: boolean;
+  hidden: boolean;
   onSelect(id: string | null): void;
 }) {
   return (
     <group
+      name={item.id}
+      visible={!hidden}
       position={recessedPanelPosition(item, walls)}
       rotation={[0, item.rotationY, 0]}
       onClick={(event) => {
@@ -187,7 +193,7 @@ function ObjectBox({
       }}
     >
       <ParametricBuiltIn item={item} bathFrontEndZ={bathFrontEndZ} />
-      {selected ? (
+      {selected && !hidden ? (
         <mesh scale={item.size.map((value) => value * 1.015) as [number, number, number]} geometry={SHARED_BOX}>
           <meshBasicMaterial color="#d46f3a" wireframe transparent opacity={0.9} />
         </mesh>

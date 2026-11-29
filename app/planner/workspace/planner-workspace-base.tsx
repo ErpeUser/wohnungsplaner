@@ -39,6 +39,16 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
   const [planStage, setPlanStage] = useState<Konva.Stage | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [shoppingOpen, setShoppingOpen] = useState(false);
+  // View-only state: never write this to the planner document, history or storage.
+  const [temporarilyHiddenIds, setTemporarilyHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleObjectVisibility = useCallback((id: string) => {
+    setTemporarilyHiddenIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
   const openExport = useCallback(() => setExportOpen(true), []);
   const closeExport = useCallback(() => setExportOpen(false), []);
   const detailsOpen = state.panels.details;
@@ -245,6 +255,7 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
                 overlays={state.overlays}
                 onOverlayChange={state.setOverlay}
                 selectionId={state.selectionId}
+                temporarilyHiddenIds={temporarilyHiddenIds}
                 onSelect={state.select}
                 onMove={interactions.movePlacement}
                 onResize={interactions.resizePlacement}
@@ -259,6 +270,7 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
                     document={state.document}
                     activeRoomId={state.activeRoomId}
                     selectionId={state.selectionId}
+                    temporarilyHiddenIds={temporarilyHiddenIds}
                     cameraMode={state.cameraMode}
                     onSelect={state.select}
                     onToggleDoor={(openingId) => state.dispatch({ type: "toggleDoor", openingId })}
@@ -272,7 +284,7 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
           {state.warnings.length ? <p className="planner-canvas__warning">Hinweis: {state.warnings[0].message}</p> : null}
         </section>
         {state.panels.inspector ? (
-          <InspectorPanel document={state.document} selectionId={state.selectionId} dispatch={state.dispatch} select={state.select} />
+          <InspectorPanel document={state.document} selectionId={state.selectionId} dispatch={state.dispatch} select={state.select} temporarilyHiddenIds={temporarilyHiddenIds} onToggleVisibility={toggleObjectVisibility} />
         ) : null}
       </div>
 

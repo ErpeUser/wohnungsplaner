@@ -33,6 +33,7 @@ export type Planner3DProps = {
   document: PlannerDocumentV3;
   activeRoomId: string | null;
   selectionId: string | null;
+  temporarilyHiddenIds?: ReadonlySet<string>;
   onSelect(id: string | null): void;
   onReturn2D(): void;
   onToggleDoor?(openingId: string): void;
@@ -45,6 +46,7 @@ export function Planner3D({
   document,
   activeRoomId,
   selectionId,
+  temporarilyHiddenIds,
   onSelect,
   onReturn2D,
   onToggleDoor,
@@ -62,6 +64,7 @@ export function Planner3D({
   const tier = useMemo(() => qualityOverride ?? chooseQualityTier(), [qualityOverride]);
   const quality = useMemo(() => qualitySettings(tier), [tier]);
   const scene = useMemo(() => createSceneModel(document, activeRoomId), [activeRoomId, document]);
+  const visibilityKey = useMemo(() => JSON.stringify([...(temporarilyHiddenIds ?? [])].sort()), [temporarilyHiddenIds]);
   const orbitPose = useMemo(() => createOrbitPose(scene, activeRoomId), [activeRoomId, scene]);
   const initialOrbitCamera = useMemo<Point2>(() => {
     return {
@@ -191,10 +194,11 @@ export function Planner3D({
         <PlannerContextRecovery />
         <color attach="background" args={[activeRoomId === "balkon" ? "#dbe9ed" : "#e4e2dc"]} />
         <Suspense fallback={null}>
-          <PlannerLighting quality={quality} scene={scene} />
+          <PlannerLighting quality={quality} scene={scene} visibilityKey={visibilityKey} />
           <PlannerArchitecture
             scene={scene}
             selectionId={selectionId}
+            temporarilyHiddenIds={temporarilyHiddenIds}
             onSelect={onSelect}
             onToggleDoor={onToggleDoor}
             cutaway={cutawayEnabled}
@@ -207,10 +211,11 @@ export function Planner3D({
           <Furniture3D
             scene={scene}
             selectionId={selectionId}
+            temporarilyHiddenIds={temporarilyHiddenIds}
             onSelect={onSelect}
             hiddenObjectIds={cutaway.hiddenObjectIds}
           />
-          <RenderReady renderKey={`${activeRoomId ?? "all"}:${document.updatedAt}:${cameraMode}`} />
+          <RenderReady renderKey={`${activeRoomId ?? "all"}:${document.updatedAt}:${cameraMode}:${visibilityKey}`} />
         </Suspense>
         <CameraController
           document={document}

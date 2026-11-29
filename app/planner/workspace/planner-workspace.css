@@ -1169,6 +1169,30 @@
   margin-top: 14px;
 }
 
+.planner-visibility-toggle {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.planner-visibility-toggle > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+}
+
+.planner-visibility-toggle small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .planner-inspector__form {
   display: grid;
   gap: 14px;

@@ -15,6 +15,7 @@ type FurnitureLayerProps = {
   document: PlannerDocumentV3;
   activeRoomId: string | null;
   selectionId: string | null;
+  temporarilyHiddenIds?: ReadonlySet<string>;
   onSelect(id: string | null): void;
   onMove(id: string, position: Point2, options?: { disableGrid?: boolean }): CommandResult | null;
   onResize(id: string, scaleX: number, scaleZ: number): CommandResult | null;
@@ -33,7 +34,8 @@ export function FurnitureLayer(props: FurnitureLayerProps) {
           key={placement.id}
           placement={placement}
           document={props.document}
-          selected={placement.id === props.selectionId}
+          selected={placement.id === props.selectionId && !props.temporarilyHiddenIds?.has(placement.id)}
+          hidden={props.temporarilyHiddenIds?.has(placement.id) ?? false}
           onSelect={props.onSelect}
           onMove={props.onMove}
           onResize={props.onResize}
@@ -49,6 +51,7 @@ function FurnitureItem({
   placement,
   document,
   selected,
+  hidden,
   onSelect,
   onMove,
   onResize,
@@ -58,6 +61,7 @@ function FurnitureItem({
   placement: PlannerPlacement;
   document: PlannerDocumentV3;
   selected: boolean;
+  hidden: boolean;
   onSelect: FurnitureLayerProps["onSelect"];
   onMove: FurnitureLayerProps["onMove"];
   onResize: FurnitureLayerProps["onResize"];
@@ -129,6 +133,8 @@ function FurnitureItem({
         x={placement.position.x}
         y={placement.position.z}
         rotation={placement.rotation}
+        // Opacity affects only the scene canvas; Konva still draws the hit canvas.
+        opacity={hidden ? 0 : 1}
         draggable
         onPointerDown={(event) => {
           event.cancelBubble = true;

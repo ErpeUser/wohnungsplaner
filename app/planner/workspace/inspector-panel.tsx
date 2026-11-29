@@ -21,11 +21,14 @@ type InspectorPanelProps = {
   selectionId: string | null;
   dispatch(command: PlannerCommand): CommandResult;
   select(id: string | null): void;
+  temporarilyHiddenIds?: ReadonlySet<string>;
+  onToggleVisibility?(id: string): void;
 };
 
-export function InspectorPanel({ document, selectionId, dispatch, select }: InspectorPanelProps) {
+export function InspectorPanel({ document, selectionId, dispatch, select, temporarilyHiddenIds, onToggleVisibility }: InspectorPanelProps) {
   const selected = document.placements.find((placement) => placement.id === selectionId);
   const builtIn = document.builtIns.find((item) => item.id === selectionId);
+  const selectedObject = selected ?? builtIn;
 
   return (
     <aside id="planner-inspector" className="planner-panel planner-panel--inspector" aria-label="Eigenschaften" role="region">
@@ -34,6 +37,19 @@ export function InspectorPanel({ document, selectionId, dispatch, select }: Insp
         <h2>Eigenschaften</h2>
         <p>{selected ? "Position und Maß präzise anpassen." : builtIn ? "Fest eingebautes Element." : "Element im Plan auswählen."}</p>
       </header>
+      {selectedObject && onToggleVisibility ? (
+        <label className="planner-visibility-toggle">
+          <span>
+            <input
+              type="checkbox"
+              checked={temporarilyHiddenIds?.has(selectedObject.id) ?? false}
+              onChange={() => onToggleVisibility(selectedObject.id)}
+            />
+            Vorübergehend unsichtbar (2D/3D)
+          </span>
+          <small>Bleibt am selben Ort auswählbar. Gilt nur bis zum Neuladen dieser Seite.</small>
+        </label>
+      ) : null}
       {selected ? <PlacementFields key={selected.id} document={document} placement={selected} dispatch={dispatch} select={select} /> : builtIn ? (
         <div className="planner-built-in-options">
           <div className="planner-locked-state">

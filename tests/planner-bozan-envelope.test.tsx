@@ -1,13 +1,13 @@
 import React, { act } from "react";
 import { createRoot, extend, type RootState } from "@react-three/fiber";
-import { Box3, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3, type Scene, type WebGLRenderer } from "three";
+import { Box3, ExtrudeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Raycaster, Vector3, type Scene, type WebGLRenderer } from "three";
 import { expect, test } from "vitest";
 
 import { createReviewScene } from "../app/planner/review/review-models.ts";
 import { Furniture3D } from "../app/planner/scene-3d/furniture.tsx";
 import { getPlannerMaterial } from "../app/planner/scene-3d/materials.ts";
 
-extend({ Group, Mesh, ExtrudeGeometry });
+extend({ Group, Mesh, MeshBasicMaterial, ExtrudeGeometry });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 async function renderedTable() {
@@ -23,6 +23,34 @@ async function renderedTable() {
   return { scene: state!.scene, inputUnchanged: () => JSON.stringify(review.scene) === input,
     async dispose() { await act(async () => root.unmount()); } };
 }
+
+test("temporarily hidden 3D furniture stays in the scene and remains raycast-selectable", async () => {
+  const canvas = document.createElement("canvas");
+  const gpu = { render() {}, setSize() {}, setPixelRatio() {}, domElement: canvas, shadowMap: { enabled: false } } as unknown as WebGLRenderer;
+  const root = createRoot(canvas);
+  await root.configure({ gl: gpu, frameloop: "never", size: { width: 800, height: 600, top: 0, left: 0 } });
+  const review = createReviewScene("dining-table-bozan-110");
+  const id = review.scene.placements[0].id;
+  const before = JSON.stringify(review.scene);
+  let state: RootState | undefined;
+  const draw = async (hiddenIds?: ReadonlySet<string>) => {
+    await act(async () => { state = root.render(<Furniture3D scene={review.scene} selectionId={id} onSelect={() => {}} temporarilyHiddenIds={hiddenIds} />).getState(); });
+    state!.scene.updateMatrixWorld(true);
+    return state!.scene.getObjectByName(id)!;
+  };
+  try {
+    const visible = await draw();
+    expect(visible.visible).toBe(true);
+    const hidden = await draw(new Set([id]));
+    expect(hidden).toBe(visible);
+    expect(hidden.visible).toBe(false);
+    const center = new Box3().setFromObject(hidden).getCenter(new Vector3());
+    const ray = new Raycaster(new Vector3(center.x, center.y + 2, center.z), new Vector3(0, -1, 0));
+    expect(ray.intersectObject(hidden, true).length).toBeGreaterThan(0);
+    expect((await draw()).visible).toBe(true);
+    expect(JSON.stringify(review.scene)).toBe(before);
+  } finally { await act(async () => root.unmount()); }
+});
 
 function meshes(scene: Scene) {
   const result: Mesh[] = [];

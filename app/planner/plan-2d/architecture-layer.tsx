@@ -9,20 +9,20 @@ type Props = ComponentProps<typeof BaseLayer>;
 const DETAILS = new Set(['bath-towel-hooks-wood-black', 'hall-tejo-art-plates', 'hall-between-door-decor',"hall-wall-vase-light","hall-wall-vase-brown","hall-wheat-print"]);
 const refined = (item: PlanObjectDescriptor) => (DETAILS.has(item.catalogId ?? '') || item.catalogId?.startsWith('hall-woven-basket-')) && Boolean(item.metadata?.notes?.includes(INTERIOR_REVISION));
 
-function KitchenFloorPatch({ item, onSelect }: { item: PlanObjectDescriptor; onSelect?: Props['onSelect'] }) {
+function KitchenFloorPatch({ item, onSelect, hidden }: { item: PlanObjectDescriptor; onSelect?: Props['onSelect']; hidden: boolean }) {
   const faces = useMemo(() => kitchenTileFaces(item.points, KITCHEN_REFERENCE.tilePitch, KITCHEN_REFERENCE.tileGrout), [item.points]);
-  return <Group onClick={e => { e.cancelBubble = true; onSelect?.(item.id); }} onTap={e => { e.cancelBubble = true; onSelect?.(item.id); }}>
+  return <Group opacity={hidden ? 0 : 1} onClick={e => { e.cancelBubble = true; onSelect?.(item.id); }} onTap={e => { e.cancelBubble = true; onSelect?.(item.id); }}>
     <Line points={item.points.flatMap(p => [p.x, p.z])} closed fill='#aaa9a1' strokeEnabled={false} />
     {faces.map((f, i) => <Rect key={i} x={f.x} y={f.z} width={f.width} height={f.depth} fill={f.fill} strokeEnabled={false} listening={false} />)}
   </Group>;
 }
 
 export function ArchitectureLayer(props: Props) {
-  const { scene, onSelect } = props;
+  const { scene, onSelect, temporarilyHiddenIds } = props;
   const { floor, objects } = useMemo(() => partitionInteriorPlan(scene.builtIns), [scene.builtIns]);
   return <Layer>
     <BaseLayer {...props} scene={{ ...scene, builtIns: [] }} />
-    <Group>{floor.map(item => <KitchenFloorPatch key={item.id} item={item} onSelect={onSelect} />)}</Group>
+    <Group>{floor.map(item => <KitchenFloorPatch key={item.id} item={item} onSelect={onSelect} hidden={temporarilyHiddenIds?.has(item.id) ?? false} />)}</Group>
     <BaseLayer {...props} scene={{ ...scene, rooms: [], walls: [], openings: [], builtIns: objects.filter(item => !refined(item)) }} />
     <Group>
       {objects.filter(refined).map(item => {
@@ -31,7 +31,7 @@ export function ArchitectureLayer(props: Props) {
         const [a, b, c] = item.points;
         const width = Math.hypot(b.x - a.x, b.z - a.z), depth = Math.hypot(c.x - b.x, c.z - b.z);
         const rotation = Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
-        return <Group key={item.id} x={center.x} y={center.z} rotation={rotation}
+        return <Group key={item.id} x={center.x} y={center.z} rotation={rotation} opacity={temporarilyHiddenIds?.has(item.id) ? 0 : 1}
           onClick={e => { e.cancelBubble = true; onSelect?.(item.id); }}
           onTap={e => { e.cancelBubble = true; onSelect?.(item.id); }}>
           <Rect x={-width / 2} y={-depth / 2} width={width} height={depth} fill='rgba(214,190,153,0.2)' stroke='#a98a62' strokeWidth={.008} hitStrokeWidth={.09} />

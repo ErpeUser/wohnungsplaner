@@ -34,12 +34,14 @@ export function Furniture3D({
   selectionId,
   onSelect,
   hiddenObjectIds = [],
+  temporarilyHiddenIds,
   assetOrigins = plannerAssetOrigins(),
 }: {
   scene: SceneModel;
   selectionId: string | null;
   onSelect(id: string | null): void;
   hiddenObjectIds?: readonly string[];
+  temporarilyHiddenIds?: ReadonlySet<string>;
   assetOrigins?: ReadonlySet<string>;
 }) {
   const hiddenObjects = useMemo(() => new Set(hiddenObjectIds), [hiddenObjectIds]);
@@ -52,6 +54,7 @@ export function Furniture3D({
           key={`${item.id}:${item.catalogId}:${item.size.join(":")}`}
           item={item}
           selected={selectionId === item.id}
+          hidden={temporarilyHiddenIds?.has(item.id) ?? false}
           onSelect={onSelect}
           assetOrigins={assetOrigins}
         />
@@ -63,11 +66,13 @@ export function Furniture3D({
 function FurnitureInstance({
   item,
   selected,
+  hidden,
   onSelect,
   assetOrigins,
 }: {
   item: SceneObject<PlannerPlacement>;
   selected: boolean;
+  hidden: boolean;
   onSelect(id: string | null): void;
   assetOrigins: ReadonlySet<string>;
 }) {
@@ -117,6 +122,9 @@ function FurnitureInstance({
 
   return (
     <group
+      name={item.id}
+      // Three.js raycasting is independent of Object3D.visible: keep the mesh and its handlers mounted.
+      visible={!hidden}
       position={furnitureWorldPosition(item, renderTransform)}
       rotation={[0, item.rotationY, 0]}
       scale={renderTransform.scale}
@@ -126,7 +134,7 @@ function FurnitureInstance({
       }}
     >
       {content}
-      {selected ? (
+      {selected && !hidden ? (
         <mesh position={[0, 0.5, 0]} scale={[1.035, 1.035, 1.035]} geometry={SHARED_BOX}>
           <meshBasicMaterial color="#d46f3a" wireframe transparent opacity={0.88} depthTest={false} />
         </mesh>

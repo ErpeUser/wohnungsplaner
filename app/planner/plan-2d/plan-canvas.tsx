@@ -28,6 +28,7 @@ type PlanCanvasProps = {
   overlays: PlannerViewPreferences["overlays"];
   onOverlayChange(overlay: keyof PlannerViewPreferences["overlays"], visible: boolean): void;
   selectionId: string | null;
+  temporarilyHiddenIds?: ReadonlySet<string>;
   onSelect(id: string | null): void;
   onMove: React.ComponentProps<typeof FurnitureLayer>["onMove"];
   onResize: React.ComponentProps<typeof FurnitureLayer>["onResize"];
@@ -56,6 +57,7 @@ export function PlanCanvas({
   overlays,
   onOverlayChange,
   selectionId,
+  temporarilyHiddenIds,
   onSelect,
   onMove,
   onResize,
@@ -203,6 +205,7 @@ export function PlanCanvas({
         document={document}
         activeRoomId={activeRoomId}
         selectionId={selectionId}
+        temporarilyHiddenIds={temporarilyHiddenIds}
         onSelect={onSelect}
         onMove={onMove}
         onResize={onResize}
@@ -222,6 +225,7 @@ type InteractivePlanStageProps = {
   document: PlannerDocumentV3;
   activeRoomId: string | null;
   selectionId: string | null;
+  temporarilyHiddenIds?: ReadonlySet<string>;
   onSelect: PlanCanvasProps["onSelect"];
   onMove: PlanCanvasProps["onMove"];
   onResize: PlanCanvasProps["onResize"];
@@ -238,6 +242,7 @@ function InteractivePlanStage({
   document,
   activeRoomId,
   selectionId,
+  temporarilyHiddenIds,
   onSelect,
   onMove,
   onResize,
@@ -295,6 +300,7 @@ function InteractivePlanStage({
           document={document}
           activeRoomId={activeRoomId}
           selectionId={selectionId}
+          temporarilyHiddenIds={temporarilyHiddenIds}
           onSelect={onSelect}
           onToggleDoor={onToggleDoor}
         />
@@ -329,11 +335,12 @@ function InteractivePlanStage({
       >
         {layersReady ? (
           <>
-            <ArchitectureLayer scene={scene} selectionId={selectionId} onToggleDoor={onToggleDoor} onSelect={onSelect} />
+            <ArchitectureLayer scene={scene} selectionId={selectionId} temporarilyHiddenIds={temporarilyHiddenIds} onToggleDoor={onToggleDoor} onSelect={onSelect} />
             <FurnitureLayer
               document={document}
               activeRoomId={activeRoomId}
               selectionId={selectionId}
+              temporarilyHiddenIds={temporarilyHiddenIds}
               onSelect={onSelect}
               onMove={onMove}
               onResize={onResize}
@@ -364,6 +371,7 @@ function PlanSvgFallback({
   document,
   activeRoomId,
   selectionId,
+  temporarilyHiddenIds,
   onSelect,
   onToggleDoor,
 }: {
@@ -374,6 +382,7 @@ function PlanSvgFallback({
   document: PlannerDocumentV3;
   activeRoomId: string | null;
   selectionId: string | null;
+  temporarilyHiddenIds?: ReadonlySet<string>;
   onSelect: PlanCanvasProps["onSelect"];
   onToggleDoor: PlanCanvasProps["onToggleDoor"];
 }) {
@@ -409,12 +418,15 @@ function PlanSvgFallback({
         <line key={wall.id} x1={wall.start.x} y1={wall.start.z} x2={wall.end.x} y2={wall.end.z} stroke="#1f3033" strokeWidth={wall.thickness} strokeLinecap="square" />
       ))}
       {scene.builtIns.map((item) => (
-        <polygon key={item.id} points={points(item.points)} fill="#e8e3da" stroke="#596466" strokeWidth="0.025" />
+        <polygon key={item.id} points={points(item.points)} fill="#e8e3da" stroke="#596466" strokeWidth="0.025"
+          opacity={temporarilyHiddenIds?.has(item.id) ? 0 : 1}
+          onClick={(event) => { event.stopPropagation(); onSelect(item.id); }} />
       ))}
       {placements.map((item) => (
         <polygon
           key={item.id}
           points={points(placementPolygon(item))}
+          opacity={temporarilyHiddenIds?.has(item.id) ? 0 : 1}
           fill={item.id === selectionId ? "#d9a36d" : "#f1ece3"}
           stroke={item.id === selectionId ? "#b75f24" : "#596466"}
           strokeWidth={item.id === selectionId ? 0.045 : 0.025}

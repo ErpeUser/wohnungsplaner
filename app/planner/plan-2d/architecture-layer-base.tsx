@@ -14,7 +14,7 @@ const FLOOR_COLORS: Record<string, string> = {
   "balcony-floor-beige": "#c6b386",
 };
 
-export function ArchitectureLayer({ scene, selectionId, onToggleDoor, onSelect }: { scene: PlanScene; selectionId?: string | null; onToggleDoor?(openingId: string): void; onSelect?(id: string | null): void }) {
+export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, onToggleDoor, onSelect }: { scene: PlanScene; selectionId?: string | null; temporarilyHiddenIds?: ReadonlySet<string>; onToggleDoor?(openingId: string): void; onSelect?(id: string | null): void }) {
   return (
     <Group listening>
       {scene.rooms.map((room) => (
@@ -55,7 +55,8 @@ export function ArchitectureLayer({ scene, selectionId, onToggleDoor, onSelect }
         const box = polygonBounds(item.points);
         // Stacked kitchen elements share a 2D footprint. Label the selection;
         // full names and evidence remain available in the object list/inspector.
-        const selected = item.id === selectionId;
+        const hidden = temporarilyHiddenIds?.has(item.id) ?? false;
+        const selected = item.id === selectionId && !hidden;
         const showLabel = selected && !item.catalogId?.startsWith("floor-zone-")
           && !item.catalogId?.startsWith("zimmer1-")
           && item.catalogId !== "wall-finish-taupe"
@@ -65,7 +66,7 @@ export function ArchitectureLayer({ scene, selectionId, onToggleDoor, onSelect }
           && item.catalogId !== "sanitary-washbasin"
           && (box.maxX - box.minX) * (box.maxZ - box.minZ) > 0.08;
         return (
-          <Group key={item.id}>
+          <Group key={item.id} opacity={hidden ? 0 : 1}>
             <Line
               points={flatten(item.points)}
               closed

@@ -9,9 +9,11 @@ import type { SceneModel } from "./scene-model.ts";
 export function PlannerLighting({
   quality,
   scene,
+  visibilityKey,
 }: {
   quality: QualitySettings;
   scene: SceneModel;
+  visibilityKey?: string;
 }) {
   const width = Math.max(3, scene.bounds.maxX - scene.bounds.minX);
   const depth = Math.max(3, scene.bounds.maxZ - scene.bounds.minZ);
@@ -65,6 +67,7 @@ export function PlannerLighting({
       ))}
       {quality.effects ? (
         <ContactShadows
+          key={visibilityKey}
           position={[scene.center[0], 0.018, scene.center[2]]}
           opacity={0.28}
           scale={Math.max(width, depth) * 1.4}

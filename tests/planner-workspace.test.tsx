@@ -22,8 +22,8 @@ vi.mock("react-konva", () => ({
 vi.mock("konva", () => ({ default: { pixelRatio: 1 } }));
 
 vi.mock("../app/planner/scene-3d/planner-3d.tsx", () => ({
-  Planner3D: ({ onReturn2D, onToggleDoor, cameraMode }: { onReturn2D(): void; onToggleDoor(id: string): void; cameraMode: string }) => (
-    <div data-testid="mock-planner-3d" data-camera-mode={cameraMode}>
+  Planner3D: ({ onReturn2D, onToggleDoor, cameraMode, temporarilyHiddenIds }: { onReturn2D(): void; onToggleDoor(id: string): void; cameraMode: string; temporarilyHiddenIds?: ReadonlySet<string> }) => (
+    <div data-testid="mock-planner-3d" data-camera-mode={cameraMode} data-hidden-ids={[...(temporarilyHiddenIds ?? [])].join(",")}>
       <button type="button" onClick={onReturn2D}>Zu 2D</button>
       <button type="button" aria-label="3D-Türgriff Zimmer 1" onClick={() => onToggleDoor("zimmer1-door")}>Griff</button>
     </div>
@@ -36,6 +36,40 @@ import { PlannerWorkspace } from "../app/planner/workspace/planner-workspace.tsx
 import { ShoppingListDrawer } from "../app/planner/workspace/shopping-list-drawer.tsx";
 
 describe("PlannerWorkspace", () => {
+  test("temporarily hides individual products across views without changing the saved plan", async () => {
+    const user = userEvent.setup();
+    const store = createPlannerStore({ initialDocument: structuredClone(DEFAULT_APARTMENT_DOCUMENT) });
+    const first = "living-kaleo-chair-west";
+    const second = "living-kaleo-chair-east";
+    store.getState().setActiveRoom("wohnkueche");
+    store.getState().select(first);
+    const before = store.getState().document;
+    const view = render(<PlannerWorkspace store={store} />);
+    const toggle = () => screen.getByRole("checkbox", { name: /Vorübergehend unsichtbar/ }) as HTMLInputElement;
+    expect(toggle().checked).toBe(false);
+    await user.click(toggle());
+    expect(toggle().checked).toBe(true);
+    act(() => store.getState().select(second));
+    expect(toggle().checked).toBe(false);
+    await user.click(toggle());
+    await user.click(screen.getByRole("button", { name: "3D-Ansicht" }));
+    const scene = await screen.findByTestId("mock-planner-3d");
+    expect(scene.getAttribute("data-hidden-ids")).toBe(first + "," + second);
+    act(() => store.getState().select(first));
+    expect(toggle().checked).toBe(true);
+    await user.click(toggle());
+    expect(scene.getAttribute("data-hidden-ids")).toBe(second);
+    await user.click(screen.getByRole("button", { name: "2D-Ansicht" }));
+    act(() => store.getState().select(second));
+    expect(toggle().checked).toBe(true);
+    expect(store.getState().document).toBe(before);
+    expect(store.getState().canUndo).toBe(false);
+    view.unmount();
+    render(<PlannerWorkspace store={store} />);
+    expect(toggle().checked).toBe(false);
+    expect(store.getState().document).toBe(before);
+  });
+
   test("lists the linked existing furniture in Zimmer 1 without charging it again", () => {
     render(<ShoppingListDrawer document={DEFAULT_APARTMENT_DOCUMENT} activeRoomId="zimmer1" onClose={()=>undefined}/>);
     const dialog=within(screen.getByRole("dialog",{name:"Einkaufsliste"}));
