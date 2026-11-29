@@ -35,6 +35,19 @@ test('supplier west chain equals 2562 mm',()=>{
   assert.deepEqual(kitchenModuleWidths(),[.45,.15,.6,.6,.112,.65]);assert.ok(Math.abs(kitchenModuleWidths().reduce((a,b)=>a+b,0)-2.562)<1e-9);
 });
 test('tile size uses the measured 20-cm apartment reference',()=>assert.equal(KITCHEN_REFERENCE.tilePitch,.2));
+test('supplier perspectives 5-8: L-shaped floor follows cabinet ends and niche, with a shallower parquet transition',()=>{
+  const north=get('builtin-kitchen-tile-north'),west=get('builtin-kitchen-tile-west');
+  const bounds=(item:typeof north)=>[item.position.x-item.size.width/2,item.position.z-item.size.depth/2,item.position.x+item.size.width/2,item.position.z+item.size.depth/2].map(n=>Number(n.toFixed(3)));
+  assert.deepEqual(bounds(north),[.06,3.53,2.44,4.78]);
+  assert.deepEqual(bounds(west),[.06,4.78,1.31,6.092]);
+  assert.equal(north.size.depth,1.25);
+  assert.equal(west.size.width,1.25);
+  assert.equal(north.metadata?.confidence,'estimated');
+  assert.match(north.metadata?.source??'',/5-8/);
+  assert.equal(west.elevation,north.elevation);
+  assert.equal(north.materialVariants?.main,west.materialVariants?.main);
+  assert.equal(west.collision,'decorative');
+});
 test('appliances and user-movable furniture are retained',()=>{
   const original=structuredClone(DEFAULT_APARTMENT_DOCUMENT),snapshot=structuredClone(original),result=refineRoomLayout(original);
   assert.deepEqual(original,snapshot);assert.equal(result.placements,original.placements);assert.equal(result.assets,original.assets);assert.equal(result.doorStates,original.doorStates);
