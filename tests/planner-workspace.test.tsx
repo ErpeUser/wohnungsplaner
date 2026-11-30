@@ -100,7 +100,9 @@ describe("PlannerWorkspace", () => {
     expect(allTab.getAttribute("aria-selected")).toBe("true");
     expect(dialog.getByRole("heading", { name: "WC-Teppich · Beige mit Fransen" })).toBeTruthy();
     expect(dialog.getByRole("heading", { name: "Polsterbett Bliss" })).toBeTruthy();
-    expect(dialog.getByText(/2[.\s]304,11/)).toBeTruthy();
+    expect(dialog.getByText(/2[.\s]423,11/)).toBeTruthy();
+    expect(dialog.getByRole("heading", { name: "Luca Bessoni Fellteppich Margarete · Beige" })).toBeTruthy();
+    expect(dialog.queryByRole("heading", { name: "Kunstkaninchen-Plüschteppich Elfenbein" })).toBeNull();
     await user.click(roomTab);
     act(() => { store.getState().setActiveRoom("wc"); });
     expect(dialog.getByRole("heading", { name: "WC-Teppich · Beige mit Fransen" })).toBeTruthy();
