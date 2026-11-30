@@ -7,6 +7,9 @@ export const KITCHEN_FLOOR_REFERENCE = Object.freeze({
   originZ: 3.53,
   clearNorthWidth: 2.38,
   armDepth: 1.25,
+  // BD19929-2.PDF, pp. 5-8: the tile edge is visibly recessed.
+  // Approx. 13 cm from the front perspectives on pp. 5 and 7, not a dimensioned value.
+  westEndInset: 0.13,
 });
 
 const NORTH_TILE = "builtin-kitchen-tile-north";
@@ -14,8 +17,9 @@ const WEST_TILE = "builtin-kitchen-tile-west";
 const EDGE_IDS = ["builtin-kitchen-base-west", "builtin-kitchen-worktop-west"];
 const round = (value: number) => Number(value.toFixed(6));
 
-/** Keep the two L-shaped patches contiguous and the west end flush with the
- * outermost cabinet/worktop edge. Also repairs older saved scene geometry.
+/** Keep the two L-shaped patches contiguous and stop the west arm before the
+ * outermost cabinet/worktop edge by the supplier-perspective inset.
+ * Also repairs older saved scene geometry.
  * No furniture positions or unrelated built-ins are changed.
  */
 export function alignKitchenFloorZones<T extends { id: string; builtIns: PlannerBuiltIn[] }>(document: T): T {
@@ -25,9 +29,9 @@ export function alignKitchenFloorZones<T extends { id: string; builtIns: Planner
   if (edges.some(item => !item)) return document;
   if (![NORTH_TILE, WEST_TILE].every(id => items.some(item => item.id === id && item.roomId === "wohnkueche" && item.catalogId === "floor-zone-kitchen"))) return document;
 
-  const { originX, originZ, clearNorthWidth, armDepth } = KITCHEN_FLOOR_REFERENCE;
+  const { originX, originZ, clearNorthWidth, armDepth, westEndInset } = KITCHEN_FLOOR_REFERENCE;
   const splitZ = round(originZ + armDepth);
-  const endZ = round(Math.max(...edges.flatMap(item => item ? placementPolygon(item).map(point => point.z) : [])));
+  const endZ = round(Math.max(...edges.flatMap(item => item ? placementPolygon(item).map(point => point.z) : [])) - westEndInset);
   if (!Number.isFinite(endZ) || endZ <= splitZ) return document;
 
   let changed = false;

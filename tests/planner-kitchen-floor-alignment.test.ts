@@ -22,15 +22,15 @@ const maxX = (points: readonly Point2[]) => Math.max(...points.map(point => poin
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
 const runEnd = (doc: PlannerDocumentV3) => Math.max(...[WEST_BASE, WEST_TOP].map(id => maxZ(placementPolygon(get(doc, id)))));
 
-test("the base plan's tiles finish flush with the outermost appliance-run edge, including the worktop", () => {
+test("the base plan's tiles stop 13 cm before the outermost appliance-run edge as shown in the supplier perspectives", () => {
   const doc = DEFAULT_APARTMENT_DOCUMENT;
-  near(maxZ(placementPolygon(get(doc, WEST_TILE))), runEnd(doc));
+  near(maxZ(placementPolygon(get(doc, WEST_TILE))), runEnd(doc) - .13);
 });
 
-test("both scene builders repair stale floor patches against the actual loaded cabinet positions", () => {
+test("both scene builders repair stale floor patches with the PDF-derived inset", () => {
   const doc = structuredClone(refineRoomLayout(DEFAULT_APARTMENT_DOCUMENT));
-  // Older saves can have the earlier short tile patch alongside the refined cabinets.
-  Object.assign(get(doc, WEST_TILE), { position: { x: .725, z: 5.466 }, size: { width: 1.45, depth: 1.132, height: .018 } });
+  // A saved plan from the previous (incorrectly flush) revision must also be repaired.
+  Object.assign(get(doc, WEST_TILE), { position: { x: .685, z: 5.436 }, size: { width: 1.25, depth: 1.312, height: .003 } });
   Object.assign(get(doc, NORTH_TILE), { position: { x: 1.225, z: 4.185 }, size: { width: 2.45, depth: 1.43, height: .018 } });
   const snapshot = structuredClone(doc);
   const plan = createPlanScene(doc, { activeRoomId: "wohnkueche", overlays: doc.viewPreferences.overlays });
@@ -38,7 +38,7 @@ test("both scene builders repair stale floor patches against the actual loaded c
   const north = plan.builtIns.find(item => item.id === NORTH_TILE)!.points;
   const west = plan.builtIns.find(item => item.id === WEST_TILE)!.points;
   near(runEnd(doc), 6.092);
-  near(maxZ(west), runEnd(doc));
+  near(maxZ(west), runEnd(doc) - .13);
   near(minZ(west), maxZ(north));
   near(minX(west), .06);
   near(maxX(west), 1.31);
@@ -54,12 +54,12 @@ test("both scene builders repair stale floor patches against the actual loaded c
   assert.deepEqual(doc, snapshot, "scene creation must not mutate the loaded plan");
 });
 
-test("the actual 2D and 3D tile faces reach the straight-run end without scaling the 20 cm grid", () => {
+test("the actual 2D and 3D tile faces reach the recessed tile edge without scaling the 20 cm grid", () => {
   const doc = refineRoomLayout(DEFAULT_APARTMENT_DOCUMENT);
   const item = get(doc, WEST_TILE);
   const faces = kitchenTileFaces(placementPolygon(item));
   const mesh = createKitchenTiles(item.size.width, item.size.depth, item.position.x, item.position.z);
-  near(Math.max(...faces.map(face => face.z + face.depth)), runEnd(doc));
-  near(Math.max(...Array.from(mesh.positions).filter((_, index) => index % 3 === 2)) + item.position.z, runEnd(doc));
+  near(Math.max(...faces.map(face => face.z + face.depth)), runEnd(doc) - .13);
+  near(Math.max(...Array.from(mesh.positions).filter((_, index) => index % 3 === 2)) + item.position.z, runEnd(doc) - .13);
   assert.ok(faces.some(face => Math.abs(face.width - .198) < 1e-6 && Math.abs(face.depth - .198) < 1e-6));
 });
