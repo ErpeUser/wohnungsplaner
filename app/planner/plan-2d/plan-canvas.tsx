@@ -437,6 +437,7 @@ function PlanSvgFallback({
           onClick={(event) => { event.stopPropagation(); onSelect(item.id); }}
         />
       ))}
+      {scene.openings.map(opening => opening.sillFootprint ? <polygon key={opening.id + "-sill"} points={points(opening.sillFootprint)} fill="#f3f0e9" stroke="#928e85" strokeWidth="0.012" pointerEvents="none" /> : null)}
       {scene.openings.map((opening) => (
         <line
           key={opening.id}

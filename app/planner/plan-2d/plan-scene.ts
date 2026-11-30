@@ -1,5 +1,6 @@
 import { openingSegment, placementPolygon } from "../domain/geometry.ts";
 import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
+import { livingWindowDetail } from "../domain/window-details.ts";
 import type {
   PlannerDocumentV3,
   PlannerMetadata,
@@ -41,6 +42,7 @@ export type PlanOpeningDescriptor = {
   start: Point2;
   end: Point2;
   state: "open" | "closed" | null;
+  sillFootprint?: Point2[];
 };
 
 export type PlanObjectDescriptor = {
@@ -161,6 +163,7 @@ export function createPlanScene(
         width: opening.width,
         start: segment.start,
         end: segment.end,
+        sillFootprint: livingWindowDetail(document, opening)?.sillFootprint,
         state: opening.kind === "door" ? document.doorStates[opening.id] ?? "closed" : null,
       };
     });

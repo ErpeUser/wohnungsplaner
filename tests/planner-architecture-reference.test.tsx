@@ -6,6 +6,7 @@ import { expect, test } from "vitest";
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
 import { PlannerArchitecture } from "../app/planner/scene-3d/architecture.tsx";
 import { createSceneModel, type SceneModel } from "../app/planner/scene-3d/scene-model.ts";
+import { createPlanScene } from "../app/planner/plan-2d/plan-scene.ts";
 
 extend({ Group, Mesh, ExtrudeGeometry });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -120,5 +121,63 @@ test("the WC plate has two broad light rockers separated by a recessed vertical 
     expect(bounds.getCenter(new Vector3()).x).toBeCloseTo(flush.position[0], 4);
     expect(bounds.getCenter(new Vector3()).z).toBeCloseTo(flush.position[2], 4);
     expect(bounds.min.y).toBeCloseTo(1.02, 4);
+  } finally { await model.dispose(); }
+});
+
+test("Wohnkueche reference windows have separate sash glazing, low fixed lights and real inward projecting sills in both views", async () => {
+  const source = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "wohnkueche");
+  const plan = createPlanScene(DEFAULT_APARTMENT_DOCUMENT, { activeRoomId: "wohnkueche", overlays: DEFAULT_APARTMENT_DOCUMENT.viewPreferences.overlays });
+  const model = await renderedArchitecture({
+    ...source, floors: [], walls: [], doors: [], builtIns: [], placements: [], fixtures: [],
+  });
+  try {
+    for (const id of ["living-east-window", "living-feature-window"]) {
+      const window = source.windows.find(item => item.id === id)!;
+      const group = model.scene.getObjectByName("window-" + id)!;
+      expect(group).toBeDefined();
+      const upper = group.getObjectByName("sash-upper")!;
+      const lower = group.getObjectByName("glass-lower")!;
+      const sill = group.getObjectByName("window-sill")!;
+      expect(upper).toBeDefined();
+      expect(lower).toBeDefined();
+      expect(sill).toBeInstanceOf(Mesh);
+      expect(group.getObjectByName("glass-full") !== undefined).toBe(id === "living-feature-window");
+      const glass = upper.getObjectByName("glass-upper")!;
+      expect(surfaceMaterial(glass).transmission).toBeGreaterThan(0.8);
+      expect(surfaceMaterial(lower).transmission).toBeGreaterThan(0.8);
+      expect(sill.scale.x).toBeCloseTo(window.width + 0.08, 5);
+      expect(sill.scale.y).toBeCloseTo(0.035, 5);
+      expect(sill.position.y + sill.scale.y / 2).toBeCloseTo(-window.height / 2, 5);
+      const footprint = plan.openings.find(item => item.id === id)?.sillFootprint;
+      expect(footprint).toHaveLength(4);
+      const corners = [-1, 1].flatMap(x => [-1, 1].map(z => group.localToWorld(new Vector3(x * sill.scale.x / 2, sill.position.y, sill.position.z + z * sill.scale.z / 2))));
+      for (const point of footprint!) {
+        expect(corners.some(corner => Math.hypot(corner.x - point.x, corner.z - point.z) < 1e-5)).toBe(true);
+      }
+    }
+  } finally { await model.dispose(); }
+});
+
+test("balcony doors have separated upper and lower glazing and vertical window-style handles while retaining door poses", async () => {
+  const source = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, null);
+  const doors = source.doors.filter(door => ["living-loggia-door", "zimmer2-balcony-door"].includes(door.id));
+  const model = await renderedArchitecture({
+    ...source, floors: [], walls: [], windows: [], builtIns: [], placements: [], fixtures: [], doors,
+  });
+  try {
+    expect(doors).toHaveLength(2);
+    for (const door of doors) {
+      const leaf = model.scene.getObjectByName("door-" + door.id)!;
+      const lower = leaf.getObjectByName("balcony-glass-lower")!;
+      const upper = leaf.getObjectByName("balcony-glass-upper")!;
+      const rail = leaf.getObjectByName("balcony-crossrail")!;
+      expect(lower).toBeDefined();
+      expect(upper).toBeDefined();
+      expect(rail).toBeDefined();
+      expect(surfaceMaterial(upper).transmission).toBeGreaterThan(0.8);
+      expect(upper.position.y - upper.scale.y / 2).toBeGreaterThan(lower.position.y + lower.scale.y / 2);
+      expect(leaf.getObjectByName("balcony-window-handle")).toBeDefined();
+      expect(leaf.rotation.y).toBeCloseTo(-door.baseAngle, 5);
+    }
   } finally { await model.dispose(); }
 });

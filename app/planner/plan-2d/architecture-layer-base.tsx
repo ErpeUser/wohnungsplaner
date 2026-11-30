@@ -118,6 +118,7 @@ function OpeningShape({ opening, onToggleDoor }: { opening: PlanOpeningDescripto
     const normal = segmentNormal(opening.start, opening.end, 0.038);
     return (
       <Group>
+        {opening.sillFootprint ? <Line points={flatten(opening.sillFootprint)} closed fill="#f3f0e9" stroke="#928e85" strokeWidth={0.012} listening={false} /> : null}
         <Line points={common} stroke="#f7f5ef" strokeWidth={0.18} />
         <Line points={common} stroke="#9fd0dc" strokeWidth={0.085} opacity={0.92} />
         <Line points={[opening.start.x + normal.x, opening.start.z + normal.z, opening.end.x + normal.x, opening.end.z + normal.z]} stroke="#f8faf8" strokeWidth={0.028} />

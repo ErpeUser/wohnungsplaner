@@ -1,5 +1,6 @@
 import { doorPose, GEOMETRY_EPSILON, openingSegment, placementPolygon, pointInPolygon } from "../domain/geometry.ts";
 import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
+import { livingWindowDetail, type LivingWindowDetail } from "../domain/window-details.ts";
 import type {
   PlannerBuiltIn,
   PlannerAssetRecord,
@@ -70,6 +71,7 @@ export type SceneWindow = {
   sill: number;
   rotationY: number;
   mullions: number;
+  livingDetail?: LivingWindowDetail;
 };
 
 export type SceneObject<T extends PlannerBuiltIn | PlannerPlacement> = {
@@ -531,6 +533,7 @@ function createWindow(document: PlannerDocumentV3, opening: PlannerOpening): Sce
     sill: opening.sill,
     rotationY: -Math.atan2(line.end.z - line.start.z, line.end.x - line.start.x),
     mullions: width > 1.15 ? 2 : 1,
+    livingDetail: livingWindowDetail(document, opening),
   };
 }
 

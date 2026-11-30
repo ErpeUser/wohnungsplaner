@@ -1,4 +1,6 @@
 import { RoundedBox } from "@react-three/drei";
+import { isBalconyDoor } from "../../domain/window-details.ts";
+import { GlazingField, PvcFrame, PvcHinges, TiltTurnHandle } from "./opening-details.tsx";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneModel } from "../scene-model.ts";
 import { GLAZED_DOOR_CROSS_RAIL_Y_RATIO, SHARED_BOX, SHARED_CYLINDER } from "../shared/architecture-primitives.ts";
@@ -17,6 +19,7 @@ export function DoorAssembly({
   onToggleDoor?(openingId: string): void;
 }) {
   const glass = door.visualStyle === "glass-clear" || door.visualStyle === "glass-frosted";
+  if (glass && isBalconyDoor(door.id)) return <BalconyDoorAssembly door={door} angle={angle} center={center} onToggleDoor={onToggleDoor} />;
   const plainWhite = door.visualStyle === "solid-white";
   const leafMaterial = door.visualStyle === "solid-oak" ? "door-oak" : "white-matte";
   const hasOpaqueLowerPanel = glass && door.id === "hall-living-door";
@@ -203,7 +206,7 @@ function DoorLeafRails({ width, height, materialId }: { width: number; height: n
 
 export function DoorFrame({ door }: { door: SceneModel["doors"][number] }) {
   const frame = getPlannerMaterial("white-matte");
-  const narrowHallFrame = door.id === "hall-wc-door" || door.id === "hall-store-door";
+  const narrowHallFrame = door.id === "hall-wc-door" || door.id === "hall-store-door" || isBalconyDoor(door.id);
   const jambWidth = narrowHallFrame ? 0.045 : 0.085;
   const jambOffset = narrowHallFrame ? 0.0225 : 0.035;
   const topWidth = narrowHallFrame ? door.width + 0.09 : door.width + 0.16;
@@ -215,4 +218,23 @@ export function DoorFrame({ door }: { door: SceneModel["doors"][number] }) {
       <mesh position={[0, -door.height / 2 + 0.014, 0]} scale={[door.width, 0.028, 0.11]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
     </group>
   );
+}
+
+function BalconyDoorAssembly({ door, angle, center, onToggleDoor }: Parameters<typeof DoorAssembly>[0]) {
+  const left = -door.width / 2;
+  const right = door.width / 2;
+  const bottom = -door.height / 2;
+  const top = door.height / 2;
+  const rail = 0.073;
+  const cross = bottom + door.height * 0.32;
+  const crossHeight = 0.075;
+  return <group name={"door-" + door.id} position={center} rotation={[0, -angle, 0]} onClick={event => { event.stopPropagation(); onToggleDoor?.(door.id); }}>
+    <PvcFrame left={left} right={right} bottom={bottom} top={top} rail={rail} depth={0.082} />
+    <GlazingField name="balcony-glass-upper" left={left + rail} right={right - rail} bottom={cross + crossHeight / 2} top={top - rail} rail={0.021} />
+    <GlazingField name="balcony-glass-lower" left={left + rail} right={right - rail} bottom={bottom + rail} top={cross - crossHeight / 2} rail={0.021} />
+    <mesh name="balcony-crossrail" position={[0, cross, 0]} scale={[door.width - 2 * rail, crossHeight, 0.082]} geometry={SHARED_BOX} castShadow><primitive object={getPlannerMaterial("white-matte")} attach="material" /></mesh>
+    <TiltTurnHandle name="balcony-window-handle" x={right - rail / 2} y={0} side={1} />
+    <TiltTurnHandle name="balcony-exterior-handle" x={right - rail / 2} y={0} side={-1} />
+    <PvcHinges x={left + rail / 2} bottom={bottom} top={top} side={1} />
+  </group>;
 }
