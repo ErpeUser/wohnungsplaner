@@ -1,4 +1,5 @@
 import { doorPose, GEOMETRY_EPSILON, openingSegment, placementPolygon, pointInPolygon } from "../domain/geometry.ts";
+import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
 import type {
   PlannerBuiltIn,
   PlannerAssetRecord,
@@ -194,7 +195,7 @@ export function createSceneModel(
   const windows = openings
     .filter((opening) => opening.kind === "window")
     .map((opening) => createWindow(document, opening));
-  const builtIns = document.builtIns
+  const builtIns = alignKitchenFloorZones(document).builtIns
     .filter((item) => roomIds.has(item.roomId)
       || (activeRoomId === "vorraum" && HALL_GLASS_DOOR_SIGHTLINE_IDS.has(item.id)))
     .map((item) => objectDescriptor(item, item.catalogId ?? `builtin-${item.kind}`, document.assets?.find((asset) => asset.assetId === item.catalogId)));

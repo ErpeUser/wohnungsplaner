@@ -1,4 +1,5 @@
 import {TILE_SIZE_METRES} from './tile-dimensions.ts';
+import {alignKitchenFloorZones} from './kitchen-floor-layout.ts';
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from './zimmer1-entry-gold.ts';
 import { upgradeZimmer1WardrobeBoxes } from './zimmer1-wardrobe-boxes.ts';
 import { ensureHallTejoPillow } from './hall-tejo-pillow.ts';
@@ -84,8 +85,8 @@ export const INTERIOR_UPDATES:Readonly<Record<string,Update>>={
   'builtin-kitchen-fridge':{position:p(2.139,3.855),elevation:FINISHED_FLOOR_Y},
   // Perspective sheets 5-8: both arms extend about 1.25 m from the wall.
   // Keep the 2.38 m clear width and the 2.562 m cabinet run; the patches meet at z=4.78.
-  'builtin-kitchen-tile-north':{position:p(1.25,4.155),size:s(2.38,1.25,.003),rotation:0,elevation:.0122,collision:'decorative',metadata:{...kitchenEvidence,source:'BD19929-2.PDF, S. 5-8; Nutzerauftrag',notes:[...(kitchenEvidence.notes??[]),'L-Bodenzone bis zur Kuehlschranknische; Tiefe 125 cm aus Perspektiven S. 5-8 geschaetzt, an lichte Wandbreite geclippt. 20-cm-Fliesenraster laut Nutzerangabe, 2-mm-Fugen als Visualisierungsannahme.']}},
-  'builtin-kitchen-tile-west':{position:p(.685,5.436),size:s(1.25,1.312,.003),rotation:0,elevation:.0122,collision:'decorative',metadata:{...kitchenEvidence,source:'BD19929-2.PDF, S. 5-8; Nutzerauftrag',notes:[...(kitchenEvidence.notes??[]),'125 cm Breite aus Perspektiven S. 5-8 geschaetzt; endet buendig mit der 256,2-cm-Geraetezeile. Durchlaufendes 20-cm-Raster; Bodengrenzen im Lieferplan nicht bemasst.']}},
+  'builtin-kitchen-tile-north':{rotation:0,elevation:.0122,collision:'decorative',metadata:{...kitchenEvidence,source:'BD19929-2.PDF, S. 5-8; Nutzerauftrag',notes:[...(kitchenEvidence.notes??[]),'L-Bodenzone bis zur Kuehlschranknische; Tiefe 125 cm aus Perspektiven S. 5-8 geschaetzt, an lichte Wandbreite geclippt. 20-cm-Fliesenraster laut Nutzerangabe, 2-mm-Fugen als Visualisierungsannahme.']}},
+  'builtin-kitchen-tile-west':{rotation:0,elevation:.0122,collision:'decorative',metadata:{...kitchenEvidence,source:'BD19929-2.PDF, S. 5-8; Nutzerauftrag',notes:[...(kitchenEvidence.notes??[]),'125 cm Breite aus Perspektiven S. 5-8 geschaetzt; endet buendig mit der 256,2-cm-Geraetezeile. Durchlaufendes 20-cm-Raster; Bodengrenzen im Lieferplan nicht bemasst.']}},
 };
 function hall(id:string,label:string,x:number,z:number,size:PlannerBuiltIn['size'],rotation:number,elevation:number,notes:string[]):PlannerBuiltIn{
   return {id,label,catalogId:id.replace('builtin-',''),roomId:'vorraum',kind:'other',locked:true,position:p(x,z),size,rotation,elevation,collision:'decorative',materialVariants:{main:'oak-light'},metadata:{source:'Nutzerreferenzen; herstellerneutrale Deko-Planung',confidence:'estimated',notes:[INTERIOR_REVISION,...notes]}};
@@ -182,5 +183,5 @@ export function refineRoomLayout<T extends {id:string;builtIns:PlannerBuiltIn[];
   for(const target of activeHallDecor){const index=builtIns.findIndex(item=>item.id===target.id);
     if(index<0){builtIns.push(structuredClone(target));changed=true;}
     else if(JSON.stringify(builtIns[index])!==JSON.stringify(target)){builtIns[index]=structuredClone(target);changed=true;}}
-  return changed?{...document,builtIns}:document;
+  return alignKitchenFloorZones(changed?{...document,builtIns}:document);
 }

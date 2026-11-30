@@ -1,4 +1,5 @@
 import { openingSegment, placementPolygon } from "../domain/geometry.ts";
+import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
 import type {
   PlannerDocumentV3,
   PlannerMetadata,
@@ -163,7 +164,7 @@ export function createPlanScene(
         state: opening.kind === "door" ? document.doorStates[opening.id] ?? "closed" : null,
       };
     });
-  const builtIns = document.builtIns
+  const builtIns = alignKitchenFloorZones(document).builtIns
     .filter((item) => roomIds.has(item.roomId))
     .map((item) => ({
       id: item.id,

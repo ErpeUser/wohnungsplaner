@@ -23,14 +23,14 @@ test("matches the dimensioned kitchen plan and room photos", () => {
     [
       {
         id: "builtin-kitchen-tile-north",
-        position: { x: 1.225, z: 4.185 },
-        size: { width: 2.45, depth: 1.43, height: 0.018 },
+        position: { x: 1.25, z: 4.155 },
+        size: { width: 2.38, depth: 1.25, height: 0.003 },
         material: "tile-kitchen-grey-square",
       },
       {
         id: "builtin-kitchen-tile-west",
-        position: { x: 0.725, z: 5.466 },
-        size: { width: 1.45, depth: 1.132, height: 0.018 },
+        position: { x: 0.685, z: 5.416 },
+        size: { width: 1.25, depth: 1.272, height: 0.003 },
         material: "tile-kitchen-grey-square",
       },
     ],
