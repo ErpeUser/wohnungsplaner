@@ -23,9 +23,10 @@ test("WOLTU 2-pack is first-choice with clearly estimated geometry, not an inven
   assert.equal(model.sourceStatus, "estimated");
   assert.equal(product.renderMode, "parametric");
   assert.equal(model.swivel, true);
+  assert.deepEqual(model.seatCm, { width: 41.5, depth: 40, height: 47 });
   assert.equal(model.baseStyle, "swivel-metal-legs");
   assert.equal(model.materialId, "fabric-woltu-chenille-cream");
-  assert.deepEqual(product.defaultSize, { width: 0.58, depth: 0.6, height: 0.85 });
+  assert.deepEqual(product.defaultSize, { width: 0.58, depth: 0.6, height: 0.775 });
   assert.ok(model.sourceNotes.some((note) => /nicht zugänglich|unbestätigt/.test(note)));
   for (const former of ["chair-kaleo-chenille-beige", "chair-amber-chenille-beige", "chair-temu-swivel-upholstered", "chair-temu-faux-leather-metal", "chair-temu-velvet-swivel-arm"]) {
     assert.ok(CHAIR_MODELS.some((item) => item.catalogId === former), former + " retained as alternate");
@@ -41,7 +42,7 @@ test("every default dining seat uses the new chair but keeps its stable seat ID 
     assert.equal(chair.groupId, "living-dining-group");
     assert.equal(chair.materialVariants?.main, "fabric-woltu-chenille-cream");
     assert.equal(chair.metadata?.confidence, "estimated");
-    assert.deepEqual(chair.size, { width: 0.58, depth: 0.6, height: 0.85 });
+    assert.deepEqual(chair.size, { width: 0.58, depth: 0.6, height: 0.775 });
   }
   assert.equal(DEFAULT_APARTMENT_DOCUMENT.placements.find((item) => item.id === "living-bozan-table")?.position.x, 2.2);
 });
@@ -95,4 +96,21 @@ test("shopping list includes two WOLTU two-packs, excludes backup Kaleo from bud
   assert.match(woltu?.amountLabel ?? "", /4 Esszimmerstühle/);
   assert.equal(kaleo?.alternative, true);
   assert.equal(Math.round(shoppingSubtotal * 100), 230478);
+});
+
+ test("saved WOLTU stock dimensions update without moving or replacing any furniture", () => {
+  const legacy = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  for (const seat of legacy.placements.filter(item => SEATS.includes(item.id))) seat.size.height = 0.85;
+  const seat = legacy.placements.find(item => item.id === SEATS[0])!;
+  seat.position.x += 0.025; seat.rotation = 12;
+  seat.metadata!.notes!.push("Personal note");
+  const updated = upgradeDiningChairsToWoltu(legacy);
+  for (const item of legacy.placements) {
+    const next = updated.placements.find(other => other.id === item.id)!;
+    if (!SEATS.includes(item.id)) assert.deepEqual(next, item);
+    else { assert.equal(next.size.height, 0.775); assert.deepEqual(next.position, item.position); assert.equal(next.rotation, item.rotation); }
+  }
+  assert.ok(updated.placements.find(item => item.id === seat.id)?.metadata?.notes?.includes("Personal note"));
+  assert.equal(upgradeDiningChairsToWoltu(updated), updated);
+  assert.equal(prepareSavedPlannerDocument(legacy).placements.find(item => item.id === seat.id)?.size.height, 0.775);
 });

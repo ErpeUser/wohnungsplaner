@@ -44,7 +44,7 @@ test("places four WOLTU main dining chairs while keeping the refrigerator side c
     .toSorted((left, right) => left.id.localeCompare(right.id));
 
   assert.ok(catalogItem);
-  assert.deepEqual(catalogItem.defaultSize, { width: 0.58, depth: 0.6, height: 0.85 });
+  assert.deepEqual(catalogItem.defaultSize, { width: 0.58, depth: 0.6, height: 0.775 });
   assert.equal(catalogItem.resize, "fixed");
   assert.ok(table);
   assert.equal(table.groupId, "living-dining-group");
@@ -60,28 +60,28 @@ test("places four WOLTU main dining chairs while keeping the refrigerator side c
       id: "living-kaleo-chair-east",
       position: { x: 2.82, z: 5.7 },
       rotation: 90,
-      size: { width: 0.58, depth: 0.6, height: 0.85 },
+      size: { width: 0.58, depth: 0.6, height: 0.775 },
       groupId: "living-dining-group",
     },
     {
       id: "living-kaleo-chair-north",
       position: { x: 2.2, z: 6.32 },
       rotation: 180,
-      size: { width: 0.58, depth: 0.6, height: 0.85 },
+      size: { width: 0.58, depth: 0.6, height: 0.775 },
       groupId: "living-dining-group",
     },
     {
       id: "living-kaleo-chair-south",
       position: { x: 1.58, z: 5.7 },
       rotation: 270,
-      size: { width: 0.58, depth: 0.6, height: 0.85 },
+      size: { width: 0.58, depth: 0.6, height: 0.775 },
       groupId: "living-dining-group",
     },
     {
       id: "living-kaleo-chair-west",
       position: { x: 2.2, z: 5.08 },
       rotation: 0,
-      size: { width: 0.58, depth: 0.6, height: 0.85 },
+      size: { width: 0.58, depth: 0.6, height: 0.775 },
       groupId: "living-dining-group",
     },
   ]);
@@ -90,7 +90,7 @@ test("places four WOLTU main dining chairs while keeping the refrigerator side c
   for (const chair of chairs) {
     assert.deepEqual(inspectPlacement(DEFAULT_APARTMENT_DOCUMENT, chair, { ignorePlacementIds: groupIds }).hard, []);
     assert.equal(chair.materialVariants?.main, "fabric-woltu-chenille-cream");
-    assert.ok(chair.metadata?.notes?.some((note) => /armlehnenhöhe 65 cm/i.test(note)));
+    assert.ok(chair.metadata?.notes?.some((note) => /armlehnenhöhe ca\. 58 cm/i.test(note)));
     assert.ok(chair.metadata?.notes?.some((note) => /Metallbeine/i.test(note)));
   }
   const fridgeFrontZ = 4.14;

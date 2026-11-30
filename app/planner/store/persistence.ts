@@ -519,6 +519,15 @@ export function upgradeDiningChairsToWoltu(document: PlannerDocumentV3): Planner
   let changed = false;
   const placements = document.placements.map((item) => {
     const next = defaults.get(item.id);
+    // Refresh only the former stock WOLTU size. Preserve positions, rotation, group and personal notes.
+    if (item.catalogId === "chair-aliexpress-woltu-1005013095870024" && item.size.width === 0.58 && item.size.depth === 0.6 && item.size.height === 0.85) {
+      const reference = next ?? defaults.values().next().value;
+      if (!reference) return item;
+      const referenceNotes = (reference.metadata?.notes ?? []).filter((entry) => !entry.startsWith("Stuhlplatz ") && !entry.startsWith("Hauptmodell:"));
+      const notes = (item.metadata?.notes ?? []).filter((entry) => !entry.startsWith("Planungsma\u00df ca. 58") && !entry.startsWith("Cremebeige Chenille-Polsterung als Planungsfarbe"));
+      changed = true;
+      return { ...item, size: { ...item.size, height: reference.size.height }, metadata: { ...item.metadata, source: reference.metadata?.source ?? "WOLTU Nutzer-Ma\u00dfbild", confidence: "estimated" as const, notes: [...new Set([...notes, ...referenceNotes])] } };
+    }
     if (!next || item.catalogId !== "chair-kaleo-chenille-beige"
       || item.size.width !== 0.63 || item.size.depth !== 0.64 || item.size.height !== 0.87
       || item.metadata?.notes?.some((note) => /Stuhlvergleich chair-kaleo-chenille-beige/.test(note))) return item;
@@ -578,7 +587,7 @@ export function upgradeZimmer1WardrobeToFly(document: PlannerDocumentV3): Planne
  * One-time compact partial-tuck upgrade for the original WOLTU dining group.
  * Keep the Bozan table fixed and never overwrite a custom/moved/rotated chair.
  * WOLTU dimensions are estimated, so this is a planning pose, not an assertion
- * that its 85-cm backrest fits under the 73.5-cm tabletop underside.
+ * that its 77.5-cm backrest fits under the 73.5-cm tabletop underside.
  */
 export function upgradeDefaultWoltuDiningChairTuck(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
@@ -604,7 +613,7 @@ export function upgradeDefaultWoltuDiningChairTuck(document: PlannerDocumentV3):
     if (!old || !target || item.catalogId !== "chair-aliexpress-woltu-1005013095870024"
       || item.groupId !== "living-dining-group" || item.roomId !== "wohnkueche"
       || item.rotation !== target.rotation
-      || item.size.width !== 0.58 || item.size.depth !== 0.6 || item.size.height !== 0.85
+      || item.size.width !== 0.58 || item.size.depth !== 0.6 || (item.size.height !== 0.85 && item.size.height !== 0.775)
       || item.position.x !== old.x || item.position.z !== old.z) return item;
     changed = true;
     const originalNotes = (item.metadata?.notes ?? [])

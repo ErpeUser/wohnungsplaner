@@ -31,8 +31,19 @@ describe("WOLTU estimated chenille chair in production 3D", () => {
       expect(material).toBeDefined();
       const bounds = new THREE.Box3().setFromObject(scene).getSize(new THREE.Vector3());
       expect(bounds.x).toBeLessThanOrEqual(0.59);
-      expect(bounds.y).toBeGreaterThan(0.76);
-      expect(bounds.y).toBeLessThan(0.87);
+      expect(bounds.y).toBeCloseTo(0.775, 2);
+      const cushion = scene.getObjectByName("woltu-seat-cushion")!;
+      expect(cushion).toBeDefined();
+      const padBounds = new THREE.Box3().setFromObject(cushion);
+      const pad = padBounds.getSize(new THREE.Vector3());
+      expect(pad.x).toBeCloseTo(0.415, 3);
+      expect(pad.y).toBeCloseTo(0.07, 3);
+      expect(pad.z).toBeCloseTo(0.40, 3);
+      expect(padBounds.max.y - new THREE.Box3().setFromObject(scene).min.y).toBeCloseTo(0.47, 2);
+      const base = new THREE.Box3().setFromObject(scene.getObjectByName("woltu-swivel-base")!, true).getSize(new THREE.Vector3());
+      expect(base.x).toBeCloseTo(0.52, 2);
+      expect(base.z).toBeCloseTo(0.52, 2);
+      expect(scene.getObjectByName("woltu-upholstered-shell")).toBeDefined();
       expect(bounds.z).toBeLessThanOrEqual(0.61);
     } finally {
       await act(async () => { root.unmount(); });

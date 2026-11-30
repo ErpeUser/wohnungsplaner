@@ -25,6 +25,9 @@ export type ChairModel = {
   sizeCm: { width: number; depth: number; height: number };
   seatCm: { width: number; depth: number; height: number };
   armHeightCm?: number;
+  cushionThicknessCm?: number;
+  backrestHeightCm?: number;
+  footSpanCm?: number;
   baseStyle: ChairBaseStyle;
   swivel: boolean;
   materialId: string;
@@ -38,21 +41,23 @@ export const CHAIR_MODELS: readonly ChairModel[] = [
     shortName: "WOLTU Chenille · Hauptstuhl",
     catalogId: "chair-aliexpress-woltu-1005013095870024",
     sourceUrl: "https://de.aliexpress.com/item/1005013095870024.html",
-    sourceLabel: "WOLTU / AliExpress Art. 1005013095870024 · Titel aus Nutzer-Tab, Händlergalerie nicht auslesbar",
+    sourceLabel: "AliExpress WOLTU Art. 1005013095870024; Nutzer-Maßbild, Gesamtbreite/-tiefe unbestätigt",
     sourceStatus: "estimated",
     confidence: "estimated",
     imageUrls: [],
-    // Planning envelope, not an independently verified manufacturer drawing.
-    sizeCm: { width: 58, depth: 60, height: 85 },
-    seatCm: { width: 44, depth: 44, height: 48 },
-    armHeightCm: 65,
+    // User dimension image confirms the height and seat; outer width/depth and arm height remain estimates.
+    sizeCm: { width: 58, depth: 60, height: 77.5 },
+    seatCm: { width: 41.5, depth: 40, height: 47 },
+    armHeightCm: 58,
+    cushionThicknessCm: 7,
+    backrestHeightCm: 34,
+    footSpanCm: 52,
     baseStyle: "swivel-metal-legs",
     swivel: true,
     materialId: "fabric-woltu-chenille-cream",
     sourceNotes: [
-      "Titel im Nutzer-Tab: WOLTU 2-teiliges Set, Chenille-Esszimmerstühle, 360° drehbar, Metallbeine. Produktgalerie und Maßzeichnung nicht zugänglich.",
-      "3D-Planungsmaß geschätzt: ca. 58 × 60 × 85 cm, Sitzhöhe 48 cm, Armhöhe 65 cm; keine bestätigten Herstellermaße.",
-      "Cremebeiger Chenillebezug als Planungsfarbe, gerundete Armlehnen und vier ausgestellte Metallbeine mit mittigem Drehteller als Modellannahmen.",
+      "Nutzer-Maßbild: Höhe 77,5 cm; Sitz 41,5 × 40 cm, Sitzhöhe 47 cm, Polster 7 cm, Rückenlehne 34 cm, Fußabstand 52 cm. Planungsbreite/-tiefe 58 × 60 cm und Armlehnenhöhe ca. 58 cm bleiben geschätzt. Gesamtbreite und Gesamttiefe unbestätigt.",
+      "Cremefarbener Chenillebezug, geschwungene Sitzschale mit niedrigen vorderen Armlehnen, eingezogene Polsternähte und vier flache schwarze Metallbeine am zentralen Drehgelenk nach Nutzerbild.",
       "Vier Essplätze erfordern zwei 2er-Sets; Variante und Endpreis vor Kauf bestätigen.",
     ],
   },

@@ -1,7 +1,7 @@
 import { RoundedBox } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import type { Material } from "three";
-import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, LatheGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, LatheGeometry, Quaternion, TubeGeometry, Vector2, Vector3 } from "three";
 import { getChairModelForCatalogId } from "../../chairs/chair-models.ts";
 import { createChairCushionGeometry } from "../chair-cushion-geometry.ts";
 import { createMetricChairFabricGeometry } from "../chair-fabric-uv.ts";
@@ -87,24 +87,36 @@ export function KaleoArmchair() {
 
 
 
-function SoftChairSeat({ width, depth, seatHeight, material }: { width: number; depth: number; seatHeight: number; material: Material }) {
-  const geometry = useMemo(() => createChairCushionGeometry(width, depth), [width, depth]);
+function SoftChairSeat({ width, depth, seatHeight, material, thickness = 0.055, name }: { width: number; depth: number; seatHeight: number; material: Material; thickness?: number; name?: string }) {
+  const geometry = useMemo(() => createChairCushionGeometry(width, depth, thickness), [width, depth, thickness]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  return <mesh geometry={geometry} position={[0, seatHeight - 0.0275, 0.025]} castShadow receiveShadow dispose={null}>
+  return <mesh name={name} geometry={geometry} position={[0, seatHeight - thickness / 2, 0.025]} castShadow receiveShadow dispose={null}>
     <primitive object={material} attach="material" />
   </mesh>;
 }
 
 
 
-function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDepth, armHeight, materialId, channels, softSeat = false, metricFabric = false }: {
+function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDepth, armHeight, materialId, channels, softSeat = false, metricFabric = false, woltu = false, cushionThickness = 0.055, backrestHeight = 0.34 }: {
   width: number; depth: number; height: number; seatHeight: number; seatWidth: number; seatDepth: number;
-  armHeight: number; materialId: string; channels: boolean; softSeat?: boolean; metricFabric?: boolean;
+  armHeight: number; materialId: string; channels: boolean; softSeat?: boolean; metricFabric?: boolean; woltu?: boolean; cushionThickness?: number; backrestHeight?: number;
 }) {
   const { shell, rim } = useMemo(() => {
     // A continuous padded U shell gives the back and arms one smooth outline.
     // Its lower rim tapers toward the seat, while the upper back leans outward.
-    const curve = new CatmullRomCurve3([
+    const curve = new CatmullRomCurve3(woltu ? [
+      new Vector3(-width * 0.407, seatHeight + 0.018, depth * 0.368),
+      new Vector3(-width * 0.462, seatHeight + 0.048, depth * 0.21),
+      new Vector3(-width * 0.465, armHeight, -depth * 0.03),
+      new Vector3(-width * 0.42, height - 0.068, -depth * 0.30),
+      new Vector3(-width * 0.30, height - 0.008, -depth * 0.42),
+      new Vector3(0, height - 0.002, -depth * 0.45),
+      new Vector3(width * 0.30, height - 0.008, -depth * 0.42),
+      new Vector3(width * 0.42, height - 0.068, -depth * 0.30),
+      new Vector3(width * 0.465, armHeight, -depth * 0.03),
+      new Vector3(width * 0.462, seatHeight + 0.048, depth * 0.21),
+      new Vector3(width * 0.407, seatHeight + 0.018, depth * 0.368),
+    ] : [
       new Vector3(-width * 0.46, armHeight, depth * 0.31),
       new Vector3(-width * 0.49, armHeight + 0.012, depth * 0.06),
       new Vector3(-width * 0.43, height - 0.075, -depth * 0.30),
@@ -115,8 +127,8 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
       new Vector3(width * 0.49, armHeight + 0.012, depth * 0.06),
       new Vector3(width * 0.46, armHeight, depth * 0.31),
     ]);
-    const segments = 56;
-    const rows = 8;
+    const segments = woltu ? 112 : 56;
+    const rows = woltu ? 40 : 8;
     const stride = rows + 1;
     const layer = (segments + 1) * stride;
     const positions: number[] = [];
@@ -127,10 +139,25 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
         const top = curve.getPoint(u / segments);
         const tangent = curve.getTangent(u / segments);
         const normal = new Vector3(tangent.z, 0, -tangent.x).normalize();
-        const bottom = new Vector3(top.x * 0.91, seatHeight - 0.055, top.z * 0.8 + 0.015);
+        const rearBlend = woltu ? Math.exp(-Math.pow((u / segments - 0.5) / 0.25, 4)) : 0;
+        const bottom = woltu
+          ? new Vector3(top.x * 0.90, seatHeight - cushionThickness + rearBlend * (height - backrestHeight - (seatHeight - cushionThickness)) * 0.2, top.z * 0.80 + 0.018)
+          : new Vector3(top.x * 0.91, seatHeight - 0.055, top.z * 0.8 + 0.015);
         for (let v = 0; v <= rows; v++) {
           const point = bottom.clone().lerp(top, v / rows);
-          point.addScaledVector(normal, Math.sin(v / rows * Math.PI) * 0.012 - side * 0.036);
+          if (woltu) {
+            const u01 = u / segments, v01 = v / rows;
+            // Soft padded inner face; narrow recessed seams form the three upper panels.
+            const back = Math.exp(-Math.pow((u01 - 0.5) / 0.30, 8));
+            const horizontal = Math.exp(-Math.pow((v01 - (0.50 + 0.24 * Math.abs(u01 - 0.5))) / 0.026, 2));
+            const vertical = Math.exp(-Math.pow((u01 - 0.40) / 0.013, 2)) + Math.exp(-Math.pow((u01 - 0.60) / 0.013, 2));
+            const lower = Math.exp(-Math.pow((u01 - 0.5) / 0.012, 2)) * (1 - Math.min(1, v01 / 0.51));
+            const tuck = back * (horizontal + vertical * Math.min(1, Math.max(0, (v01 - 0.46) / 0.09)) + lower) * 0.0035;
+            const offset = Math.sin(v01 * Math.PI) * (side === 0 ? 0.012 : -0.009) - side * 0.039 + (side === 1 ? tuck : 0);
+            point.addScaledVector(normal, offset);
+            point.x = Math.max(-width / 2 + 0.001, Math.min(width / 2 - 0.001, point.x));
+            point.y = Math.min(height - 0.0004, point.y);
+          } else point.addScaledVector(normal, Math.sin(v / rows * Math.PI) * 0.012 - side * 0.036);
           positions.push(point.x, point.y, point.z);
           uv.push(u / segments, v / rows);
         }
@@ -166,26 +193,26 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
     const mapped = { shell: createMetricChairFabricGeometry(shell), rim: createMetricChairFabricGeometry(rim) };
     shell.dispose(); rim.dispose();
     return mapped;
-  }, [width, depth, height, seatHeight, armHeight, metricFabric]);
+  }, [width, depth, height, seatHeight, armHeight, metricFabric, woltu, cushionThickness, backrestHeight]);
   useEffect(() => {
     if (metricFabric) return () => { shell.dispose(); rim.dispose(); };
   }, [shell, rim, metricFabric]);
   const fabric = getPlannerMaterial(materialId);
   return <group>
-    <mesh geometry={shell} castShadow receiveShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
+    <mesh name={woltu ? "woltu-upholstered-shell" : undefined} geometry={shell} castShadow receiveShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
     <mesh geometry={rim} castShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
-    {softSeat ? <SoftChairSeat width={seatWidth} depth={seatDepth} seatHeight={seatHeight} material={fabric} /> :
+    {softSeat ? <SoftChairSeat width={seatWidth} depth={seatDepth} seatHeight={seatHeight} material={fabric} thickness={cushionThickness} name={woltu ? "woltu-seat-cushion" : undefined} /> :
       <RoundedBox args={[seatWidth, 0.055, seatDepth]} radius={0.025} smoothness={6} position={[0, seatHeight - 0.0275, 0.025]} castShadow receiveShadow><primitive object={fabric} attach="material" /></RoundedBox>}
-    {channels ? [-1, 1].map((side) => <ChairStitch key={side} points={[
+    {channels && !woltu ? [-1, 1].map((side) => <ChairStitch key={side} points={[
       [side * seatWidth * 0.22, seatHeight + 0.045, -depth * 0.32],
       [side * seatWidth * 0.22, (height + seatHeight) / 2, -depth * 0.355],
       [side * seatWidth * 0.22, height - 0.035, -depth * 0.42],
     ]} materialId={materialId} metricFabric={metricFabric} />) : null}
-    <ChairStitch points={[
+    {!woltu ? <ChairStitch points={[
       [-seatWidth * 0.42, seatHeight + (height - seatHeight) * 0.55, -depth * 0.33],
       [0, seatHeight + (height - seatHeight) * 0.48, -depth * 0.365],
       [seatWidth * 0.42, seatHeight + (height - seatHeight) * 0.55, -depth * 0.33],
-    ]} materialId={materialId} metricFabric={metricFabric} />
+    ]} materialId={materialId} metricFabric={metricFabric} /> : null}
   </group>;
 }
 
@@ -221,25 +248,32 @@ function KaleoDiscBase({ seatHeight }: { seatHeight: number }) {
 
 
 
-function WoltuSwivelBase({ width, depth, seatHeight }: { width: number; depth: number; seatHeight: number }) {
+function WoltuSwivelBase({ seatHeight, footSpan, cushionThickness }: { seatHeight: number; footSpan: number; cushionThickness: number }) {
   const black = getPlannerMaterial("metal-black");
+  const taperedLeg = useMemo(() => {
+    const geometry = SHARED_BOX.clone();
+    const position = geometry.getAttribute("position");
+    for (let i = 0; i < position.count; i++) {
+      const taper = position.getY(i) < 0 ? 0.56 : 1;
+      position.setXYZ(i, position.getX(i) * taper, position.getY(i), position.getZ(i) * taper);
+    }
+    geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
+    return geometry;
+  }, []);
+  useEffect(() => () => taperedLeg.dispose(), [taperedLeg]);
+  const seatBottom = seatHeight - cushionThickness;
+  const foot = footSpan / 2 - 0.012;
   return <group name="woltu-swivel-base">
-    {/* Swivel mounting is below the upholstered bowl; four legs touch the floor. */}
-    <mesh name="woltu-swivel-housing" position={[0, seatHeight - 0.077, 0]} scale={[0.105, 0.07, 0.105]} geometry={SHARED_CYLINDER} castShadow>
-      <primitive object={black} attach="material" />
-    </mesh>
-    <mesh name="woltu-seat-mounting-plate" position={[0, seatHeight - 0.048, 0]} scale={[0.21, 0.018, 0.18]} geometry={SHARED_CYLINDER} castShadow>
-      <primitive object={black} attach="material" />
-    </mesh>
+    <mesh name="woltu-swivel-housing" position={[0, seatBottom - 0.038, 0]} scale={[0.085, 0.075, 0.085]} geometry={SHARED_BOX} castShadow><primitive object={black} attach="material" /></mesh>
+    <mesh name="woltu-seat-mounting-plate" position={[0, seatBottom - 0.005, 0]} scale={[0.145, 0.012, 0.12]} geometry={SHARED_BOX} castShadow><primitive object={black} attach="material" /></mesh>
     {[-1, 1].flatMap((x) => [-1, 1].map((z) => {
-      const legX = x * width * 0.445;
-      const legZ = z * depth * 0.425;
+      const top = new Vector3(x * 0.032, seatBottom - 0.056, z * 0.032);
+      const bottom = new Vector3(x * foot, 0.019, z * foot);
+      const direction = top.clone().sub(bottom);
+      const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.clone().normalize());
       return <group key={x + ":" + z} name={"woltu-leg-" + x + "-" + z}>
-        <FurnitureBeam start={[x * 0.072, seatHeight - 0.087, z * 0.073]} end={[legX, 0.018, legZ]} width={0.022} depth={0.024} round />
-        <FurnitureBeam start={[x * 0.059, seatHeight - 0.104, z * 0.05]} end={[x * width * 0.31, 0.20, z * depth * 0.29]} width={0.008} depth={0.010} round />
-        <RoundedBox args={[0.038, 0.013, 0.038]} radius={0.006} smoothness={3} position={[legX, 0.012, legZ]} castShadow receiveShadow>
-          <primitive object={black} attach="material" />
-        </RoundedBox>
+        <mesh name="woltu-tapered-leg" geometry={taperedLeg} position={top.clone().add(bottom).multiplyScalar(0.5)} quaternion={rotation} scale={[0.043, direction.length(), 0.024]} castShadow receiveShadow dispose={null}><primitive object={black} attach="material" /></mesh>
+        <mesh position={[x * foot, 0.006, z * foot]} scale={[0.024, 0.012, 0.024]} geometry={SHARED_BOX} castShadow receiveShadow><primitive object={black} attach="material" /></mesh>
       </group>;
     }))}
   </group>;
@@ -256,8 +290,8 @@ export function ComparisonChair({ variant, materialId }: { variant: ComparisonCh
   const woltu = variant === "woltu-chenille";
   const armHeight = armless ? seatHeight + 0.035 : (model.armHeightCm ? model.armHeightCm / 100 : seatHeight + 0.18);
   return <group name={woltu ? "woltu-chenille-dining-chair" : undefined} scale={[1 / width, 1 / height, 1 / depth]}>
-    <ChairUpholstery width={width} depth={depth} height={height} seatHeight={seatHeight} seatWidth={model.seatCm.width / 100} seatDepth={model.seatCm.depth / 100} armHeight={armHeight} materialId={materialId} channels={variant !== "amber" && !armless} softSeat={woltu || variant === "kaleo" || variant === "amber"} metricFabric={woltu || variant === "kaleo" || variant === "amber"} />
-    {woltu ? <WoltuSwivelBase width={width} depth={depth} seatHeight={seatHeight} /> : variant === "kaleo" ? <KaleoDiscBase seatHeight={seatHeight} /> : variant === "amber" ? <group>
+    <ChairUpholstery width={width} depth={depth} height={height} seatHeight={seatHeight} seatWidth={model.seatCm.width / 100} seatDepth={model.seatCm.depth / 100} armHeight={armHeight} materialId={materialId} channels={variant !== "amber" && !armless} softSeat={woltu || variant === "kaleo" || variant === "amber"} metricFabric={woltu || variant === "kaleo" || variant === "amber"} woltu={woltu} cushionThickness={(model.cushionThicknessCm ?? 5.5) / 100} backrestHeight={(model.backrestHeightCm ?? 34) / 100} />
+    {woltu ? <WoltuSwivelBase seatHeight={seatHeight} footSpan={(model.footSpanCm ?? 52) / 100} cushionThickness={(model.cushionThicknessCm ?? 7) / 100} /> : variant === "kaleo" ? <KaleoDiscBase seatHeight={seatHeight} /> : variant === "amber" ? <group>
       <FurnitureBeam start={[0, 0.035, 0]} end={[0, seatHeight - 0.055, 0]} width={0.046} round />
       {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => <FurnitureBeam key={angle} start={[0, 0.04, 0]} end={[Math.cos(angle) * width * 0.49, 0.018, Math.sin(angle) * depth * 0.49]} width={0.026} depth={0.034} />)}
     </group> : <group>

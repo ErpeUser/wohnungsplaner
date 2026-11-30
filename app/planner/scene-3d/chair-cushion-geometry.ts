@@ -9,11 +9,10 @@ function signedPower(value: number, exponent: number) {
   return Math.abs(value) < 1e-10 ? 0 : Math.sign(value) * Math.abs(value) ** exponent;
 }
 
-export function createChairCushionGeometry(width: number, depth: number) {
-  // Keep the existing 55 mm internal envelope. Its thickness is not a newly
-  // verified product measurement; callers retain the documented seat-top height.
+export function createChairCushionGeometry(width: number, depth: number, thickness = 0.055) {
+  // Retain the former 55 mm default for other chairs; WOLTU supplies its 70 mm pad.
   const halfWidth = width / 2;
-  const halfHeight = 0.055 / 2;
+  const halfHeight = thickness / 2;
   const halfDepth = depth / 2;
   const template = new SphereGeometry(1, 48, 24);
   const position = template.getAttribute("position");

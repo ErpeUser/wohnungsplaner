@@ -41,7 +41,7 @@ const TABLE_ALI_OAK = [
   { id: "oak-artisan", label: "Artisan Eiche hell", color: "#d0a66b" },
 ];
 const WOLTU_CHENILLE_CREAM = [
-  { id: "fabric-woltu-chenille-cream", label: "Cremebeige Chenille · Planungsfarbe (unbestätigt)", color: "#ded4c5" },
+  { id: "fabric-woltu-chenille-cream", label: "Cremefarbener Chenille · Nutzerbild", color: "#eee4d3" },
 ];
 const KALEO_BEIGE = [
   { id: "fabric-kaleo-beige", label: "Chenille Beige in Leinenoptik", color: "#ddd2c2" },
@@ -182,10 +182,10 @@ const PRODUCT_REALISM: Record<string, ProductRealismSpec> = {
     construction: ["geriffelter zylindrischer Mittelsockel", "versteckte Auszugsplatten", "warme Holzdekoroberfläche", "50 kg Belastbarkeit laut Produktgrafik"],
   },
   "chair-aliexpress-woltu-1005013095870024": {
-    sourceLabel: "AliExpress / WOLTU Art. 1005013095870024 · 2er-Set, Titel bestätigt; Bilder und Maße nicht zugänglich",
-    dimensions: "Planungsmaß ca. 58 × 60 × 85 cm · Sitz ca. 44 × 44 × 48 cm · Armhöhe ca. 65 cm; geschätzt",
+    sourceLabel: "AliExpress WOLTU Art. 1005013095870024; Nutzer-Maßbild, Gesamtbreite/-tiefe unbestätigt",
+    dimensions: "Nutzer-Maßbild: Höhe 77,5 cm; Sitz 41,5 × 40 cm, Sitzhöhe 47 cm, Polster 7 cm, Rückenlehne 34 cm, Fußabstand 52 cm. Planungsbreite/-tiefe 58 × 60 cm und Armlehnenhöhe ca. 58 cm bleiben geschätzt.",
     confidence: "estimated",
-    construction: ["Chenille-Polsterbezug laut Titel", "360°-Drehfunktion laut Titel", "Metallbeine laut Titel", "geschwungene gepolsterte Sitzschale mit Armlehnen als Modellannahme", "vier ausgestellte Beine und Mitteldrehteller als Modellannahme"],
+    construction: ["Chenille-Polsterbezug nach Nutzerbild","360°-Drehfunktion","niedrige geschwungene Armlehnen","gepolsterte Rückenlehne mit vertikalen und horizontalen Nähten","vier flache schwarze ausgestellte Metallbeine ohne sichtbare Streben"],
   },
   "chair-kaleo-chenille-beige": {
     sourceLabel: "Möbelix / Kaleo Art. 1634004202",
@@ -316,7 +316,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
   item("sofa-chicago-206", "Sofa Chicago 206", "Sitzen", "Beiger Chenille-Zweisitzer mit zwei elektrischen Relaxplätzen, Taschenfederkern und schwarzen Metallfüßen", [2.06, 1.07, 0.78], "fixed", "sofa", "sofa", CHICAGO_BEIGE),
   item("sofa-sectional-photo", "Ecksofa Grau", "Sitzen", "Fotobelegtes graues Ecksofa der Wohnküche", [2.35, 1.42, 0.84], "free", "sofa", "sofa", FABRIC),
   item("chair-dining", "Stuhl", "Sitzen", "Esszimmerstuhl", [0.5, 0.55, 0.84], "fixed", "chair", "chair", [...WOOD, ...FABRIC]),
-  { ...item("chair-aliexpress-woltu-1005013095870024", "WOLTU Chenille Drehstuhl · AliExpress", "Sitzen", "Zwei Chenille-Polsterstühle je Packung, drehbar mit Metallbeinen; Form und Abmessungen im Plan geschätzt", [0.58, 0.60, 0.85], "fixed", "chair", "chair", WOLTU_CHENILLE_CREAM), sourceUrl: "https://de.aliexpress.com/item/1005013095870024.html" },
+  { ...item("chair-aliexpress-woltu-1005013095870024", "WOLTU Chenille Drehstuhl · AliExpress", "Sitzen", "Zwei Chenille-Polsterstühle je Packung, drehbar mit Metallbeinen; Sitz und Höhe nach Nutzerbild, Außenbreite und -tiefe geschätzt", [0.58, 0.60, 0.775], "fixed", "chair", "chair", WOLTU_CHENILLE_CREAM), sourceUrl: "https://de.aliexpress.com/item/1005013095870024.html" },
   item("chair-kaleo-chenille-beige", "Armlehnstuhl Kaleo", "Sitzen", "Drehbarer Chenille-Armlehnstuhl in Beige mit schwarzem 50-cm-Rundfuß", [0.63, 0.64, 0.87], "fixed", "chair", "chair", KALEO_BEIGE),
   item("chair-temu-swivel-upholstered", "Temu Drehstuhl gepolstert", "Sitzen", "Gepolsterter 360°-Drehstuhl mit kompakter Sitzschale", [0.56, 0.55, 0.815], "fixed", "chair", "chair", TEMU_SWIVEL_SAND),
   item("chair-temu-faux-leather-metal", "Temu Kunstlederstuhl", "Sitzen", "Kunstlederstuhl mit Rückenlehne und Metallbeinen", [0.58, 0.5098, 0.7999], "fixed", "chair", "chair", TEMU_LEATHER_CREAM),
