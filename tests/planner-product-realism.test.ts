@@ -12,6 +12,7 @@ import { resolveFurnitureAsset } from "../app/planner/catalog/asset-manifest.ts"
 test("führt die Händlermaße der tatsächlich platzierten Produkte unverändert", () => {
   const expected: Record<string, [number, number, number]> = {
     "bed-bliss-120": [1.47, 2.22, 1.08],
+    "rug-margarete-8104009902-160x220": [1.6, 2.2, 0.028],
     "sofa-aliexpress-142": [1.42, 0.9, 0.865],
     "sofa-aliexpress-142-open": [1.42, 1.72, 0.865],
     "sofa-chicago-206": [2.06, 1.07, 0.78],
@@ -35,7 +36,7 @@ test("dokumentiert Konstruktion und Herkunft für jedes produktbezogene Möbel",
   const productIds = [
     "bed-bliss-120", "sofa-aliexpress-142", "sofa-aliexpress-142-open", "sofa-chicago-206", "sofa-sectional-photo", "hallway-tejo-115", "dining-table-bozan-110", "dining-table-aliexpress-100-140", "dining-table-temu-606997-120-160", "dining-table-kaufland-567080013-120-160",
     "chair-kaleo-chenille-beige", "vanity-vicco-sherry-120", "chair-temu-executive-ivory",
-    "nightstand-led-2drawer-white", "wardrobe-225", "rug-temu-rabbit-ivory-100x180",
+    "nightstand-led-2drawer-white", "wardrobe-225", "rug-temu-rabbit-ivory-100x180", "rug-margarete-8104009902-160x220",
     "rug-temu-shaggy-white-120x200", "rug-temu-easy-line-120x180", "rug-temu-easy-line-140x200",
     "rug-gala-shaggy-2505-100x200", "rug-living-concept-240x240", "plant-zimmer1-olive", "plant-zimmer1-ficus-90623179",
   ];
@@ -60,7 +61,7 @@ test("hält produktbezogene Modelle parametrisch bis ein lizenziertes GLB vorlie
   const productIds = [
     "bed-bliss-120", "sofa-aliexpress-142", "sofa-aliexpress-142-open", "sofa-chicago-206", "sofa-sectional-photo", "hallway-tejo-115", "dining-table-bozan-110", "dining-table-aliexpress-100-140", "dining-table-temu-606997-120-160", "dining-table-kaufland-567080013-120-160",
     "chair-kaleo-chenille-beige", "vanity-vicco-sherry-120", "chair-temu-executive-ivory",
-    "nightstand-led-2drawer-white", "wardrobe-225", "rug-temu-rabbit-ivory-100x180",
+    "nightstand-led-2drawer-white", "wardrobe-225", "rug-temu-rabbit-ivory-100x180", "rug-margarete-8104009902-160x220",
     "rug-temu-shaggy-white-120x200", "rug-temu-easy-line-120x180", "rug-temu-easy-line-140x200",
     "rug-gala-shaggy-2505-100x200", "rug-living-concept-240x240", "plant-zimmer1-olive", "plant-zimmer1-ficus-90623179",
   ];

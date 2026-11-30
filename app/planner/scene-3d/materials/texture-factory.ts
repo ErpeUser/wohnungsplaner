@@ -286,6 +286,32 @@ export function loadProductLacquerTexture() {
 
 
 
+// Quantized 32 × 32 luminance-only high-pass sample from the supplied rug photo.
+ // The original room image is not distributed with the public application.
+const MARGARETE_PILE_SAMPLE =
+  "a88a88888888888886a858a888886888666a88888886888aa68868a888aa86a8868a888a88868a8aa66888888888868688866558a8aaaa6aa66a8aa88a856686" +
+  "8886686a88aaba8aa66a8aa88a8686a888658b88888686356a86aa8888aa658a88668b8886a8665688a5a86888a838a8888888688686666a868bbaaba8a65aaa" +
+  "888888688686666a88abaaaba8858a8a6668866888886aab88a88868866668a86668868aa88a8bba66666668886668a6666886adbb866a658a866888888566ba" +
+  "aa8886568a855888868aaa88886586888bbbaa888865688686888a88888688888aaa888888868888a8aa8a8888868888a856866888888aa888a86a8888868888" +
+  "a868866888888a8686886a8888668888a666a88a6baa8a888888888888688866856688886a666ab868a88888888888688868bb88a8688aa8888888888888888a" +
+  "aa68aa68a888bb888868a8888888888aa6ab866a86668b868888ba8868886888a6bb66aa66888a8886a88a6868a8688888a888aa868b868888a868a868aa8888" +
+  "a688a868a68b868888aa8a8868a88a88a5b88b68868b868888886888aa866aa8a6856a88a88ba688688888668a866b8386886a66868ba6886888aa668a866b66" +
+  "86886a8688aa56a88886aa668ba88aa8668868bb668858868a86a866ab02ab886ad856d866aa8bab66888885ba58a88868b858d5688a888a68888885b86aa688";
+
+export function loadMargaretePileTexture() {
+  const texture = createProductDataTexture("photo:margarete-8104009902", 256, (x, y) => {
+    const sx = Math.floor(x / 8), sy = Math.floor(y / 8);
+    const photo = Number.parseInt(MARGARETE_PILE_SAMPLE[sy * 32 + sx], 16) - 8;
+    const fine = ((x * 193 + y * 389 + x * y * 17) % 29 - 14) * 0.28;
+    const nap = Math.sin(x * 0.37 + Math.sin(y * 0.28) * 2.7) * 1.2;
+    const value = photo * 0.7 + fine + nap;
+    // Central reference photo median RGB 221/222/219; slight lift for illumination.
+    return [230 + value, 230 + value, 226 + value];
+  });
+  texture.repeat.set(5, 6.875);
+  return texture;
+}
+
 export function loadProductPileTexture(materialId: string) {
   const living = materialId === "rug-living-relief";
   return createProductDataTexture(`generated:${materialId}`, 128, (x, y) => {

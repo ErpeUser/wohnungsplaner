@@ -1,0 +1,60 @@
+{
+  "modelId": "rug-margarete-8104009902-160x220",
+  "assetType": "product",
+  "status": "reference-only",
+  "identity": {
+    "displayName": "Luca Bessoni Fellteppich Margarete · Beige",
+    "category": "rug",
+    "sourceConfidence": "retailer-and-user-photo"
+  },
+  "referenceSources": {
+    "manifestSourceUrls": [
+      "https://www.moebelix.at/p/luca-bessoni-fellteppich-margarete-beige-160x220-cm-008104009902"
+    ],
+    "linkEntries": [
+      "https://www.moebelix.at/p/luca-bessoni-fellteppich-margarete-beige-160x220-cm-008104009902"
+    ],
+    "status": "documented"
+  },
+  "dimensions": {
+    "status": "verified-product-size",
+    "verified": [
+      "160 × 220 cm",
+      "25 mm Florhöhe"
+    ],
+    "estimated": [
+      "3 mm Rückenstärke, 28 mm Gesamthöhe"
+    ]
+  },
+  "assetFiles": [],
+  "reconstruction": {
+    "method": "parametric-runtime-preserved",
+    "meshPresent": false,
+    "meshFiles": []
+  },
+  "materials": {
+    "declared": [
+      "rug-margarete-pile",
+      "rug-margarete-backing"
+    ],
+    "pbrTexturesPresent": false,
+    "textureFiles": []
+  },
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "rug-margarete-8104009902-160x220",
+    "sourceFile": "app/planner/scene-3d/furniture.tsx"
+  },
+  "checks": {
+    "manifestJson": "passed",
+    "linkManifestConsistency": "passed",
+    "geometry": "not-run-no-mesh",
+    "materials": "not-run-no-pbr-textures",
+    "viewerIntegration": "parametric-fallback-preserved"
+  },
+  "limitations": [
+    "Parametric geometry, photo-derived microtexture; no manufacturer mesh or calibrated colour measurement.",
+    "Total thickness includes estimated backing."
+  ],
+  "auditedAt": "2026-11-30"
+}

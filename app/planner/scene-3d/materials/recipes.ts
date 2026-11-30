@@ -148,6 +148,8 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "rug-hall-beige-patchwork": { color: "#cfc2aa", roughness: 1 },
   "rug-hall-olive-lineart": { color: "#d8d2b8", roughness: 1 },
   "rug-temu-rabbit-ivory": { color: "#eee7da", roughness: 1 },
+  "rug-margarete-pile": { color: "#ffffff", roughness: 1 },
+  "rug-margarete-backing": { color: "#d8d6d0", roughness: 1 },
   "rug-rabbit-pile": { color: "#eee7da", roughness: 1 },
   "rug-temu-rabbit-highlight": { color: "#fffaf0", roughness: 1 },
   "rug-temu-rabbit-shadow": { color: "#d4c9b8", roughness: 1 },

@@ -10,7 +10,8 @@ import { BrownHallwayMirrorBench } from "./furniture/hallway-brown.tsx";
 import { Zimmer1FicusPlant } from "./furniture/zimmer1-ficus.tsx";
 import { ZIMMER1_FICUS } from "../domain/zimmer1-ficus.ts";
 import { DetailStrip, SHARED_BOX, SHARED_CYLINDER, SHARED_SPHERE } from "./furniture/primitives.tsx";
-import { GalaShaggyRug, LivingIvoryGreigeRug, StandardWovenRug, TemuEasyLineRug, TemuIvoryRabbitRug, TemuWhiteShaggyRug } from "./furniture/rugs.tsx";
+import { ZIMMER1_MARGARETE } from "../domain/zimmer1-margarete.ts";
+import { GalaShaggyRug, LivingIvoryGreigeRug, MargareteFellRug, StandardWovenRug, TemuEasyLineRug, TemuIvoryRabbitRug, TemuWhiteShaggyRug } from "./furniture/rugs.tsx";
 import { ChicagoSofa, IvoryPulloutSofa, PhotoSectionalSofa, StandardSofa } from "./furniture/sofas.tsx";
 import { BozanDiningTable, ComparisonDiningTable, DetailedTable } from "./furniture/tables.tsx";
 export { getWardrobeFrontLayout } from "./furniture/decor.tsx";
@@ -204,6 +205,7 @@ function ParametricFurniture({ fallback, materialId, catalogId, size }: { fallba
   if (catalogId === "nightstand-aliexpress-woltu-1005012793801128") return <WoltuAliExpressNightstand />;
   if (catalogId === ZIMMER1_NIGHTSTAND.catalogId) return <AnajqaqiaNightstand />;
   if (catalogId === "rug-temu-easy-line-120x180" || catalogId === "rug-temu-easy-line-140x200") return <TemuEasyLineRug materialId={materialId} />;
+  if (catalogId === ZIMMER1_MARGARETE.catalogId) return <MargareteFellRug />;
   if (catalogId === "rug-temu-rabbit-ivory-100x180") return <TemuIvoryRabbitRug />;
   if (catalogId === "rug-living-concept-240x240") return <LivingIvoryGreigeRug />;
   if (catalogId === "rug-temu-shaggy-white-120x200") return <TemuWhiteShaggyRug />;

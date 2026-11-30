@@ -107,7 +107,7 @@ test("walk camera starts inside the chosen scope and rejects walls, built-ins an
 });
 
 test("walk collision allows crossing a low rug placement", () => {
-  const rug = DEFAULT_APARTMENT_DOCUMENT.placements.find((item) => item.catalogId === "rug-temu-rabbit-ivory-100x180")!;
+  const rug = DEFAULT_APARTMENT_DOCUMENT.placements.find((item) => item.catalogId === "rug-margarete-8104009902-160x220")!;
   const rugOnlyDocument = {
     ...DEFAULT_APARTMENT_DOCUMENT,
     builtIns: [],

@@ -6,7 +6,7 @@ import {
 import { RECIPES, TEXTURES, TILE_TEXTURES, fallbackRecipe } from "./materials/recipes.ts";
 import { createWcPaperHolderWoodTexture } from "./wc-paper-holder-photo.ts";
 import { createBathHookStyle2WoodTexture } from "./bath-hook-style2-photo.ts";
-import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
+import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadMargaretePileTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
 export { PLANNER_TEXTURE_READY_EVENT } from "./materials/texture-factory.ts";
 
 
@@ -137,6 +137,13 @@ export function getPlannerMaterial(materialId: string): MeshStandardMaterial {
     material.needsUpdate = true;
   } else if (materialId === "white-lacquer") {
     material.map = loadProductLacquerTexture();
+    material.needsUpdate = true;
+  } else if (materialId === "rug-margarete-pile") {
+    const pile = loadMargaretePileTexture();
+    material.map = pile;
+    material.bumpMap = asBumpMap(pile);
+    material.bumpScale = 0.003;
+    material.color.set("#ffffff");
     material.needsUpdate = true;
   } else if (materialId === "rug-rabbit-pile" || materialId === "rug-living-relief") {
     const pile = loadProductPileTexture(materialId);

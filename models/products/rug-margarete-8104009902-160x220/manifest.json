@@ -1,0 +1,21 @@
+{
+  "id": "rug-margarete-8104009902-160x220",
+  "displayName": "Luca Bessoni Fellteppich Margarete · Beige",
+  "category": "rug",
+  "status": "reference-only",
+  "sourceUrls": [
+    "https://www.moebelix.at/p/luca-bessoni-fellteppich-margarete-beige-160x220-cm-008104009902"
+  ],
+  "materials": [
+    "rug-margarete-pile",
+    "rug-margarete-backing"
+  ],
+  "variants": [
+    "default"
+  ],
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "rug-margarete-8104009902-160x220",
+    "sourceFile": "app/planner/scene-3d/furniture.tsx"
+  }
+}

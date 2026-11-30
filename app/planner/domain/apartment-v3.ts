@@ -1,3 +1,4 @@
+import { ZIMMER1_MARGARETE, ZIMMER1_MARGARETE_METADATA } from "./zimmer1-margarete.ts";
 import { ZIMMER1_NIGHTSTAND, ZIMMER1_NIGHTSTAND_METADATA } from "./zimmer1-nightstand.ts";
 import { parsePlannerDocument } from "./schema.ts";
 import { alignKitchenFloorZones } from "./kitchen-floor-layout.ts";
@@ -423,26 +424,17 @@ const placements: PlannerPlacement[] = [
     ],
   }),
   placement(
-    "zimmer1-temu-shaggy-rug",
+    ZIMMER1_MARGARETE.placementId,
     "zimmer1",
-    "rug-temu-rabbit-ivory-100x180",
-    1.125,
-    2.0975,
-    1,
-    1.8,
-    0.04,
-    90,
-    "rug-temu-rabbit-ivory",
-    {
-      source: "Temu Produktseite und Originalabbildung · Art. 601099532250952 · SKU 17592283638107 · 10.11.2026",
-      confidence: "confirmed",
-      notes: [
-        "Nutzerwahl: einfarbiger Kunstkaninchen-Plüschteppich in Elfenbein.",
-        "Gewählte Variante: 100 × 180 cm; die 180-cm-Seite liegt parallel zum Bett.",
-        "Zentriert im freien Streifen zwischen Bett und Kleiderschrank platziert.",
-        "Maßlich bleiben rund 11 cm Luft zum Bettfuß und zur Schrankfront sowie rund 22 cm seitlicher Rand.",
-      ],
-    },
+    ZIMMER1_MARGARETE.catalogId,
+    ZIMMER1_MARGARETE.position.x,
+    ZIMMER1_MARGARETE.position.z,
+    ZIMMER1_MARGARETE.size.width,
+    ZIMMER1_MARGARETE.size.depth,
+    ZIMMER1_MARGARETE.size.height,
+    ZIMMER1_MARGARETE.rotation,
+    ZIMMER1_MARGARETE.materialId,
+    ZIMMER1_MARGARETE_METADATA,
   ),
   placement(
     "zimmer1-desk",

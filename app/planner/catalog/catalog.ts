@@ -1,3 +1,4 @@
+import { ZIMMER1_MARGARETE } from "../domain/zimmer1-margarete.ts";
 import { DEKO_CATALOG } from "./deko-catalog.ts";
 import { ZIMMER1_FICUS } from "../domain/zimmer1-ficus.ts";
 import { ZIMMER1_NIGHTSTAND } from "../domain/zimmer1-nightstand.ts";
@@ -260,6 +261,12 @@ const PRODUCT_REALISM: Record<string, ProductRealismSpec> = {
     confidence: "verified",
     construction: ["fünf gleichmäßige Drehtürfelder und durchgehender mittiger Ganzkörperspiegel", "zwei untere Schubladenfelder mit jeweils zwei Schubladen (vier Fronten)", "bestehende weiße Schrankfronten und Kaschmir-/Creme-Vinylfolie auf allen vier Schubladen statt des Graphits der Produktvorlage", "schmale silberfarbene Bügelgriffe an Türen und Schubladen; weißer Sockel und umlaufender Abschluss", "Schrank ist Bestandsmöbel, nicht für die Einkaufsliste"],
   },
+  [ZIMMER1_MARGARETE.catalogId]: {
+    sourceLabel: "Möbelix Art. 8104009902 / Nutzerfoto vom 30.11.2026",
+    dimensions: "160 × 220 cm · Florhöhe 2,5 cm · Gesamtstärke 2,8 cm im Modell",
+    confidence: "verified",
+    construction: ["einfarbiger fast weißer Fellflor gemäß Nutzerfoto", "dichte feine maschinell getuftete Polyesterfasern", "rechteckige weich gerundete Kante ohne Fransen"],
+  },
   "rug-temu-rabbit-ivory-100x180": {
     sourceLabel: "Temu Produktbild / Art. 601099532250952",
     dimensions: "100 × 180 cm · Florhöhe im Modell ca. 4 cm",
@@ -306,7 +313,7 @@ export const PHOTO_FIRST_IDS: ReadonlySet<string> = new Set([
   "chair-temu-executive-ivory", "chair-aliexpress-xuegw-1005012445521181", "chair-aliexpress-woltu-1005013095870024", "chair-kaleo-chenille-beige", "chair-temu-swivel-upholstered", "chair-temu-faux-leather-metal", "chair-temu-velvet-swivel-arm", "chair-amber-chenille-beige", "sofa-sectional-photo",
   "sofa-chicago-206", "sofa-aliexpress-142", "sofa-aliexpress-142-open", "dining-table-bozan-110", "nightstand-led-2drawer-white", "nightstand-aliexpress-woltu-1005012793801128", ZIMMER1_NIGHTSTAND.catalogId,
   "hallway-tejo-115", "hallway-brown-mirror-bench-115", "dining-table-aliexpress-100-140", "dining-table-temu-606997-120-160", "dining-table-temu-609726-110-150", "dining-table-kaufland-567080013-120-160", "rug-gala-shaggy-2505-100x200", "rug-temu-shaggy-white-120x200",
-  "rug-temu-easy-line-120x180", "rug-temu-easy-line-140x200", "rug-temu-rabbit-ivory-100x180",
+  "rug-temu-easy-line-120x180", "rug-temu-easy-line-140x200", "rug-temu-rabbit-ivory-100x180", ZIMMER1_MARGARETE.catalogId,
   "rug-living-concept-240x240", "plant-zimmer1-olive", ZIMMER1_FICUS.catalogId,
 ]);
 
@@ -354,6 +361,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
   item("rug-temu-easy-line-120x180", "Easy-Line Color-Block-Teppich", "Licht/Deko", "Flacher Samtteppich mit abstrakten Color-Block-Flächen in Creme, Salbeigrün und warmem Beige", [1.2, 1.8, 0.025], "fixed", "rug", "rug", TEMU_EASY_LINE_COLORBLOCK),
   item("rug-temu-easy-line-140x200", "Vorraumteppich Taupe-Kreisbögen 140 × 200", "Licht/Deko", "Derselbe gewählte Vorraumteppich als größere Vergleichsgröße", [1.4, 2, 0.025], "fixed", "rug", "rug", TEMU_EASY_LINE_COLORBLOCK),
   item("rug-temu-rabbit-ivory-100x180", "Kunstkaninchen-Plüschteppich Elfenbein", "Licht/Deko", "Einfarbiger elfenbeinfarbener Teppich mit dichter, weicher Kunstkaninchen-Plüschoberfläche", [1, 1.8, 0.04], "fixed", "rug", "rug", TEMU_RABBIT_IVORY),
+  { ...item(ZIMMER1_MARGARETE.catalogId, ZIMMER1_MARGARETE.name, "Licht/Deko", "Rechteckiger 160 × 220 cm Fellteppich mit dichtem 25-mm-Polyesterflor; helles Offwhite gemäß Nutzerfoto", [1.6, 2.2, 0.028], "fixed", "rug", "rug", [{ id: ZIMMER1_MARGARETE.materialId, label: "Beige · fast weiß laut Foto", color: "#e5e5e1" }]), sourceUrl: ZIMMER1_MARGARETE.sourceUrl },
   item("rug-living-concept-240x240", "Temu Vintage-Samtteppich A8447 · 180 × 250", "Licht/Deko", "Cremefarbener flacher Samtteppich mit zartem Blumenornament in Taupe und breiter antiker Bordüre", [2.5, 1.8, 0.02], "fixed", "rug", "rug", LIVING_RUG_IVORY_GREIGE),
   item("floor-lamp", "Stehleuchte", "Licht/Deko", "Schlanke Leselampe", [0.38, 0.38, 1.65], "fixed", "light", "lamp", WOOD),
   item("plant-medium", "Pflanze", "Licht/Deko", "Mittelgroße Zimmerpflanze", [0.55, 0.55, 1.15], "uniform", "plant", "plant", WOOD),

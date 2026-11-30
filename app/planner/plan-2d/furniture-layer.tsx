@@ -1,6 +1,7 @@
 "use client";
 
 import Konva from "konva";
+import { ZIMMER1_MARGARETE } from "../domain/zimmer1-margarete.ts";
 import { useEffect, useRef, useState } from "react";
 import { Circle, Ellipse, Group, Layer, Line, Path, Rect, Text, Transformer } from "react-konva";
 
@@ -26,7 +27,7 @@ type FurnitureLayerProps = {
 export function FurnitureLayer(props: FurnitureLayerProps) {
   const placements = props.document.placements.filter(
     (placement) => !props.activeRoomId || placement.roomId === props.activeRoomId,
-  );
+  ).sort((a, b) => Number(b.catalogId === ZIMMER1_MARGARETE.catalogId) - Number(a.catalogId === ZIMMER1_MARGARETE.catalogId));
   return (
     <Layer>
       {placements.map((placement) => (
@@ -589,6 +590,24 @@ function FurnitureSymbol({
           opacity={0.9}
           listening={false}
         />
+      </Group>
+    );
+  }
+
+  if (placement.catalogId === ZIMMER1_MARGARETE.catalogId) {
+    // Smooth dense pile, not the old rabbit rug's large grid of bubbles.
+    return (
+      <Group>
+        <Rect {...common} fill="#e5e5e1" stroke="#cbc9c3" strokeWidth={0.012}
+          cornerRadius={0.028} shadowColor="#77736d" shadowBlur={0.022} shadowOpacity={0.18} shadowOffsetY={0.012} />
+        {Array.from({ length: 460 }, (_, i) => {
+          const x = -width / 2 + 0.03 + ((i * 193 % 997) / 997) * (width - 0.06);
+          const y = -depth / 2 + 0.03 + ((i * 389 % 991) / 991) * (depth - 0.06);
+          return <Line key={i} points={[x, y, x + 0.006, y + 0.016]}
+            stroke={i % 3 ? "#f5f4f0" : "#c9cac6"} strokeWidth={0.004} opacity={0.48} listening={false} />;
+        })}
+        <Text x={-width / 2} y={depth / 2 - 0.1} width={width} align="center"
+          text="Margarete · 160 × 220 cm" fontFamily="Arial" fontSize={0.061} fill="#77736d" listening={false} />
       </Group>
     );
   }

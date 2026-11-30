@@ -1,3 +1,4 @@
+import { upgradeZimmer1Margarete } from "../domain/zimmer1-margarete.ts";
 import { DEFAULT_APARTMENT_DOCUMENT, upgradeZimmer1WallLights } from "../domain/apartment-v3.ts";
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from "../domain/zimmer1-entry-gold.ts";
 import { upgradeZimmer1WardrobeBoxes } from "../domain/zimmer1-wardrobe-boxes.ts";
@@ -128,7 +129,6 @@ const LEGACY_DINING_GROUP_POSITION_SETS = [
 const BASELINE_VISUAL_PLACEMENT_REFRESH_IDS = new Set([
   "zimmer1-bliss-bed",
   "zimmer1-wardrobe",
-  "zimmer1-temu-shaggy-rug",
   // The rug gets a targeted material migration so customized coordinates survive.
   "zimmer1-desk",
   // The chair has its own one-time product migration so locally moved chairs
@@ -339,7 +339,7 @@ export function createLocalStoragePlannerRepository(
       const migration = migrateStoredPlannerData(value, DEFAULT_APARTMENT_DOCUMENT);
       return {
         ...migration,
-        document: upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1WardrobeToFly(upgradeZimmer1EntryGold(upgradeZimmer1WallLights(removeZimmer1EntryNiche(migration.document))))))),
+        document: upgradeZimmer1Margarete(upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1WardrobeToFly(upgradeZimmer1EntryGold(upgradeZimmer1WallLights(removeZimmer1EntryNiche(migration.document)))))))),
         canCommit: isValidV3(value) || isRecognizedLegacyDocument(value),
       };
     },
@@ -385,7 +385,8 @@ function readStoredValue(raw: string): MigrationResult {
       const withFly = upgradeZimmer1WardrobeToFly(withWallboards);
       const withBoxes = upgradeZimmer1WardrobeBoxes(withFly);
       const withFicus = upgradeZimmer1Ficus(withBoxes);
-      const withPillow = ensureHallTejoPillow(withFicus);
+      const withMargarete = upgradeZimmer1Margarete(withFicus);
+      const withPillow = ensureHallTejoPillow(withMargarete);
       if (!normalized.identityChanged && isOlderBaselineModel(withPillow)) {
         return {
           document: ensureHallTejoPillow(rebaseBaselineModel(withPillow)),
@@ -399,8 +400,10 @@ function readStoredValue(raw: string): MigrationResult {
           document: withPillow,
           warnings: [normalized.changed
             ? "Das gespeicherte Dokument wurde auf die zusammengeführte Balkon-/Loggia-Struktur aktualisiert."
-            : withPillow !== withFicus
+            : withPillow !== withMargarete
               ? "Das bronzefarbene Chenille-Kissen wurde auf der TEJO-Sitzbank ergänzt; andere Möbel bleiben erhalten."
+              : withMargarete !== withFicus
+              ? "Der Schlafzimmerteppich wurde durch den Margarete 160 × 220 cm ersetzt; andere Möbel bleiben erhalten."
               : withFicus !== withBoxes
               ? "Die bisherige Pflanze in Zimmer 1 wurde durch den ausgewählten Ficus im beigen Kelchtopf ersetzt; der Standort bleibt erhalten."
               : withBoxes !== withFly

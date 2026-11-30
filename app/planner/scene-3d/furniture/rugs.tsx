@@ -145,6 +145,24 @@ export function TemuEasyLineRug({ materialId }: { materialId: string }) {
 
 
 
+/** Physical 25-mm pile and a 3-mm estimated backing, normalized to the catalog dimensions. */
+export function MargareteFellRug() {
+  const pile = getPlannerMaterial("rug-margarete-pile");
+  const backing = getPlannerMaterial("rug-margarete-backing");
+  return (
+    <group name="margarete-photo-fellrug" scale={[1 / 1.6, 1 / 0.028, 1 / 2.2]}>
+      <RoundedBox name="margarete-backing" args={[1.59, 0.003, 2.19]} radius={0.0014}
+        smoothness={3} position={[0, 0.0015, 0]} receiveShadow>
+        <primitive object={backing} attach="material" />
+      </RoundedBox>
+      <RoundedBox name="margarete-25mm-pile" args={[1.6, 0.025, 2.2]} radius={0.011}
+        smoothness={6} position={[0, 0.0155, 0]} receiveShadow>
+        <primitive object={pile} attach="material" />
+      </RoundedBox>
+    </group>
+  );
+}
+
 export function TemuIvoryRabbitRug() {
   const base = getPlannerMaterial("rug-rabbit-pile");
   const highlight = getPlannerMaterial("rug-temu-rabbit-highlight");
