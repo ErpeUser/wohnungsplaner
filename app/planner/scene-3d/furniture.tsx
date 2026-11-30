@@ -4,6 +4,8 @@ import { BlissBed, DetailedBed } from "./furniture/beds.tsx";
 import { ComparisonChair, KaleoArmchair, PhotoOfficeChair, TemuIvoryExecutiveChair } from "./furniture/chairs.tsx";
 import { XuegwAdjustableDeskChair } from "./furniture/xuegw-chair.tsx";
 import { DetailedCabinet, DetailedDresser, DetailedFloorLamp, DetailedLowboard, DetailedShelf, LedChargingNightstand, PhotoDesk, PhotoWardrobe, StandardPlant, StandardWardrobe, TejoHallway, WoltuAliExpressNightstand, Zimmer1OlivePlant } from "./furniture/decor.tsx";
+import { AnajqaqiaNightstand } from "./furniture/anajqaqia-nightstand.tsx";
+import { ZIMMER1_NIGHTSTAND } from "../domain/zimmer1-nightstand.ts";
 import { BrownHallwayMirrorBench } from "./furniture/hallway-brown.tsx";
 import { Zimmer1FicusPlant } from "./furniture/zimmer1-ficus.tsx";
 import { ZIMMER1_FICUS } from "../domain/zimmer1-ficus.ts";
@@ -200,6 +202,7 @@ function ParametricFurniture({ fallback, materialId, catalogId, size }: { fallba
   if (catalogId === "chair-amber-chenille-beige") return <ComparisonChair variant="amber" materialId={materialId} />;
   if (catalogId === "nightstand-led-2drawer-white") return <LedChargingNightstand />;
   if (catalogId === "nightstand-aliexpress-woltu-1005012793801128") return <WoltuAliExpressNightstand />;
+  if (catalogId === ZIMMER1_NIGHTSTAND.catalogId) return <AnajqaqiaNightstand />;
   if (catalogId === "rug-temu-easy-line-120x180" || catalogId === "rug-temu-easy-line-140x200") return <TemuEasyLineRug materialId={materialId} />;
   if (catalogId === "rug-temu-rabbit-ivory-100x180") return <TemuIvoryRabbitRug />;
   if (catalogId === "rug-living-concept-240x240") return <LivingIvoryGreigeRug />;

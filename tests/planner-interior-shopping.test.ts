@@ -8,7 +8,7 @@ const item=(id:string)=>{const found=SHOPPING_ITEMS.find(i=>i.id===id);assert.ok
 test('preserves every existing shopping article without duplicate identities',()=>{
  for(const id of existingIds)assert.equal(SHOPPING_ITEMS.filter(i=>i.id===id).length,1,id);
  assert.equal(new Set(SHOPPING_ITEMS.map(i=>i.id)).size,SHOPPING_ITEMS.length);
- assert.equal(SHOPPING_ITEMS.length,existingIds.length+15);
+ assert.equal(SHOPPING_ITEMS.length,existingIds.length+16);
  assert.equal(SHOPPING_ITEMS.some(i=>i.id==='606296522765554'),false,'retired Temu chair must not be listed');
  assert.equal(item('1005012445521181').url,'https://de.aliexpress.com/item/1005012445521181.html');
 });
@@ -61,8 +61,8 @@ test('includes the exact selected Temu A8447 180 x 250 cm vintage rug',()=>{
 });
 test('adds the purchased living room rug to the known-priced subtotal',()=>{
  const total=shoppingSubtotal;
- assert.equal(Math.round(total*100),230478);
- assert.equal(SHOPPING_ITEMS.filter(i=>i.url).length,43);
+ assert.equal(Math.round(total*100),230411);
+ assert.equal(SHOPPING_ITEMS.filter(i=>i.url).length,44);
 });
 test('adds the 30-piece white-gold marble wall tile set for the bathroom',()=>{
  const tile=item('601100207687761');
@@ -73,13 +73,23 @@ test('adds the 30-piece white-gold marble wall tile set for the bathroom',()=>{
  assert.match(tile.url??'',/601100207687761/);
 });
 
-test('adds the AliExpress WOLTU nightstand while retaining the former catalog model',()=>{
+test('retains the AliExpress WOLTU nightstand only as a non-budgeted reserve',()=>{
  const itemEntry=item('1005012793801128');
  assert.equal(itemEntry.room,'Zimmer 1');
  assert.equal(itemEntry.quantity,1);
  assert.equal(itemEntry.price,60.31);
+ assert.equal(itemEntry.alternative,true);
  assert.match(itemEntry.dimensions,/39,6.*30.*60,4/);
  assert.match(itemEntry.url??'',/1005012793801128/);
+});
+test('adds the selected Anajqaqia nightstand and its verified price',()=>{
+ const entry=item('1005013668032240');
+ assert.equal(entry.room,'Zimmer 1');
+ assert.equal(entry.quantity,1);
+ assert.equal(entry.price,59.64);
+ assert.ok(!entry.alternative);
+ assert.match(entry.dimensions,/40 × 40 × 60/);
+ assert.match(entry.url??'',/1005013668032240/);
 });
 test('adds the 20-piece Temu onyx wall tile set for the WC rear wall',()=>{
  const tile=item('601099584128261');
@@ -115,7 +125,7 @@ test('lists WOLTU Chenille as four primary chairs in two unpriced two-packs, wit
  assert.equal(backup.alternative,true);
  assert.equal(backup.quantity,4);
  assert.equal(backup.price,55.92);
- assert.equal(Math.round(shoppingSubtotal * 100),230478);
+ assert.equal(Math.round(shoppingSubtotal * 100),230411);
 });
 
 test('uses the requested Universal TEJO link without changing the existing furniture or its historical budget value',()=>{
@@ -166,7 +176,7 @@ test('includes the two source-linked existing bedroom products without adding re
    assert.equal(entries[0].existing,true);assert.equal(entries[0].price,null);
    assert.equal(shoppingItemsForDocument(document).filter(i=>i.id===id).length,1);
  }
- assert.equal(shoppingSubtotalForDocument(document),2304.78);
+ assert.equal(shoppingSubtotalForDocument(document),2304.11);
 });
 
 test('a selected catalogue alternative with a product link is visible once in its room and in the properties',()=>{
@@ -181,7 +191,7 @@ test('a selected catalogue alternative with a product link is visible once in it
  assert.equal(entry.quantity,2);
  assert.equal(shoppingItemsForDocument(document).filter(i=>i.id===entry.id).length,1);
  assert.equal(shoppingItemsForSelection(document,chairs[1])[0].id,entry.id);
- assert.equal(shoppingSubtotalForDocument(document),2304.78);
+ assert.equal(shoppingSubtotalForDocument(document),2304.11);
  assert.ok(!shoppingItemsForDocument(DEFAULT_APARTMENT_DOCUMENT).some(i=>i.id===entry.id));
 });
 
@@ -209,7 +219,7 @@ test('both selected wooden hall vases have exact SKU, unit price, separate selec
    assert.ok(placement);assert.deepEqual(shoppingItemsForSelection(doc,placement).map(i=>i.id).sort(),[id,finish==='light'?'606405775986248':'606886610979660'].sort());
  }
  assert.equal(Math.round(variants.reduce((sum,v)=>sum+v[2],0)*100),1679);
- assert.equal(shoppingSubtotalForDocument(doc),2304.78);
+ assert.equal(shoppingSubtotalForDocument(doc),2304.11);
 });
 
 test('preserves both wheat purchases and replaces the obsolete towel with the custom print',()=>{
@@ -228,7 +238,7 @@ test('preserves both wheat purchases and replaces the obsolete towel with the cu
  assert.match(custom.dimensions,/30 × 45 cm/);assert.match(custom.dimensions,/31 cm/);
  assert.equal(active.filter(i=>i.id===custom.id).length,1);
  assert.ok(!SHOPPING_ITEMS.some(i=>i.id==='606319608216104'));
- assert.equal(shoppingSubtotalForDocument(doc),2304.78);
+ assert.equal(shoppingSubtotalForDocument(doc),2304.11);
 });
 
 test('Zimmer 1 uses the selected Temu curtain pair and gold rod while Ecru is existing',()=>{

@@ -4,6 +4,7 @@ import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from './zimmer1-entry-g
 import { upgradeZimmer1WardrobeBoxes } from './zimmer1-wardrobe-boxes.ts';
 import { ensureHallTejoPillow } from './hall-tejo-pillow.ts';
 import { upgradeZimmer1Ficus } from './zimmer1-ficus.ts';
+import { ZIMMER1_NIGHTSTAND, ZIMMER1_NIGHTSTAND_METADATA } from './zimmer1-nightstand.ts';
 import type {PlannerBuiltIn,PlannerMetadata,PlannerPlacement} from './types.ts';
 
 export const INTERIOR_REVISION='interior-refinement-2026-11-11';
@@ -28,17 +29,21 @@ export function removeZimmer1EntryNiche<T extends { id: string; builtIns: Planne
 }
 
 export const REMOVED_INTERIOR_IDS=new Set([ZIMMER1_ENTRY_NICHE_ID,ZIMMER1_ENTRY_ART_ID,'builtin-hall-wall-decor','builtin-kitchen-backsplash-corner','builtin-hall-tejo-art-plates','builtin-hall-between-door-decor']);
-export function upgradeWoltuNightstandPlacement<T extends { id: string; placements: PlannerPlacement[] }>(document: T): T {
-  if (document.id !== 'wohnung-v3') return document;
+/** Upgrade the named stock nightstand only; other catalogue placements remain selectable reserves. */
+export function upgradeZimmer1NightstandPlacement<T extends { id: string; placements: PlannerPlacement[] }>(document: T): T {
+  if (document.id !== "wohnung-v3") return document;
   let changed = false;
   const placements = document.placements.map((placement) => {
-    if (placement.id !== 'zimmer1-led-nightstand' || placement.catalogId !== 'nightstand-led-2drawer-white') return placement;
+    if (placement.id !== ZIMMER1_NIGHTSTAND.placementId || !["nightstand-led-2drawer-white", "nightstand-aliexpress-woltu-1005012793801128"].includes(placement.catalogId)) return placement;
     changed = true;
+    const stockPosition = Math.abs(placement.position.x - 0.22) < 0.001 && Math.abs(placement.position.z - 1.76) < 0.001 && placement.rotation === 270;
     return {
       ...placement,
-      catalogId: 'nightstand-aliexpress-woltu-1005012793801128',
-      size: { width: 0.396, depth: 0.3, height: 0.604 },
-      materialVariants: { ...placement.materialVariants, main: 'white-matte' },
+      catalogId: ZIMMER1_NIGHTSTAND.catalogId,
+      size: { ...ZIMMER1_NIGHTSTAND.size },
+      position: stockPosition ? { ...ZIMMER1_NIGHTSTAND.position } : placement.position,
+      materialVariants: { ...placement.materialVariants, main: "white-matte" },
+      metadata: { ...placement.metadata, ...ZIMMER1_NIGHTSTAND_METADATA },
     };
   });
   return changed ? { ...document, placements } : document;

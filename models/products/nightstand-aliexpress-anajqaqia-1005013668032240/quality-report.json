@@ -1,0 +1,67 @@
+{
+  "modelId": "nightstand-aliexpress-anajqaqia-1005013668032240",
+  "assetType": "product",
+  "status": "reference-only",
+  "identity": {
+    "displayName": "Anajqaqia LED-Nachttisch · Weiß/Gold",
+    "category": "storage",
+    "sourceConfidence": "verified-listing-and-gallery"
+  },
+  "referenceSources": {
+    "manifestSourceUrls": [
+      "https://de.aliexpress.com/item/1005013668032240.html"
+    ],
+    "linkEntries": [
+      "https://de.aliexpress.com/item/1005013668032240.html"
+    ],
+    "status": "listing-and-nine-gallery-images-reviewed"
+  },
+  "dimensions": {
+    "status": "verified-in-product-dimension-image",
+    "verified": [
+      "width 40 cm",
+      "depth 40 cm",
+      "height 60 cm",
+      "open shelf depth 30 cm",
+      "drawer front heights 16 and 20 cm"
+    ],
+    "estimated": [
+      "board thickness",
+      "handle geometry",
+      "top surface elevation",
+      "electrical insert detail"
+    ]
+  },
+  "assetFiles": [],
+  "reconstruction": {
+    "method": "photo-derived-parametric-runtime",
+    "meshPresent": false,
+    "meshFiles": []
+  },
+  "materials": {
+    "declared": [
+      "white-matte",
+      "metal-gold"
+    ],
+    "pbrTexturesPresent": false,
+    "textureFiles": []
+  },
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "nightstand-aliexpress-anajqaqia-1005013668032240",
+    "sourceFile": "app/planner/scene-3d/furniture/anajqaqia-nightstand.tsx"
+  },
+  "checks": {
+    "manifestJson": "passed",
+    "linkManifestConsistency": "passed",
+    "geometry": "parametric-unit-envelope; verify in runtime tests",
+    "materials": "photo-derived finish; no PBR textures",
+    "viewerIntegration": "parametric"
+  },
+  "limitations": [
+    "Manufacturer CAD not supplied; detailed proportions and materials are reconstructed from gallery photos.",
+    "Electrical specifications and LED modes unverified.",
+    "Seller images remain source links, not republished copies."
+  ],
+  "auditedAt": "2026-11-30"
+}

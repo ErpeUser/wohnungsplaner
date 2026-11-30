@@ -1,3 +1,4 @@
+import { ZIMMER1_NIGHTSTAND, ZIMMER1_NIGHTSTAND_METADATA } from "./zimmer1-nightstand.ts";
 import { parsePlannerDocument } from "./schema.ts";
 import { alignKitchenFloorZones } from "./kitchen-floor-layout.ts";
 import { ZIMMER1_ENTRY_GOLD_STRIPS } from "./zimmer1-entry-gold.ts";
@@ -489,25 +490,17 @@ const placements: PlannerPlacement[] = [
     },
   ),
   placement(
-    "zimmer1-led-nightstand",
+    ZIMMER1_NIGHTSTAND.placementId,
     "zimmer1",
-    "nightstand-aliexpress-woltu-1005012793801128",
-    0.22,
-    1.76,
-    0.396,
-    0.3,
-    0.604,
-    270,
+    ZIMMER1_NIGHTSTAND.catalogId,
+    ZIMMER1_NIGHTSTAND.position.x,
+    ZIMMER1_NIGHTSTAND.position.z,
+    ZIMMER1_NIGHTSTAND.size.width,
+    ZIMMER1_NIGHTSTAND.size.depth,
+    ZIMMER1_NIGHTSTAND.size.height,
+    ZIMMER1_NIGHTSTAND.rotation,
     "white-matte",
-    {
-      source: "AliExpress Produktseite · Art. 1005012793801128",
-      confidence: "estimated",
-      notes: [
-        "WOLTU-Ausführung mit zwei Schubladen, offenem blauem LED-Fach, ausziehbarer Ablage und integrierter USB-/Ladefunktion.",
-        "Die Produktseite bestätigt die Bauform; 39,6 × 30 × 60,4 cm bleiben als realistische Planungsmaße geschätzt, bis das Maßblatt vorliegt.",
-        "An die Wand hinter dem Kopfteil geschoben und nach Nutzerkorrektur um 180° gewendet. Weiße Variante wie vom Nutzer gewünscht, schwarze Lade- und Detailflächen bleiben als Kontrast.",
-      ],
-    },
+    ZIMMER1_NIGHTSTAND_METADATA,
   ),
   placement(
     ZIMMER1_FICUS.placementId,

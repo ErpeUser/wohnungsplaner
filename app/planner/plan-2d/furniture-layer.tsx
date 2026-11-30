@@ -392,6 +392,17 @@ function FurnitureSymbol({
     );
   }
 
+  if (placement.catalogId === "nightstand-aliexpress-anajqaqia-1005013668032240") {
+    return (
+      <Group data-testid="plan-graphic-nightstand-aliexpress-anajqaqia-1005013668032240">
+        <Rect {...common} fill="#f4f2ec" stroke="#a29c92" strokeWidth={0.013} cornerRadius={0.008} />
+        <Line points={[-width * 0.45, depth * 0.4, -width * 0.45, -depth * 0.45, width * 0.45, -depth * 0.45, width * 0.45, depth * 0.4]} stroke="#d7d0c4" strokeWidth={0.017} lineCap="round" lineJoin="round" />
+        <Rect x={-width * 0.19} y={-depth * 0.33} width={width * 0.38} height={depth * 0.12} fill="#e1ddd5" cornerRadius={0.005} />
+        <Line points={[-width * 0.17, depth * 0.46, width * 0.17, depth * 0.46]} stroke="#c99a45" strokeWidth={0.015} lineCap="round" />
+      </Group>
+    );
+  }
+
   if (placement.catalogId === "nightstand-led-2drawer-white") {
     return (
       <Group data-testid="plan-graphic-nightstand-led-2drawer-white">

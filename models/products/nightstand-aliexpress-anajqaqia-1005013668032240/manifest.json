@@ -1,0 +1,21 @@
+{
+  "id": "nightstand-aliexpress-anajqaqia-1005013668032240",
+  "displayName": "Anajqaqia LED-Nachttisch · Weiß/Gold",
+  "category": "storage",
+  "status": "reference-only",
+  "sourceUrls": [
+    "https://de.aliexpress.com/item/1005013668032240.html"
+  ],
+  "materials": [
+    "white-matte",
+    "metal-gold"
+  ],
+  "variants": [
+    "White"
+  ],
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "nightstand-aliexpress-anajqaqia-1005013668032240",
+    "sourceFile": "app/planner/scene-3d/furniture/anajqaqia-nightstand.tsx"
+  }
+}

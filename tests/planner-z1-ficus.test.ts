@@ -50,5 +50,5 @@ test("lists the two requested purchases exactly once and removes the generic pla
   assert.ok(!SHOPPING_ITEMS.some(r=>r.id==="z1-deko-pflanze"));
   const all=shoppingItemsForDocument(doc);
   for(const row of rows)assert.equal(all.filter(r=>r.id===row.id).length,1);
-  close(shoppingSubtotalForDocument(doc),2304.78);
+  close(shoppingSubtotalForDocument(doc),2304.11);
 });
