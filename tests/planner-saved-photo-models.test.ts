@@ -17,6 +17,11 @@ function legacySavedPlan() {
   const saved = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
   saved.name = "Mein eingerichteter Grundriss";
   saved.builtIns = saved.builtIns.filter((item) => !newlyAddedWc.includes(item.id as typeof newlyAddedWc[number]));
+  const flowerPanel = saved.builtIns.find((item) => item.id === "builtin-living-moss")!;
+  flowerPanel.label = "Moosfeld an Lamellenwand";
+  flowerPanel.materialVariants = { ...flowerPanel.materialVariants, main: "moss-green" };
+  const flowerLight = saved.builtIns.find((item) => item.id === "builtin-living-panel-light")!;
+  flowerLight.label = "Wandleuchte über Moosfeld";
   const hatch = saved.builtIns.find((item) => item.id === "builtin-wc-revision")!;
   hatch.elevation = 1.68;
 
@@ -54,6 +59,20 @@ test("actual browser preparation upgrades missing photo objects from an existing
 
   const next = result.document;
   assert.equal(next.name, old.name);
+  const previousFlowerPanel = old.builtIns.find((item) => item.id === "builtin-living-moss")!;
+  const updatedFlowerPanel = next.builtIns.find((item) => item.id === "builtin-living-moss")!;
+  assert.equal(updatedFlowerPanel.label, "Blumenwand an Lamellenwand");
+  assert.equal(updatedFlowerPanel.materialVariants?.main, "flower-wall-foliage");
+  assert.deepEqual(updatedFlowerPanel.position, previousFlowerPanel.position);
+  assert.deepEqual(updatedFlowerPanel.size, previousFlowerPanel.size);
+  assert.equal(updatedFlowerPanel.rotation, previousFlowerPanel.rotation);
+  assert.equal(updatedFlowerPanel.elevation, previousFlowerPanel.elevation);
+  const previousFlowerLight = old.builtIns.find((item) => item.id === "builtin-living-panel-light")!;
+  const updatedFlowerLight = next.builtIns.find((item) => item.id === "builtin-living-panel-light")!;
+  assert.equal(updatedFlowerLight.label, "Wandleuchte über Blumenwand");
+  assert.deepEqual(updatedFlowerLight.position, previousFlowerLight.position);
+  assert.deepEqual(updatedFlowerLight.size, previousFlowerLight.size);
+  assert.equal(updatedFlowerLight.rotation, previousFlowerLight.rotation);
   for (const id of newlyAddedWc) {
     assert.equal(next.builtIns.filter((item) => item.id === id).length, 1);
   }

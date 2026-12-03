@@ -30,7 +30,8 @@ export function prepareSavedPlannerDocument(document: PlannerDocumentV3): Planne
   const withWc = upgradeWcPhotoReference(withChair);
   const withWallboards = upgradeZimmer1VanityWallboards(withWc);
   const withWardrobe = upgradeZimmer1WardrobeToFly(withWallboards);
-  const updated = upgradeZimmer1WallLights(upgradeZimmer1NightstandPlacement(withWardrobe));
+  const withFlowerWall = upgradeLivingFeatureWall(withWardrobe);
+  const updated = upgradeZimmer1WallLights(upgradeZimmer1NightstandPlacement(withFlowerWall));
 
   const existing = new Set(updated.builtIns.map((item) => item.id));
   const missing = DEFAULT_APARTMENT_DOCUMENT.builtIns.filter(
@@ -40,6 +41,33 @@ export function prepareSavedPlannerDocument(document: PlannerDocumentV3): Planne
     ? { ...updated, builtIns: [...updated.builtIns, ...missing] }
     : updated);
   return upgradeSelectedApartmentDocument(projectPublicApartmentDocument(refined));
+}
+
+/**
+ * Rename the former moss panel in already-saved V3 plans. The stable object
+ * IDs, catalog IDs, transforms and dimensions remain untouched; only the
+ * visible labels and the backing foliage material are upgraded.
+ */
+function upgradeLivingFeatureWall(document: PlannerDocumentV3): PlannerDocumentV3 {
+  const ids = new Set(["builtin-living-moss", "builtin-living-panel-light"]);
+  const canonical = new Map(
+    DEFAULT_APARTMENT_DOCUMENT.builtIns
+      .filter((item) => ids.has(item.id))
+      .map((item) => [item.id, item]),
+  );
+  let changed = false;
+  const builtIns = document.builtIns.map((item) => {
+    const target = canonical.get(item.id);
+    if (!target) return item;
+    const nextMaterial = target.materialVariants?.main;
+    const materialVariants = nextMaterial && item.materialVariants?.main !== nextMaterial
+      ? { ...item.materialVariants, main: nextMaterial }
+      : item.materialVariants;
+    if (item.label === target.label && materialVariants === item.materialVariants) return item;
+    changed = true;
+    return { ...item, label: target.label, materialVariants };
+  });
+  return changed ? { ...document, builtIns } : document;
 }
 
 /**
