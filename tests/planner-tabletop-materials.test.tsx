@@ -194,6 +194,25 @@ test.each([
   finally { await model.dispose(); }
 });
 
+test.each(["closed", "extended"] as const)("Livetastic %s keeps the cashmere finish on the top and powder-coated frame", async (variant) => {
+  const model = await renderedTable("dining-table-livetastic-cashmere-110", "table-livetastic-cashmere", variant);
+  try {
+    const { material } = surface(model.scene);
+    expect(material).toBe(getPlannerMaterial("table-livetastic-cashmere"));
+    expect(material.color.getHexString()).toBe("b8aaa5");
+    expect(material.roughness).toBe(0.72);
+    const frame = getPlannerMaterial("table-livetastic-cashmere-frame");
+    expect(frame.color.getHexString()).toBe("ac9e98");
+    expect(frame.roughness).toBe(0.75);
+    let frameParts = 0;
+    model.scene.traverse((object) => {
+      if (object instanceof Mesh && object.material === frame) frameParts++;
+    });
+    expect(frameParts).toBeGreaterThan(0);
+    expect(getPlannerMaterial("table-livetastic-cashmere-edge").color.getHexString()).toBe("978982");
+  } finally { await model.dispose(); }
+});
+
 test("finish changes reuse bounded profile resources, preserve geometry and never mutate or dispose shared recipes", async () => {
   const profiles = new Map<string, MeshStandardMaterial>();
   for (const [id, finish] of TABLES) {

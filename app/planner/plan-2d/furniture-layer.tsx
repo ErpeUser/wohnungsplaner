@@ -472,9 +472,9 @@ function FurnitureSymbol({
   if (placement.catalogId === "chair-kaleo-chenille-beige") {
     return <Group data-testid="plan-graphic-chair-kaleo">
       <Circle radius={0.25} fill="#222222" />
-      <Path data="M -0.315 0.14 Q -0.315 -0.32 -0.16 -0.32 L 0.16 -0.32 Q 0.315 -0.32 0.315 0.14 Q 0.315 0.32 0.14 0.32 L -0.14 0.32 Q -0.315 0.32 -0.315 0.14 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#e8dfd2" stroke="#b3a89a" strokeWidth={0.009} />
-      <Rect x={-0.23} y={-0.205} width={0.46} height={0.46} cornerRadius={0.12} fill="#f1e8dc" stroke="#c8bdae" strokeWidth={0.006} />
-      <Line points={[-0.26, 0.18, -0.26, -0.14, -0.19, -0.26, 0, -0.28, 0.19, -0.26, 0.26, -0.14, 0.26, 0.18]} tension={0.45} stroke="#c3b6a7" strokeWidth={0.009} />
+      <Path data="M -0.315 0.14 Q -0.315 -0.32 -0.16 -0.32 L 0.16 -0.32 Q 0.315 -0.32 0.315 0.14 Q 0.315 0.32 0.14 0.32 L -0.14 0.32 Q -0.315 0.32 -0.315 0.14 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#c9bcaa" stroke="#a99a86" strokeWidth={0.009} />
+      <Rect x={-0.23} y={-0.205} width={0.46} height={0.46} cornerRadius={0.12} fill="#d4c8b7" stroke="#ad9e8a" strokeWidth={0.006} />
+      <Line points={[-0.26, 0.18, -0.26, -0.14, -0.19, -0.26, 0, -0.28, 0.19, -0.26, 0.26, -0.14, 0.26, 0.18]} tension={0.45} stroke="#a99a86" strokeWidth={0.009} />
     </Group>;
   }
 

@@ -18,9 +18,9 @@ export type MaterialRecipe = {
 
 
 export const RECIPES: Record<string, MaterialRecipe> = {
-  "table-livetastic-cashmere": { color: "#ded8d2", roughness: 0.59, clearcoat: 0.05, clearcoatRoughness: 0.7 },
-  "table-livetastic-cashmere-frame": { color: "#d9d3cd", roughness: 0.67, metalness: 0.08 },
-  "table-livetastic-cashmere-edge": { color: "#beb6ae", roughness: 0.66 },
+  "table-livetastic-cashmere": { color: "#b8aaa5", roughness: 0.72, clearcoat: 0.02, clearcoatRoughness: 0.76 },
+  "table-livetastic-cashmere-frame": { color: "#ac9e98", roughness: 0.75, metalness: 0.08 },
+  "table-livetastic-cashmere-edge": { color: "#978982", roughness: 0.76 },
   "parquet-oak": { color: "#f5f1ea", roughness: 0.72 },
   "parquet-oak-narrow": { color: "#f5f1ea", roughness: 0.7 },
   "floor-oak": { color: "#f5f1ea", roughness: 0.72 },
@@ -126,8 +126,8 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "fabric-chicago-beige": { color: "#d8d5cc", roughness: 0.98 },
   "fabric-chicago-chenille": { color: "#d8d5cc", roughness: 0.99 },
   "fabric-woltu-chenille-cream": { color: "#eee4d3", roughness: 0.99 },
-  "fabric-kaleo-beige": { color: "#e8dfd2", roughness: 0.98 },
-  "fabric-kaleo-chenille": { color: "#e8dfd2", roughness: 0.99 },
+  "fabric-kaleo-beige": { color: "#c1b19d", roughness: 0.98 },
+  "fabric-kaleo-chenille": { color: "#c1b19d", roughness: 0.99 },
   "fabric-temu-sand": { color: "#d5c7b6", roughness: 0.98 },
   "leather-temu-cream": { color: "#e9dfd2", roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.42 },
   "velvet-temu-beige": { color: "#cdbba9", roughness: 0.98 },

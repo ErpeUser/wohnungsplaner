@@ -47,7 +47,7 @@ const WOLTU_CHENILLE_CREAM = [
   { id: "fabric-woltu-chenille-cream", label: "Cremefarbener Chenille · Nutzerbild", color: "#eee4d3" },
 ];
 const KALEO_BEIGE = [
-  { id: "fabric-kaleo-beige", label: "Chenille Beige in Leinenoptik", color: "#e8dfd2" },
+  { id: "fabric-kaleo-beige", label: "Chenille Beige in Leinenoptik", color: "#c9bcaa" },
 ];
 const TEMU_SWIVEL_SAND = [
   { id: "fabric-temu-sand", label: "Polsterstoff Sand", color: "#d5c7b6" },
@@ -357,7 +357,7 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
   item("shelf", "Regal", "Aufbewahren", "Offenes Bücherregal", [0.9, 0.35, 1.9], "free", "storage", "shelf", WOOD),
   item("lowboard", "Lowboard", "Aufbewahren", "Niedriges Medienmöbel", [1.8, 0.42, 0.5], "free", "storage", "cabinet", WOOD),
   item("dining-table", "Esstisch", "Tische", "Tisch für vier bis sechs Personen", [1.6, 0.9, 0.75], "free", "table", "table", WOOD),
-  { ...item(LIVETASTIC_CASHMERE_TABLE.catalogId, LIVETASTIC_CASHMERE_TABLE.name, "Tische", "Runder/ovaler Esstisch in Kaschmir mit gleichfarbigem abgewinkeltem Metall-Sternfuß und 40-cm-Mittelblatt", [1.1, 1.1, 0.76], "fixed", "table", "table", [{ id: LIVETASTIC_CASHMERE_TABLE.materialId, label: "Kaschmir matt", color: "#ded8d2" }]), sourceUrl: LIVETASTIC_CASHMERE_TABLE.sourceUrl },
+  { ...item(LIVETASTIC_CASHMERE_TABLE.catalogId, LIVETASTIC_CASHMERE_TABLE.name, "Tische", "Runder/ovaler Esstisch in Kaschmir mit gleichfarbigem abgewinkeltem Metall-Sternfuß und 40-cm-Mittelblatt", [1.1, 1.1, 0.76], "fixed", "table", "table", [{ id: LIVETASTIC_CASHMERE_TABLE.materialId, label: "Kaschmir matt", color: "#cfc5c3" }]), sourceUrl: LIVETASTIC_CASHMERE_TABLE.sourceUrl },
   { ...item("dining-table-bozan-110", "Ausziehtisch Bozan 110", "Tische", "Runder Esstisch in Artisan-Eiche mit schwarzem Sternfuß, ausziehbar auf 150 × 110 cm", [1.1, 1.1, 0.76], "fixed", "table", "table", BOZAN_ARTISAN), sourceUrl: "https://www.moebelix.at/p/mid-you-esstisch-ausziehbar-bozan-az-110-150x110cm-eiche-002858001801" },
   item("dining-table-aliexpress-100-140", "AliExpress Tisch 100 → 140", "Tische", "Runder Ausziehtisch mit ovaler 140-cm-Auszugstellung", [1, 1, 0.75], "fixed", "table", "table", TABLE_ALI_OAK),
   item("dining-table-temu-606997-120-160", "Temu Tisch 120 → 160 mit Stauraum", "Tische", "Runder Eiche-Dekor-Tisch mit Stauraumkorpus und ovaler 160-cm-Auszugstellung", [1.2, 1.2, 0.755], "fixed", "table", "table", TABLE_TEMU_OAK),
