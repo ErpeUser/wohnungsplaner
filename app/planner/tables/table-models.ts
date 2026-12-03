@@ -1,16 +1,18 @@
 import type { Size3 } from "../domain/types.ts";
+import { LIVETASTIC_CASHMERE_TABLE, LIVETASTIC_CASHMERE_METADATA } from "../domain/livetastic-cashmere-table.ts";
 
 export type TableModelId =
   | "aliexpress-100-140"
   | "temu-606997-120-160"
   | "kaufland-567080013-120-160"
-  | "temu-609726-unknown";
+  | "temu-609726-unknown"
+  | "livetastic-cashmere-110-150";
 
 export type TableVariantId = "closed" | "extended";
 export type TableShape = "round" | "oval";
 export type TableConfidence = "confirmed" | "estimated" | "unknown";
 export type TableSourceStatus = "confirmed" | "mirror" | "blocked";
-export type TableVisualProfile = "round-metal-frame" | "storage-pedestal" | "fluted-extension-pedestal" | "fluted-round-pedestal";
+export type TableVisualProfile = "round-metal-frame" | "storage-pedestal" | "fluted-extension-pedestal" | "fluted-round-pedestal" | "cashmere-star-frame";
 
 export type TableVariant = {
   id: TableVariantId;
@@ -193,6 +195,22 @@ export const TABLE_MODELS: readonly TableModel[] = [
       },
     ],
   },
+  {
+    id: "livetastic-cashmere-110-150",
+    name: LIVETASTIC_CASHMERE_TABLE.name,
+    shortName: "Livetastic Kaschmir 110 → 150",
+    catalogId: LIVETASTIC_CASHMERE_TABLE.catalogId,
+    sourceUrl: LIVETASTIC_CASHMERE_TABLE.sourceUrl,
+    sourceStatus: "confirmed",
+    sourceLabel: LIVETASTIC_CASHMERE_METADATA.source,
+    sourceNotes: LIVETASTIC_CASHMERE_METADATA.notes,
+    imageUrls: [],
+    materialId: LIVETASTIC_CASHMERE_TABLE.materialId,
+    variants: [
+      { id: "closed", label: "Geschlossen · rund", shape: "round", sizeCm: { width: 110, depth: 110, height: 76 }, seatCount: 4, confidence: "confirmed", notes: ["110 cm Durchmesser, Höhe 76 cm. Vier Stühle im Plan."] },
+      { id: "extended", label: "Ausgezogen · oval", shape: "oval", sizeCm: { width: 150, depth: 110, height: 76 }, seatCount: 4, confidence: "confirmed", notes: ["40-cm-Mittelblatt; Tiefe, Höhe und Gestell bleiben unverändert. Vier Stühle im Plan."] },
+    ],
+  },
 ];
 
 export function getTableModel(id: string | undefined) {
@@ -218,6 +236,7 @@ export function tableModelHasGeometry(model: TableModel) {
  * placements and AI commands remain portable.
  */
 export function tableVisualProfile(catalogId: string | undefined): TableVisualProfile {
+  if (catalogId === LIVETASTIC_CASHMERE_TABLE.catalogId) return "cashmere-star-frame";
   if (catalogId === "dining-table-temu-606997-120-160") return "storage-pedestal";
   if (catalogId === "dining-table-kaufland-567080013-120-160") return "fluted-extension-pedestal";
   if (catalogId === "dining-table-temu-609726-110-150") return "fluted-round-pedestal";

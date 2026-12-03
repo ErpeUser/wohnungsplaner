@@ -9,7 +9,7 @@ import { TABLE_MODELS, getTableModel, getTableModelForCatalogId, getTableVariant
 import { centimetres, ModelEvidence, ModelImage, referenceKind } from "./model-evidence.tsx";
 
 const PRIMARY_TABLE_MODEL_IDS: readonly TableModelId[] = [
-  "aliexpress-100-140", "temu-606997-120-160", "kaufland-567080013-120-160",
+  "aliexpress-100-140", "temu-606997-120-160", "kaufland-567080013-120-160", "livetastic-cashmere-110-150",
 ];
 const PRIMARY_TABLE_MODELS = TABLE_MODELS.filter((model) => PRIMARY_TABLE_MODEL_IDS.includes(model.id));
 
@@ -83,6 +83,7 @@ function sameSize(a: { width: number; depth: number; height: number }, b: { widt
 }
 
 function constructionLabel(profile: ReturnType<typeof tableVisualProfile>) {
+  if (profile === "cashmere-star-frame") return "Vier abgewinkelte Metallstützen · 40-cm-Mittelauszug";
   if (profile === "fluted-extension-pedestal") return "Zwei geriffelte Stützen · Mittelauszug";
   if (profile === "fluted-round-pedestal") return "Geriffelter Rundsockel";
   if (profile === "storage-pedestal") return "Stauraumsockel mit Schiebetüren";

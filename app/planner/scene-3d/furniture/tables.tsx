@@ -242,9 +242,9 @@ export function LivetasticCashmereDiningTable({ size }: { size?: [number, number
     {[-0.22, 0.22].map(z => <FurnitureBeam key={z} start={[-0.31, height - 0.052, z]} end={[0.31, height - 0.052, z]} width={0.025} depth={0.03} materialId={frame} />)}
     {[Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4].map(angle => (
       <group key={angle} rotation={[0, angle, 0]}>
-        <FurnitureBeam start={[0.39, 0.026, 0]} end={[0.046, 0.40, 0]} width={0.070} depth={0.058} materialId={frame} />
+        <FurnitureBeam start={[0.46, 0.029, 0]} end={[0.046, 0.40, 0]} width={0.070} depth={0.058} materialId={frame} />
         <FurnitureBeam start={[0.046, 0.40, 0]} end={[0.27, height - 0.10, 0]} width={0.070} depth={0.058} materialId={frame} />
-        <RoundedBox args={[0.080, 0.009, 0.064]} radius={0.003} smoothness={2} position={[0.39, 0.0045, 0]} castShadow>
+        <RoundedBox args={[0.080, 0.009, 0.064]} radius={0.003} smoothness={2} position={[0.46, 0.0045, 0]} castShadow>
           <primitive object={getPlannerMaterial("metal-black")} attach="material" />
         </RoundedBox>
       </group>

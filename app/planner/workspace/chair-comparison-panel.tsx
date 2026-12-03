@@ -63,7 +63,8 @@ export function ChairComparisonPanel({ document, placementId, dispatch, select }
         <div><dt>B × T × H</dt><dd>{centimetres(model.sizeCm.width)} × {centimetres(model.sizeCm.depth)} × {centimetres(model.sizeCm.height)} cm</dd></div>
         <div><dt>Planmaterial</dt><dd>{material ?? "Materialangabe offen"}</dd></div>
         <div><dt>Sitzhöhe</dt><dd>{centimetres(model.seatCm.height)} cm · {model.swivel ? "drehbar" : "fest"}</dd></div>
-        <div><dt>Fuß</dt><dd>{baseLabel(model.baseStyle)}</dd></div>
+        <div><dt>Fuß</dt><dd>{baseLabel(model.baseStyle)}{model.footSpanCm && model.baseHeightCm ? ` · Ø ${model.footSpanCm} × ${model.baseHeightCm} cm` : ""}</dd></div>
+        {model.armWidthCm && model.armHeightCm ? <div><dt>Armlehnen</dt><dd>{centimetres(model.armWidthCm)} cm breit · {centimetres(model.armHeightCm)} cm hoch</dd></div> : null}
       </dl>
       <a className="planner-model-source" href={model.sourceUrl} target="_blank" rel="noreferrer">Originalquelle · {model.shortName} ↗</a>
       <button type="button" className="planner-button planner-button--primary planner-model-apply" disabled={!chairModelHasGeometry(model) || chair.catalogId === model.catalogId} onClick={apply}>Auf diesen Stuhl anwenden</button>

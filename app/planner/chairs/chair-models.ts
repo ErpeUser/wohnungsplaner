@@ -25,6 +25,8 @@ export type ChairModel = {
   sizeCm: { width: number; depth: number; height: number };
   seatCm: { width: number; depth: number; height: number };
   armHeightCm?: number;
+  armWidthCm?: number;
+  baseHeightCm?: number;
   cushionThicknessCm?: number;
   backrestHeightCm?: number;
   footSpanCm?: number;
@@ -157,12 +159,16 @@ export const CHAIR_MODELS: readonly ChairModel[] = [
     sizeCm: { width: 63, depth: 64, height: 87 },
     seatCm: { width: 46, depth: 46, height: 50 },
     armHeightCm: 66,
+    armWidthCm: 5.5,
+    baseHeightCm: 39,
+    footSpanCm: 50,
     baseStyle: "swivel-disc",
     swivel: true,
     materialId: "fabric-kaleo-beige",
     sourceNotes: [
       "Möbelix-Maße: 63 × 64 × 87 cm, Sitzhöhe 50 cm, Armlehnenoberkante 66 cm.",
       "Chenille in Beige/Leinenoptik, 360° drehbar, schwarzer Rundfuß.",
+      "Armlehnenbreite 5,5 cm; Fuß 50 × 50 × 39 cm, Gusseisen schwarz pulverbeschichtet. Farbton und unbemaßte Polsterkonturen nach Produktfoto angenähert.",
     ],
   },
   {

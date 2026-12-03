@@ -10,13 +10,14 @@ import {
   tableVisualProfile,
 } from "../app/planner/tables/table-models.ts";
 
-test("führt alle vier gecrawlten Tischquellen mit belegten Größenständen", () => {
-  assert.equal(TABLE_MODELS.length, 4);
+test("führt alle fünf Tischquellen mit belegten Größenständen", () => {
+  assert.equal(TABLE_MODELS.length, 5);
   assert.deepEqual(TABLE_MODELS.map((model) => model.id), [
     "aliexpress-100-140",
     "temu-606997-120-160",
     "kaufland-567080013-120-160",
     "temu-609726-unknown",
+    "livetastic-cashmere-110-150",
   ]);
 
   const ali = getTableModel("aliexpress-100-140");
@@ -58,6 +59,16 @@ test("zeigt die jetzt belegte Temu-Quelle mit den sichtbaren Maßen an", () => {
 
 test("ordnet den belegten Tischmodellen unterschiedliche sichtbare Bauformen zu", () => {
   const profiles = TABLE_MODELS.filter(tableModelHasGeometry).map((model) => tableVisualProfile(model.catalogId!));
-  assert.deepEqual(profiles, ["round-metal-frame", "storage-pedestal", "fluted-extension-pedestal", "fluted-round-pedestal"]);
+  assert.deepEqual(profiles, ["round-metal-frame", "storage-pedestal", "fluted-extension-pedestal", "fluted-round-pedestal", "cashmere-star-frame"]);
   assert.equal(tableVisualProfile("dining-table-does-not-exist"), "round-metal-frame");
+});
+
+
+test("Livetastic Kaschmir hat zwei belegte Ausziehzustände", () => {
+  const model = getTableModel("livetastic-cashmere-110-150");
+  assert.ok(model);
+  assert.equal(model.catalogId, "dining-table-livetastic-cashmere-110");
+  assert.deepEqual(getTableVariant(model, "closed")?.sizeCm, { width: 110, depth: 110, height: 76 });
+  assert.deepEqual(getTableVariant(model, "extended")?.sizeCm, { width: 150, depth: 110, height: 76 });
+  assert.equal(tableVisualProfile(model.catalogId), "cashmere-star-frame");
 });

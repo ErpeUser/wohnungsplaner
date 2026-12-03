@@ -18,9 +18,9 @@ export type MaterialRecipe = {
 
 
 export const RECIPES: Record<string, MaterialRecipe> = {
-  "table-livetastic-cashmere": { color: "#cec6be", roughness: 0.59, clearcoat: 0.05, clearcoatRoughness: 0.7 },
-  "table-livetastic-cashmere-frame": { color: "#c5bdb5", roughness: 0.48, metalness: 0.08 },
-  "table-livetastic-cashmere-edge": { color: "#ada49b", roughness: 0.66 },
+  "table-livetastic-cashmere": { color: "#ded8d2", roughness: 0.59, clearcoat: 0.05, clearcoatRoughness: 0.7 },
+  "table-livetastic-cashmere-frame": { color: "#d9d3cd", roughness: 0.67, metalness: 0.08 },
+  "table-livetastic-cashmere-edge": { color: "#beb6ae", roughness: 0.66 },
   "parquet-oak": { color: "#f5f1ea", roughness: 0.72 },
   "parquet-oak-narrow": { color: "#f5f1ea", roughness: 0.7 },
   "floor-oak": { color: "#f5f1ea", roughness: 0.72 },
@@ -123,8 +123,8 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "fabric-chicago-beige": { color: "#d8d5cc", roughness: 0.98 },
   "fabric-chicago-chenille": { color: "#d8d5cc", roughness: 0.99 },
   "fabric-woltu-chenille-cream": { color: "#eee4d3", roughness: 0.99 },
-  "fabric-kaleo-beige": { color: "#ddd2c2", roughness: 0.98 },
-  "fabric-kaleo-chenille": { color: "#ddd2c2", roughness: 0.99 },
+  "fabric-kaleo-beige": { color: "#e8dfd2", roughness: 0.98 },
+  "fabric-kaleo-chenille": { color: "#e8dfd2", roughness: 0.99 },
   "fabric-temu-sand": { color: "#d5c7b6", roughness: 0.98 },
   "leather-temu-cream": { color: "#e9dfd2", roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.42 },
   "velvet-temu-beige": { color: "#cdbba9", roughness: 0.98 },
@@ -161,6 +161,7 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "rug-living-ivory-greige": { color: "#ded5c7", roughness: 1 },
   "rug-living-relief": { color: "#eee8de", roughness: 1 },
   "metal-dark": { color: "#343b3b", roughness: 0.36, metalness: 0.78 },
+  "metal-kaleo-black": { color: "#222222", roughness: 0.70, metalness: 0.08 },
   "metal-black": { color: "#111515", roughness: 0.24, metalness: 0.72, clearcoat: 0.35, clearcoatRoughness: 0.2 },
   "metal-gold": { color: "#c99a45", roughness: 0.24, metalness: 0.88, envMapIntensity: 1.15 },
   "gold-acrylic-mirror": { color: "#d8b45d", roughness: 0.26, metalness: 0.08, clearcoat: 0.4, clearcoatRoughness: 0.25 },

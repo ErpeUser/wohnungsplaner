@@ -97,14 +97,27 @@ function SoftChairSeat({ width, depth, seatHeight, material, thickness = 0.055, 
 
 
 
-function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDepth, armHeight, materialId, channels, softSeat = false, metricFabric = false, woltu = false, cushionThickness = 0.055, backrestHeight = 0.34 }: {
+function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDepth, armHeight, materialId, channels, softSeat = false, metricFabric = false, woltu = false, kaleo = false, armWidth = 0.055, baseHeight = 0.39, cushionThickness = 0.055, backrestHeight = 0.34 }: {
   width: number; depth: number; height: number; seatHeight: number; seatWidth: number; seatDepth: number;
-  armHeight: number; materialId: string; channels: boolean; softSeat?: boolean; metricFabric?: boolean; woltu?: boolean; cushionThickness?: number; backrestHeight?: number;
+  armHeight: number; materialId: string; channels: boolean; softSeat?: boolean; metricFabric?: boolean; woltu?: boolean; kaleo?: boolean; armWidth?: number; baseHeight?: number; cushionThickness?: number; backrestHeight?: number;
 }) {
   const { shell, rim } = useMemo(() => {
     // A continuous padded U shell gives the back and arms one smooth outline.
     // Its lower rim tapers toward the seat, while the upper back leans outward.
-    const curve = new CatmullRomCurve3(woltu ? [
+    const curve = new CatmullRomCurve3(kaleo ? [
+      // Photo-derived contour; measured arm height and thickness remain explicit.
+      new Vector3(-width * 0.39, seatHeight + 0.045, depth * 0.45),
+      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, depth * 0.20),
+      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, -depth * 0.05),
+      new Vector3(-width * 0.43, height - 0.11, -depth * 0.30),
+      new Vector3(-width * 0.31, height - 0.009, -depth / 2 + armWidth / 2),
+      new Vector3(0, height - 0.0016, -depth / 2 + armWidth / 2),
+      new Vector3(width * 0.31, height - 0.009, -depth / 2 + armWidth / 2),
+      new Vector3(width * 0.43, height - 0.11, -depth * 0.30),
+      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, -depth * 0.05),
+      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, depth * 0.20),
+      new Vector3(width * 0.39, seatHeight + 0.045, depth * 0.45),
+    ] : woltu ? [
       new Vector3(-width * 0.407, seatHeight + 0.018, depth * 0.368),
       new Vector3(-width * 0.462, seatHeight + 0.048, depth * 0.21),
       new Vector3(-width * 0.465, armHeight, -depth * 0.03),
@@ -127,8 +140,8 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
       new Vector3(width * 0.49, armHeight + 0.012, depth * 0.06),
       new Vector3(width * 0.46, armHeight, depth * 0.31),
     ]);
-    const segments = woltu ? 112 : 56;
-    const rows = woltu ? 40 : 8;
+    const segments = woltu || kaleo ? 112 : 56;
+    const rows = woltu || kaleo ? 40 : 8;
     const stride = rows + 1;
     const layer = (segments + 1) * stride;
     const positions: number[] = [];
@@ -140,7 +153,7 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
         const tangent = curve.getTangent(u / segments);
         const normal = new Vector3(tangent.z, 0, -tangent.x).normalize();
         const rearBlend = woltu ? Math.exp(-Math.pow((u / segments - 0.5) / 0.25, 4)) : 0;
-        const bottom = woltu
+        const bottom = kaleo ? new Vector3(top.x * 0.86, baseHeight + 0.035, top.z * 0.76 + 0.025) : woltu
           ? new Vector3(top.x * 0.90, seatHeight - cushionThickness + rearBlend * (height - backrestHeight - (seatHeight - cushionThickness)) * 0.2, top.z * 0.80 + 0.018)
           : new Vector3(top.x * 0.91, seatHeight - 0.055, top.z * 0.8 + 0.015);
         for (let v = 0; v <= rows; v++) {
@@ -157,6 +170,19 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
             point.addScaledVector(normal, offset);
             point.x = Math.max(-width / 2 + 0.001, Math.min(width / 2 - 0.001, point.x));
             point.y = Math.min(height - 0.0004, point.y);
+          } else if (kaleo) {
+            const u01 = u / segments, v01 = v / rows;
+            const back = Math.exp(-Math.pow((u01 - 0.5) / 0.26, 8));
+            // Recessed tailoring follows the curved inner back instead of floating straight tubes.
+            const horizontal = Math.exp(-Math.pow((v01 - 0.53 - 0.25 * Math.abs(u01 - 0.5)) / 0.018, 2));
+            const vertical = (Math.exp(-Math.pow((u01 - 0.40) / 0.009, 2)) + Math.exp(-Math.pow((u01 - 0.60) / 0.009, 2))) * Math.min(1, Math.max(0, (v01 - 0.53) / 0.08));
+            const lower = Math.exp(-Math.pow((u01 - 0.5) / 0.009, 2)) * (1 - Math.min(1, v01 / 0.53));
+            const padding = Math.sin(v01 * Math.PI) * 0.005;
+            const offset = (side === 0 ? 1 : -1) * (armWidth / 2 + padding) + (side === 1 ? back * (horizontal + vertical + lower) * 0.003 : 0);
+            point.addScaledVector(normal, offset);
+            point.x = Math.max(-width / 2, Math.min(width / 2, point.x));
+            point.z = Math.max(-depth / 2, Math.min(depth / 2, point.z));
+            point.y = Math.min(height - 0.0016, point.y);
           } else point.addScaledVector(normal, Math.sin(v / rows * Math.PI) * 0.012 - side * 0.036);
           positions.push(point.x, point.y, point.z);
           uv.push(u / segments, v / rows);
@@ -193,22 +219,23 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
     const mapped = { shell: createMetricChairFabricGeometry(shell), rim: createMetricChairFabricGeometry(rim) };
     shell.dispose(); rim.dispose();
     return mapped;
-  }, [width, depth, height, seatHeight, armHeight, metricFabric, woltu, cushionThickness, backrestHeight]);
+  }, [width, depth, height, seatHeight, armHeight, metricFabric, woltu, kaleo, armWidth, baseHeight, cushionThickness, backrestHeight]);
   useEffect(() => {
     if (metricFabric) return () => { shell.dispose(); rim.dispose(); };
   }, [shell, rim, metricFabric]);
   const fabric = getPlannerMaterial(materialId);
   return <group>
-    <mesh name={woltu ? "woltu-upholstered-shell" : undefined} geometry={shell} castShadow receiveShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
+    <mesh name={woltu ? "woltu-upholstered-shell" : kaleo ? "kaleo-upholstered-shell" : undefined} geometry={shell} castShadow receiveShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
     <mesh geometry={rim} castShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
     {softSeat ? <SoftChairSeat width={seatWidth} depth={seatDepth} seatHeight={seatHeight} material={fabric} thickness={cushionThickness} name={woltu ? "woltu-seat-cushion" : undefined} /> :
       <RoundedBox args={[seatWidth, 0.055, seatDepth]} radius={0.025} smoothness={6} position={[0, seatHeight - 0.0275, 0.025]} castShadow receiveShadow><primitive object={fabric} attach="material" /></RoundedBox>}
-    {channels && !woltu ? [-1, 1].map((side) => <ChairStitch key={side} points={[
+    {kaleo ? <SoftChairSeat width={width - 0.03} depth={depth - 0.05} seatHeight={seatHeight - cushionThickness} material={fabric} thickness={seatHeight - cushionThickness - baseHeight} name="kaleo-lower-upholstery" /> : null}
+    {channels && !woltu && !kaleo ? [-1, 1].map((side) => <ChairStitch key={side} points={[
       [side * seatWidth * 0.22, seatHeight + 0.045, -depth * 0.32],
       [side * seatWidth * 0.22, (height + seatHeight) / 2, -depth * 0.355],
       [side * seatWidth * 0.22, height - 0.035, -depth * 0.42],
     ]} materialId={materialId} metricFabric={metricFabric} />) : null}
-    {!woltu ? <ChairStitch points={[
+    {!woltu && !kaleo ? <ChairStitch points={[
       [-seatWidth * 0.42, seatHeight + (height - seatHeight) * 0.55, -depth * 0.33],
       [0, seatHeight + (height - seatHeight) * 0.48, -depth * 0.365],
       [seatWidth * 0.42, seatHeight + (height - seatHeight) * 0.55, -depth * 0.33],
@@ -234,18 +261,21 @@ function ChairStitch({ points, materialId, metricFabric = false }: { points: [nu
 
 
 
-function KaleoDiscBase({ seatHeight }: { seatHeight: number }) {
+function KaleoDiscBase({ footSpan, baseHeight }: { footSpan: number; baseHeight: number }) {
+  const radius = footSpan / 2;
   const geometry = useMemo(() => new LatheGeometry([
-    new Vector2(0, 0), new Vector2(0.245, 0), new Vector2(0.25, 0.008),
-    new Vector2(0.241, 0.018), new Vector2(0.12, 0.035), new Vector2(0.04, 0.065), new Vector2(0.026, 0.09),
-  ], 64), []);
-  return <group>
-    <mesh geometry={geometry} castShadow receiveShadow><primitive object={getPlannerMaterial("metal-black")} attach="material" /></mesh>
-    <FurnitureBeam start={[0, 0.07, 0]} end={[0, seatHeight - 0.055, 0]} width={0.046} round />
-    <mesh position={[0, seatHeight - 0.06, 0]} scale={[0.18, 0.025, 0.18]} geometry={SHARED_CYLINDER} castShadow><primitive object={getPlannerMaterial("metal-black")} attach="material" /></mesh>
-  </group>;
+    new Vector2(0, 0), new Vector2(radius - 0.004, 0), new Vector2(radius, 0.005),
+    new Vector2(radius - 0.003, 0.011), new Vector2(radius * 0.83, 0.025),
+    new Vector2(radius * 0.50, 0.048), new Vector2(0.055, 0.073),
+    new Vector2(0.029, 0.084), new Vector2(0.026, 0.092),
+    new Vector2(0.026, baseHeight - 0.022), new Vector2(0.070, baseHeight - 0.018),
+    new Vector2(0.070, baseHeight), new Vector2(0, baseHeight),
+  ], 96), [radius, baseHeight]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return <mesh name="kaleo-powder-coated-disc" geometry={geometry} castShadow receiveShadow dispose={null}>
+    <primitive object={getPlannerMaterial("metal-kaleo-black")} attach="material" />
+  </mesh>;
 }
-
 
 
 function WoltuSwivelBase({ seatHeight, footSpan, cushionThickness }: { seatHeight: number; footSpan: number; cushionThickness: number }) {
@@ -290,8 +320,8 @@ export function ComparisonChair({ variant, materialId }: { variant: ComparisonCh
   const woltu = variant === "woltu-chenille";
   const armHeight = armless ? seatHeight + 0.035 : (model.armHeightCm ? model.armHeightCm / 100 : seatHeight + 0.18);
   return <group name={woltu ? "woltu-chenille-dining-chair" : undefined} scale={[1 / width, 1 / height, 1 / depth]}>
-    <ChairUpholstery width={width} depth={depth} height={height} seatHeight={seatHeight} seatWidth={model.seatCm.width / 100} seatDepth={model.seatCm.depth / 100} armHeight={armHeight} materialId={materialId} channels={variant !== "amber" && !armless} softSeat={woltu || variant === "kaleo" || variant === "amber"} metricFabric={woltu || variant === "kaleo" || variant === "amber"} woltu={woltu} cushionThickness={(model.cushionThicknessCm ?? 5.5) / 100} backrestHeight={(model.backrestHeightCm ?? 34) / 100} />
-    {woltu ? <WoltuSwivelBase seatHeight={seatHeight} footSpan={(model.footSpanCm ?? 52) / 100} cushionThickness={(model.cushionThicknessCm ?? 7) / 100} /> : variant === "kaleo" ? <KaleoDiscBase seatHeight={seatHeight} /> : variant === "amber" ? <group>
+    <ChairUpholstery width={width} depth={depth} height={height} seatHeight={seatHeight} seatWidth={model.seatCm.width / 100} seatDepth={model.seatCm.depth / 100} armHeight={armHeight} materialId={materialId} channels={variant !== "amber" && !armless} softSeat={woltu || variant === "kaleo" || variant === "amber"} metricFabric={woltu || variant === "kaleo" || variant === "amber"} woltu={woltu} kaleo={variant === "kaleo"} armWidth={(model.armWidthCm ?? 5.5) / 100} baseHeight={(model.baseHeightCm ?? 39) / 100} cushionThickness={(model.cushionThicknessCm ?? 5.5) / 100} backrestHeight={(model.backrestHeightCm ?? 34) / 100} />
+    {woltu ? <WoltuSwivelBase seatHeight={seatHeight} footSpan={(model.footSpanCm ?? 52) / 100} cushionThickness={(model.cushionThicknessCm ?? 7) / 100} /> : variant === "kaleo" ? <KaleoDiscBase footSpan={(model.footSpanCm ?? 50) / 100} baseHeight={(model.baseHeightCm ?? 39) / 100} /> : variant === "amber" ? <group>
       <FurnitureBeam start={[0, 0.035, 0]} end={[0, seatHeight - 0.055, 0]} width={0.046} round />
       {[0, Math.PI / 2, Math.PI, Math.PI * 1.5].map((angle) => <FurnitureBeam key={angle} start={[0, 0.04, 0]} end={[Math.cos(angle) * width * 0.49, 0.018, Math.sin(angle) * depth * 0.49]} width={0.026} depth={0.034} />)}
     </group> : <group>
