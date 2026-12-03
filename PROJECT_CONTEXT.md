@@ -25,12 +25,14 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 ## 2. Eichenparkett / Boden
 
 - Gemeinsame Implementierung für 2D und 3D: `app/planner/domain/oak-parquet.ts`.
-- Aktuelle Codebasis: `OAK_PARQUET.planColor = "#9b7f63"`; die deterministische Palette liegt in `PALETTE`.
-- Gestaltungsziel laut letzter Nutzerkorrektur: heller, natürlicher Eicheton mit **nur leicht mehr Eichenorange/Honigwärme**. Nicht wieder zu dunkelbraun/rotbraun; auch nicht zu graubeige. Kleine, kontrollierte Farbschritte statt starker Sprünge.
+- Aktuelle Codebasis: `OAK_PARQUET.planColor = "#C88C4C"`; die deterministische Palette liegt in `PALETTE`.
+- Gestaltungsziel laut aktueller Nutzerauswahl: **Gold-Kupfereiche #C88C4C**, zwischen Kupfereiche #C28A50 und intensivem Eichenorange #CD8D48. Deutlich orangegoldener und wärmer als der vorherige Ton, mit natürlichem Holzcharakter; keine erneute Farbänderung ohne Auftrag.
 - Dielenaufteilung, Stabbreite, Maserung, Verlegerichtung und Geometrie unverändert lassen, sofern nicht ausdrücklich beauftragt.
 - Verlauf: `39517bf` hellte den zuvor zu braunen Boden ab; `ffcdbb0` fügte anschließend eine leichte Eichenorange-/Honignuance hinzu. Der zweite Commit trug `[skip ci]`; später wurde ein Cloud Build manuell angestoßen.
 - Nach erneuter Nutzerkorrektur am 03.12.2026: 2D-Grundfarbe `#9b7f63`; alle zwölf Atlasfarben einheitlich um RGB (+5, +4, −3) angepasst. Dielenlayout und Maserung unverändert; Farbstatistik-Test entsprechend präzisiert.
-- **Status:** Farbfeinkorrektur im Code und live bestätigt: Commit `ffc3f9f` (Cloud Build `e8b9b797`, Revision `wohnungsplaner-00104-ziv`, öffentlicher Health-Check HTTP 200). Visuelle Nutzerabnahme noch offen.
+- Vorherige Farbfeinkorrektur live bestätigt: Commit `ffc3f9f` (Cloud Build `e8b9b797`, Revision `wohnungsplaner-00104-ziv`); der nachfolgende Sicherheitscommit `c0ee453` wurde ebenfalls erfolgreich ausgeliefert.
+- Gewählte Gold-Kupfereiche: 2D-Grundfarbe `#C88C4C`; alle zwölf Atlasfarben gegenüber `#9b7f63` exakt gemäß Vorschau um RGB (+45, +13, −23) verschoben. Alle 2.097.152 Atlaspixel geprüft, keine abgeschnittenen Farbkanäle; Dielenlayout und 2D-/3D-Atlas-Zuordnung unverändert.
+- **Status:** Neue Farbvariante im Code; Deployment und visuelle Nutzerabnahme noch zu bestätigen.
 
 ## 3. Weitere bekannte visuelle Anforderungen
 

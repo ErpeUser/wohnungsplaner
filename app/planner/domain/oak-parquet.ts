@@ -5,7 +5,8 @@
  *
  * The 52.5 mm stave pitch is the previous planner estimate, not a measured
  * dimension. The photos show irregular short strips, fine longitudinal
- * pores, occasional medullary rays and a light natural-oak palette with a subtle extra honey-orange warmth.
+ * pores and occasional medullary rays. The current palette uses the selected
+ * gold-copper oak finish.
  * This shared atlas is used by both the 2D plan and the 3D room renderer.
  * The room photographs show the long direction towards the east window
  * walls (world X); the short stave pitch is therefore along world Z.
@@ -17,16 +18,16 @@ export const OAK_PARQUET = {
   atlasDepth: 1.68,
   width: 2048,
   height: 1024,
-  planColor: "#9b7f63",
+  planColor: "#C88C4C",
 } as const;
 
 const STAVES = 32;
 const PIXELS_PER_STAVE = OAK_PARQUET.height / STAVES;
 const PALETTE: readonly [number, number, number][] = [
-  [160, 133, 99], [167, 142, 109], [154, 127, 96],
-  [141, 114, 83], [179, 153, 119], [167, 139, 103],
-  [155, 129, 100], [148, 118, 86], [186, 163, 130],
-  [162, 134, 104], [152, 126, 95], [164, 137, 105],
+  [205, 146, 76], [212, 155, 86], [199, 140, 73],
+  [186, 127, 60], [224, 166, 96], [212, 152, 80],
+  [200, 142, 77], [193, 131, 63], [231, 176, 107],
+  [207, 147, 81], [197, 139, 72], [209, 150, 82],
 ];
 
 function random(seed: number) {

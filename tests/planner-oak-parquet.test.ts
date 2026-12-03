@@ -29,7 +29,7 @@ test("photo-calibrated strip parquet has narrow boards and irregular circular en
   }
 });
 
-test("the albedo is light natural oak with restrained honey-orange warmth and genuine per-stave variation", () => {
+test("the albedo matches the selected gold-copper oak finish with genuine per-stave variation", () => {
   const raster = getOakParquetRaster();
   assert.equal(getOakParquetRaster(), raster);
   const { rgba, width, height } = raster;
@@ -42,10 +42,10 @@ test("the albedo is light natural oak with restrained honey-orange warmth and ge
     red.push(rgba[i]);
   }
   const mean = sums.map(sum => sum / red.length);
-  assert.equal(OAK_PARQUET.planColor, "#9b7f63");
-  assert.ok(mean[0] > 145 && mean[0] < 161);
-  assert.ok(mean[0] - mean[1] > 23 && mean[0] - mean[1] < 30);
-  assert.ok(mean[1] - mean[2] > 27 && mean[1] - mean[2] < 34);
+  assert.equal(OAK_PARQUET.planColor, "#C88C4C");
+  assert.ok(mean[0] > 190 && mean[0] < 204);
+  assert.ok(mean[0] - mean[1] > 54 && mean[0] - mean[1] < 64);
+  assert.ok(mean[1] - mean[2] > 62 && mean[1] - mean[2] < 72);
   red.sort((a, b) => a - b);
   assert.ok(red[Math.floor(red.length * 0.9)] - red[Math.floor(red.length * 0.1)] > 25);
   const flipped = oakParquetThreePixels();
