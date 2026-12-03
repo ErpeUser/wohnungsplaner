@@ -60,9 +60,11 @@ export function getPlannerMaterial(materialId: string): MeshStandardMaterial {
     material.bumpMap = asBumpMap(worktopTexture);
     material.bumpScale = 0.008;
     material.needsUpdate = true;
-  } else if (["fabric-bliss-weave", "fabric-chicago-chenille", "fabric-kaleo-chenille", "fabric-woltu-chenille-cream", "fabric-temu-sand", "velvet-temu-beige", "fabric-amber-beige"].includes(materialId)) {
-    const weave = materialId === "fabric-kaleo-chenille" || materialId === "fabric-woltu-chenille-cream" || materialId === "fabric-amber-beige"
-      ? loadChairChenilleTexture(materialId) : loadProductWeaveTexture(materialId);
+  } else if (["fabric-ali-ivory", "fabric-bliss-weave", "fabric-chicago-chenille", "fabric-kaleo-chenille", "fabric-woltu-chenille-cream", "fabric-temu-sand", "velvet-temu-beige", "fabric-amber-beige"].includes(materialId)) {
+    // The relax sofa uses the exact same authored beige pixels as Kaleo.
+    const weave = materialId === "fabric-ali-ivory" ? loadChairChenilleTexture("fabric-kaleo-chenille")
+      : materialId === "fabric-kaleo-chenille" || materialId === "fabric-woltu-chenille-cream" || materialId === "fabric-amber-beige"
+        ? loadChairChenilleTexture(materialId) : loadProductWeaveTexture(materialId);
     material.map = weave;
     material.bumpMap = asBumpMap(weave);
     material.bumpScale = materialId === "fabric-chicago-chenille" ? 0.022 : 0.018;

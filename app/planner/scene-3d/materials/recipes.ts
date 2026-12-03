@@ -17,6 +17,9 @@ export type MaterialRecipe = {
 
 
 
+// Shared upholstery palette for the living-room sofa and Kaleo dining chairs.
+const KALEO_UPHOLSTERY_COLOR = "#c1b19d";
+
 export const RECIPES: Record<string, MaterialRecipe> = {
   "table-livetastic-cashmere": { color: "#b8aaa5", roughness: 0.72, clearcoat: 0.02, clearcoatRoughness: 0.76 },
   "table-livetastic-cashmere-frame": { color: "#ac9e98", roughness: 0.75, metalness: 0.08 },
@@ -118,16 +121,15 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "bath-hook-black": { color: "#191918", roughness: 0.56, metalness: 0.14 },
   "fabric-taupe": { color: "#aa9684", roughness: 0.98 },
   "fabric-hall-bronze-chenille": { color: "#96734e", roughness: 0.97 },
-  // Warm beige fabric; the previous near-white value made the sofa read as
-  // white under the 3D tone mapping.
-  "fabric-ali-ivory": { color: "#d8c8b6", roughness: 0.99 },
-  "fabric-ali-seam": { color: "#cdc4b7", roughness: 0.99 },
-  "fabric-ali-shade": { color: "#dcd2c4", roughness: 0.99 },
+  // Match the selected Kaleo upholstery; retain the persisted sofa material IDs.
+  "fabric-ali-ivory": { color: KALEO_UPHOLSTERY_COLOR, roughness: 0.99 },
+  "fabric-ali-seam": { color: "#aa9b87", roughness: 0.99 },
+  "fabric-ali-shade": { color: "#b5a590", roughness: 0.99 },
   "fabric-chicago-beige": { color: "#d8d5cc", roughness: 0.98 },
   "fabric-chicago-chenille": { color: "#d8d5cc", roughness: 0.99 },
   "fabric-woltu-chenille-cream": { color: "#eee4d3", roughness: 0.99 },
-  "fabric-kaleo-beige": { color: "#c1b19d", roughness: 0.98 },
-  "fabric-kaleo-chenille": { color: "#c1b19d", roughness: 0.99 },
+  "fabric-kaleo-beige": { color: KALEO_UPHOLSTERY_COLOR, roughness: 0.98 },
+  "fabric-kaleo-chenille": { color: KALEO_UPHOLSTERY_COLOR, roughness: 0.99 },
   "fabric-temu-sand": { color: "#d5c7b6", roughness: 0.98 },
   "leather-temu-cream": { color: "#e9dfd2", roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.42 },
   "velvet-temu-beige": { color: "#cdbba9", roughness: 0.98 },

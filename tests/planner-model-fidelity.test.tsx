@@ -9,6 +9,7 @@ import { getPlannerMaterial } from "../app/planner/scene-3d/materials.ts";
 import { PlannerArchitecture } from "../app/planner/scene-3d/architecture.tsx";
 import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
+import { FURNITURE_CATALOG } from "../app/planner/catalog/catalog.ts";
 
 extend({ Group: THREE.Group, Mesh: THREE.Mesh, ExtrudeGeometry: THREE.ExtrudeGeometry, MeshBasicMaterial: THREE.MeshBasicMaterial });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -211,6 +212,33 @@ describe("source-backed furniture geometry", () => {
       expect(footrest.point.z).toBeGreaterThan(0.8);
       expect(footrest.point.z).toBeLessThan(0.86);
     } finally { await closed.dispose(); await open.dispose(); }
+  });
+});
+
+describe("matched living-room upholstery", () => {
+  test.each(["sofa-aliexpress-142", "sofa-aliexpress-142-open"])("%s uses the Kaleo beige in its actual upholstery and catalog", async (id) => {
+    const sofa = getPlannerMaterial("fabric-ali-ivory");
+    const kaleo = getPlannerMaterial("fabric-kaleo-chenille");
+    expect(sofa.map).toBeInstanceOf(THREE.DataTexture);
+    expect(sofa.map).toBe(kaleo.map);
+    expect(sofa.color.toArray()).toEqual(kaleo.color.toArray());
+    expect(sofa.roughness).toBe(kaleo.roughness);
+    expect(sofa.bumpMap?.colorSpace).toBe(THREE.NoColorSpace);
+    expect(sofa.bumpScale).toBe(kaleo.bumpScale);
+    const sofaSwatch = FURNITURE_CATALOG.find((item) => item.id === id)?.materials[0];
+    const chairSwatch = FURNITURE_CATALOG.find((item) => item.id === "chair-kaleo-chenille-beige")?.materials[0];
+    expect(sofaSwatch?.id).toBe("fabric-ali-ivory");
+    expect(sofaSwatch?.color).toBe(chairSwatch?.color);
+
+    const model = await furnitureScene(id, "fabric-ali-ivory");
+    try {
+      let upholsteryParts = 0;
+      model.scene.traverse((object) => {
+        if (object instanceof THREE.Mesh && object.material === sofa) upholsteryParts++;
+      });
+      // Body, seats, backrests, cushions, arms and both footrests.
+      expect(upholsteryParts).toBeGreaterThanOrEqual(15);
+    } finally { await model.dispose(); }
   });
 });
 

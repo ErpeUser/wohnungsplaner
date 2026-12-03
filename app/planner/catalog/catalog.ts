@@ -20,7 +20,8 @@ const FABRIC = [
 const BLISS_BEIGE = [
   { id: "fabric-bliss-beige", label: "Polsterstoff Beige", color: "#d8c9af" },
 ];
-const ALI_SOFA_IVORY = [{ id: "fabric-ali-ivory", label: "Beige / warmes Elfenbein", color: "#d8c8b6" }];
+const KALEO_BEIGE_SWATCH = "#c9bcaa";
+const ALI_SOFA_IVORY = [{ id: "fabric-ali-ivory", label: "Beige · passend zu Kaleo", color: KALEO_BEIGE_SWATCH }];
 const CHICAGO_BEIGE = [
   { id: "fabric-chicago-beige", label: "Chenille Beige", color: "#d8d5cc" },
 ];
@@ -47,7 +48,7 @@ const WOLTU_CHENILLE_CREAM = [
   { id: "fabric-woltu-chenille-cream", label: "Cremefarbener Chenille · Nutzerbild", color: "#eee4d3" },
 ];
 const KALEO_BEIGE = [
-  { id: "fabric-kaleo-beige", label: "Chenille Beige in Leinenoptik", color: "#c9bcaa" },
+  { id: "fabric-kaleo-beige", label: "Chenille Beige in Leinenoptik", color: KALEO_BEIGE_SWATCH },
 ];
 const TEMU_SWIVEL_SAND = [
   { id: "fabric-temu-sand", label: "Polsterstoff Sand", color: "#d5c7b6" },
