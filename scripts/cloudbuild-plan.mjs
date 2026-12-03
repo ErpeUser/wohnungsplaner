@@ -42,7 +42,7 @@ function isAssetOnlyFile(file) {
 
 function isSkipFile(file) {
   return skipPrefixes.some((prefix) => file.startsWith(prefix)) ||
-    file === 'README.md' || file === 'AGENTS.md' || file.startsWith('tests/');
+    file === 'README.md' || file === 'AGENTS.md' || file === 'PROJECT_CONTEXT.md' || file.startsWith('tests/');
 }
 
 function isFullFile(file) {
@@ -96,6 +96,7 @@ async function readGithubJson(url) {
       accept: 'application/vnd.github+json',
       'user-agent': 'wohnungsplaner-cloudbuild',
     },
+    signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`GitHub API ${response.status} for ${url}`);
   return response.json();
@@ -126,13 +127,65 @@ async function classifyFromGithub(commit) {
   };
 }
 
+// Production must compare against the code that is actually serving traffic,
+// not just commit^ (a previous build might have failed or been superseded).
+export function classifyLiveComparison({ baseline, commit, comparison }) {
+  const full = (reason) => ({
+    mode: 'full', changedFiles: [], requiresAssetCheck: true, reason,
+  });
+  const sha = /^[a-f0-9]{40}$/i;
+  if (!sha.test(baseline ?? '') || !sha.test(commit ?? '')) {
+    return full('Verified deployed commit is unavailable; build the complete source.');
+  }
+  if (baseline === commit) {
+    return { ...classifyDeployment(), baseCommit: baseline };
+  }
+  if (comparison?.status !== 'ahead' ||
+      comparison.merge_base_commit?.sha !== baseline ||
+      !Array.isArray(comparison.files) ||
+      comparison.files.length >= 300 ||
+      comparison.files.some(file => typeof file.filename !== 'string' || !file.filename)) {
+    return full('Deployment comparison is incomplete or divergent; build the complete source.');
+  }
+  // Renames must account for both paths; a rename out of app/ is still a code change.
+  const changedFiles = comparison.files.flatMap(file =>
+    [file.filename, ...(file.previous_filename ? [file.previous_filename] : [])]);
+  const result = classifyDeployment({ changedFiles });
+  return { ...result, baseCommit: baseline, reason: result.reason + ' Compared with the live deployed commit.' };
+}
+
+async function classifyFromLive(commit) {
+  try {
+    const response = await fetch('https://wohnplaner.web.app/__codex/health', {
+      cache: 'no-store', signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error('Production health endpoint unavailable');
+    const health = await response.json();
+    const baseline = health.status === 'ok' ? health.sourceCommit : null;
+    if (!/^[a-f0-9]{40}$/i.test(baseline ?? '') || !/^[a-f0-9]{40}$/i.test(commit)) {
+      return classifyLiveComparison({ baseline: null, commit });
+    }
+    const repository = process.env.DEPLOY_REPOSITORY || 'ErpeUser/wohnungsplaner';
+    const comparison = baseline === commit ? null :
+      await readGithubJson('https://api.github.com/repos/' + repository +
+        '/compare/' + baseline + '...' + commit + '?per_page=1');
+    return classifyLiveComparison({ baseline, commit, comparison });
+  } catch (error) {
+    console.warn('Live deployment baseline unavailable:', error.message);
+    return classifyLiveComparison({ baseline: null, commit });
+  }
+}
+
 async function main() {
   const commit = process.argv[2] || process.env.COMMIT_SHA || 'HEAD';
   const output = process.argv[3] || path.resolve(projectRoot, '..', 'Wohnungsplaner_Generated', 'reports', 'cloudbuild', 'plan.json');
   const parent = `${commit}^`;
   let plan;
   let resolvedParent = parent;
-  try {
+  if (process.argv.includes('--live-baseline')) {
+    plan = await classifyFromLive(commit);
+    resolvedParent = plan.baseCommit ?? parent;
+  } else try {
     const changedFiles = git('diff', '--name-only', parent, commit).split(/\r?\n/).filter(Boolean);
     plan = classifyDeployment({
       changedFiles,

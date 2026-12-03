@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { classifyDeployment } from '../scripts/cloudbuild-plan.mjs';
+import { classifyDeployment, classifyLiveComparison } from '../scripts/cloudbuild-plan.mjs';
 
 const manifest = (overrides = {}) => ({
   version: 1,
@@ -104,4 +104,52 @@ test('CLI creates the generated report directory before writing its plan', () =>
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+const deployed = 'a'.repeat(40);
+const target = 'b'.repeat(40);
+const comparison = (files, overrides = {}) => ({
+  status: 'ahead', merge_base_commit: { sha: deployed }, files, ...overrides,
+});
+
+test('a later docs commit cannot hide application changes missing from production', () => {
+  const result = classifyLiveComparison({
+    baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'app/planner/domain/oak-parquet.ts' }, { filename: 'PROJECT_CONTEXT.md' }]),
+  });
+  assert.equal(result.mode, 'full');
+  assert.equal(result.baseCommit, deployed);
+});
+
+test('a later assets commit cannot hide pending application code', () => {
+  const result = classifyLiveComparison({
+    baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'app/planner/scene-3d/furniture/chairs.tsx' }, { filename: 'public/planner-assets/model.glb' }]),
+  });
+  assert.equal(result.mode, 'full');
+});
+
+test('only verified comparisons can skip deployment or use the runtime overlay', () => {
+  assert.equal(classifyLiveComparison({ baseline: null, commit: target }).mode, 'full');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target }).mode, 'full');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([], { status: 'diverged' }) }).mode, 'full');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([], { merge_base_commit: { sha: target } }) }).mode, 'full');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison(Array.from({ length: 300 }, (_, i) => ({ filename: 'docs/' + i }))) }).mode, 'full');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'README.md' }, { filename: 'PROJECT_CONTEXT.md' }]) }).mode, 'skip');
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: deployed }).mode, 'skip');
+  const runtime = classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'serve-local.mjs' }]) });
+  assert.equal(runtime.mode, 'runtime');
+  assert.equal(runtime.baseCommit, deployed);
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'public/planner-assets/model.glb' }]) }).mode, 'asset-live');
+});
+
+test('a rename out of a production folder cannot be mistaken for a docs-only change', () => {
+  assert.equal(classifyLiveComparison({ baseline: deployed, commit: target,
+    comparison: comparison([{ filename: 'docs/old.ts', previous_filename: 'app/old.ts' }]) }).mode, 'full');
 });

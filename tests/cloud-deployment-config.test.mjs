@@ -57,6 +57,8 @@ test('cloud build config constrains main deployment and instance cost', () => {
   assert.match(release, /--to-revisions/);
   const config = yaml + '\n' + release;
   assert.match(config, /cloudbuild-plan\.mjs/);
+  assert.match(yaml, /cloudbuild-plan\.mjs[^\n]*--live-baseline/);
+  assert.match(yaml, /BASE_IMAGE=\$image:\$base_commit/);
   assert.match(config, /Dockerfile\.assets/);
   assert.match(config, /publish-live-assets\.py/);
   assert.match(config, /Dockerfile\.runtime/);

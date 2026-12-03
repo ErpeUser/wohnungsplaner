@@ -30,7 +30,7 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 - Dielenaufteilung, Stabbreite, Maserung, Verlegerichtung und Geometrie unverändert lassen, sofern nicht ausdrücklich beauftragt.
 - Verlauf: `39517bf` hellte den zuvor zu braunen Boden ab; `ffcdbb0` fügte anschließend eine leichte Eichenorange-/Honignuance hinzu. Der zweite Commit trug `[skip ci]`; später wurde ein Cloud Build manuell angestoßen.
 - Nach erneuter Nutzerkorrektur am 03.12.2026: 2D-Grundfarbe `#9b7f63`; alle zwölf Atlasfarben einheitlich um RGB (+5, +4, −3) angepasst. Dielenlayout und Maserung unverändert; Farbstatistik-Test entsprechend präzisiert.
-- **Status:** Farbfeinkorrektur im Code. Live-Auslieferung und visuelle Nutzerabnahme noch offen. Vor weiteren Farbänderungen die tatsächliche 2D-/3D-Darstellung und den ausgelieferten Commit prüfen.
+- **Status:** Farbfeinkorrektur im Code und live bestätigt: Commit `ffc3f9f` (Cloud Build `e8b9b797`, Revision `wohnungsplaner-00104-ziv`, öffentlicher Health-Check HTTP 200). Visuelle Nutzerabnahme noch offen.
 
 ## 3. Weitere bekannte visuelle Anforderungen
 

@@ -16,7 +16,7 @@ steps:
       - -ceu
       - |
         mkdir -p /workspace/Wohnungsplaner_Generated/reports/cloudbuild
-        node scripts/cloudbuild-plan.mjs "${COMMIT_SHA}" /workspace/deploy-plan.json
+        node scripts/cloudbuild-plan.mjs "${COMMIT_SHA}" /workspace/deploy-plan.json --live-baseline
         cp /workspace/deploy-plan.json /workspace/Wohnungsplaner_Generated/reports/cloudbuild/plan.json
 
   - id: wait-for-fast-quality
@@ -44,8 +44,9 @@ steps:
           echo "Live asset publication runs in its dedicated step"
           exit 0
         fi
-        if [ "$mode" = "runtime" ] && docker pull "$image:latest"; then
-          docker build --cache-from "$image:latest" --file Dockerfile.runtime --build-arg "BASE_IMAGE=$image:latest" \
+        base_commit=$(sed -n 's/.*"baseCommit"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /workspace/deploy-plan.json)
+        if [ "$mode" = "runtime" ] && [ -n "$base_commit" ] && docker pull "$image:$base_commit"; then
+          docker build --cache-from "$image:$base_commit" --file Dockerfile.runtime --build-arg "BASE_IMAGE=$image:$base_commit" \
             --tag "$image:$tag" --tag "$image:latest" .
         elif [ "$mode" = "assets" ] && docker pull "$image:latest"; then
           docker build --cache-from "$image:latest" --file Dockerfile.assets --build-arg "BASE_IMAGE=$image:latest" \
