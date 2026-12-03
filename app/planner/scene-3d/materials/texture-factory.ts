@@ -1,4 +1,5 @@
 import { TILE_ATLAS_METRES } from '../../domain/tile-dimensions.ts';
+import { OAK_PARQUET, oakParquetThreePixels } from "../../domain/oak-parquet.ts";
 import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, RGBAFormat, SRGBColorSpace, Texture, TextureLoader, UnsignedByteType } from "three";
 import { plannerAssetUrl } from "../asset-url.ts";
 import { RECIPES } from "./recipes.ts";
@@ -75,6 +76,26 @@ function createProductDataTexture(key: string, size: number, pixel: (x: number, 
 }
 
 
+
+/** Multi-metre, photo-calibrated oak strip atlas, cached for every room. */
+export function loadOakParquetTexture() {
+  const key = "generated:oak-narrow-photo-calibrated";
+  const cached = textureCache.get(key);
+  if (cached) return cached;
+  const texture = new DataTexture(oakParquetThreePixels(), OAK_PARQUET.width, OAK_PARQUET.height, RGBAFormat, UnsignedByteType);
+  texture.name = key;
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.repeat.set(1 / OAK_PARQUET.atlasWidth, 1 / OAK_PARQUET.atlasDepth);
+  texture.magFilter = LinearFilter;
+  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  textureCache.set(key, texture);
+  return texture;
+}
 
 export function loadProductWeaveTexture(materialId: string) {
   const colour = new Color(RECIPES[materialId].color).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);

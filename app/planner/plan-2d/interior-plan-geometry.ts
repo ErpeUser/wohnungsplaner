@@ -1,4 +1,5 @@
 import { TILE_SIZE_METRES, TILE_ATLAS_METRES } from '../domain/tile-dimensions.ts';
+import { OAK_PARQUET } from '../domain/oak-parquet.ts';
 import { createKitchenTiles } from '../scene-3d/interior-geometry.ts';
 
 type Point = { x: number; z: number };
@@ -6,6 +7,7 @@ export type PlanTileFace = { x: number; z: number; width: number; depth: number;
 
 /** ShapeGeometry's default UVs already contain metre coordinates. */
 export function floorTextureRepeat(materialId: string): [number, number] | null {
+  if (materialId === OAK_PARQUET.materialId) return [1 / OAK_PARQUET.atlasWidth, 1 / OAK_PARQUET.atlasDepth];
   const atlas = materialId.includes('parquet') || materialId.includes('oak') ? .42
     : materialId.includes('tile') || materialId.includes('porcelain') ? TILE_ATLAS_METRES : null;
   return atlas === null ? null : [1 / atlas, 1 / atlas];

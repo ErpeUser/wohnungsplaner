@@ -25,7 +25,7 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "table-livetastic-cashmere-frame": { color: "#ac9e98", roughness: 0.75, metalness: 0.08 },
   "table-livetastic-cashmere-edge": { color: "#978982", roughness: 0.76 },
   "parquet-oak": { color: "#f5f1ea", roughness: 0.72 },
-  "parquet-oak-narrow": { color: "#f5f1ea", roughness: 0.7 },
+  "parquet-oak-narrow": { color: "#ffffff", roughness: 0.66 },
   "floor-oak": { color: "#f5f1ea", roughness: 0.72 },
   "floor-oak-herringbone": { color: "#f5f1ea", roughness: 0.7 },
   "porcelain-light": { color: "#f1f0ec", roughness: 0.58 },
@@ -192,7 +192,6 @@ export const RECIPES: Record<string, MaterialRecipe> = {
 
 export const TEXTURES: Record<string, string> = {
   "parquet-oak": "/planner-assets/textures/wood/oak.svg",
-  "parquet-oak-narrow": "/planner-assets/textures/wood/oak-narrow.svg",
   "floor-oak": "/planner-assets/textures/wood/oak.svg",
   "floor-oak-herringbone": "/planner-assets/textures/wood/oak.svg",
   "oak-natural": "/planner-assets/textures/wood/oak.svg",

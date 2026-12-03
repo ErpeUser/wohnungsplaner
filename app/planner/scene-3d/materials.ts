@@ -6,7 +6,7 @@ import {
 import { RECIPES, TEXTURES, TILE_TEXTURES, fallbackRecipe } from "./materials/recipes.ts";
 import { createWcPaperHolderWoodTexture } from "./wc-paper-holder-photo.ts";
 import { createBathHookStyle2WoodTexture } from "./bath-hook-style2-photo.ts";
-import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadMargaretePileTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
+import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadMargaretePileTexture, loadOakParquetTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
 export { PLANNER_TEXTURE_READY_EVENT } from "./materials/texture-factory.ts";
 
 
@@ -47,6 +47,13 @@ export function getPlannerMaterial(materialId: string): MeshStandardMaterial {
     material.map = loadPlannerTileTexture(materialId, tileTexture);
     material.bumpMap = asBumpMap(material.map);
     material.bumpScale = 0.035;
+    material.needsUpdate = true;
+  } else if (materialId === "parquet-oak-narrow") {
+    const oak = loadOakParquetTexture();
+    material.map = oak;
+    material.bumpMap = asBumpMap(oak);
+    // Real sealed parquet is nearly flat, not deeply embossed.
+    material.bumpScale = 0.0008;
     material.needsUpdate = true;
   } else if (materialId === "oak-backsplash") {
     const backsplashTexture = loadKitchenWalnutBacksplashTexture();

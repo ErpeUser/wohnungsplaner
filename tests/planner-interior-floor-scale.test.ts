@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { OAK_PARQUET } from '../app/planner/domain/oak-parquet.ts';
 import { floorTextureRepeat, kitchenTileFaces, partitionInteriorPlan, partitionFloorRendering } from '../app/planner/plan-2d/interior-plan-geometry.ts';
 const rectangle=(x:number,z:number,w:number,d:number)=>[{x:x-w/2,z:z-d/2},{x:x+w/2,z:z-d/2},{x:x+w/2,z:z+d/2},{x:x-w/2,z:z+d/2}];
 const approx=(a:number,b:number)=>assert.ok(Math.abs(a-b)<.00001,`${a} vs ${b}`);
 test('ShapeGeometry metre UVs use inverse atlas size, not room width multiplied twice',()=>{
  assert.deepEqual(floorTextureRepeat('porcelain-light-taupe'),[1/.4,1/.4]);
- assert.deepEqual(floorTextureRepeat('parquet-oak-narrow'),[1/.42,1/.42]);
+ assert.deepEqual(floorTextureRepeat('parquet-oak-narrow'),[1/OAK_PARQUET.atlasWidth,1/OAK_PARQUET.atlasDepth]);
  assert.equal(floorTextureRepeat('epoxy-grey'),null);
 });
 test('2D kitchen grid has the same 200-mm modules and 2-mm joints as the 3D mesh',()=>{

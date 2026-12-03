@@ -1,5 +1,8 @@
 import { TILE_SIZE_METRES } from '../domain/tile-dimensions.ts';
 import { Arc, Circle, Group, Line, Rect, Text } from "react-konva";
+import { useMemo } from "react";
+import { OAK_PARQUET } from "../domain/oak-parquet.ts";
+import { getOakParquetPlanCanvas } from "./oak-parquet-pattern.ts";
 
 import type { PlanObjectDescriptor, PlanOpeningDescriptor, PlanScene } from "./plan-scene.ts";
 
@@ -9,12 +12,14 @@ const FLOOR_COLORS: Record<string, string> = {
   "floor-tile-light": "#dedbd2",
   "floor-tile-grey": "#c9cac5",
   "floor-balcony": "#b9b6a9",
-  "parquet-oak-narrow": "#c79769",
+  [OAK_PARQUET.materialId]: OAK_PARQUET.planColor,
   "porcelain-light-taupe": "#c8c1b5",
   "balcony-floor-beige": "#c6b386",
 };
 
 export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, onToggleDoor, onSelect }: { scene: PlanScene; selectionId?: string | null; temporarilyHiddenIds?: ReadonlySet<string>; onToggleDoor?(openingId: string): void; onSelect?(id: string | null): void }) {
+  // Konva accepts a canvas pattern source at runtime, although its config type names HTMLImageElement.
+  const oakPattern = useMemo(() => scene.rooms.some(room => room.floorMaterialId === OAK_PARQUET.materialId) ? getOakParquetPlanCanvas() : undefined, [scene.rooms]);
   return (
     <Group listening>
       {scene.rooms.map((room) => (
@@ -23,6 +28,11 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
             points={flatten(room.points)}
             closed
             fill={FLOOR_COLORS[room.floorMaterialId] ?? "#d2b18d"}
+            fillPriority={room.floorMaterialId === OAK_PARQUET.materialId && oakPattern ? "pattern" : "color"}
+            fillPatternImage={room.floorMaterialId === OAK_PARQUET.materialId ? oakPattern as unknown as HTMLImageElement : undefined}
+            fillPatternRepeat="repeat"
+            fillPatternScaleX={OAK_PARQUET.atlasWidth / OAK_PARQUET.width}
+            fillPatternScaleY={OAK_PARQUET.atlasDepth / OAK_PARQUET.height}
             stroke="#837b70"
             strokeWidth={0.02}
           />

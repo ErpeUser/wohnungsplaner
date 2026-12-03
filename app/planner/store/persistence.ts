@@ -1,4 +1,5 @@
 import { upgradeLivingDiningTable } from "../domain/livetastic-cashmere-table.ts";
+import { OAK_PARQUET } from "../domain/oak-parquet.ts";
 import { upgradeZimmer1Margarete } from "../domain/zimmer1-margarete.ts";
 import { DEFAULT_APARTMENT_DOCUMENT, LIVING_SOFA_POSITION_NOTE, upgradeZimmer1WallLights } from "../domain/apartment-v3.ts";
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from "../domain/zimmer1-entry-gold.ts";
@@ -1157,6 +1158,13 @@ export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): P
     return item;
   });
   const rooms = next.rooms.map(room => {
+    // Older oak-floor aliases represent the same existing strip parquet.
+    // Leave deliberate alternative materials and all other rooms untouched.
+    if (["zimmer1", "wohnkueche", "zimmer2"].includes(room.id)
+      && ["parquet-oak", "floor-oak"].includes(room.surfaces.floor)) {
+      changed = true;
+      return { ...room, surfaces: { ...room.surfaces, floor: OAK_PARQUET.materialId } };
+    }
     if (!["bad", "wc"].includes(room.id) || room.surfaces.walls === "tile-white-square") return room;
     changed = true;
     return { ...room, surfaces: { ...room.surfaces, walls: "tile-white-square" } };
