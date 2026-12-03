@@ -102,3 +102,17 @@ test("does not infer attachments for unrelated elevated decoration", () => {
   assert.ok(cutaway.hiddenObjectIds.includes(wardrobeId));
   assert.ok(!cutaway.hiddenObjectIds.includes(boxesId));
 });
+
+
+test("automatic cutaway never hides the tub or its integrated tiled front from any viewing direction", () => {
+  const scene = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
+  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"];
+  assert.ok(ids.every(id => scene.builtIns.some(item => item.id === id)));
+  for (let step = 0; step < 16; step++) {
+    const angle = step * Math.PI / 8;
+    const camera = { x: scene.center[0] + Math.cos(angle) * 5, z: scene.center[2] + Math.sin(angle) * 5 };
+    const cutaway = derivePerspectiveCutaway(scene, camera);
+    assert.ok(cutaway.hiddenWallIds.length > 0);
+    for (const id of ids) assert.ok(!cutaway.hiddenObjectIds.includes(id), id + " vanished at " + angle);
+  }
+});

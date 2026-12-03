@@ -322,6 +322,15 @@ export function derivePerspectiveCutaway(
     supportedDecorations.push({ decorationId: hallPillow.id, supportId: hallBench.id });
   }
   const protectedObjectIds = new Set(selectedId ? [selectedId] : []);
+  // The tub and its floor-level tiled cladding are one physical installation.
+  // A thin apron is not wall-mounted decoration; cutting a wall must not
+  // expose the underside of an otherwise visible bathtub.
+  if (roomId === "bad") {
+    const tubAssembly = new Set(["sanitary-bathtub", "bath-tub-apron", "bath-tub-side-apron"]);
+    for (const item of scene.builtIns) {
+      if (item.roomId === roomId && tubAssembly.has(item.catalogId)) protectedObjectIds.add(item.id);
+    }
+  }
   for (const { decorationId, supportId } of supportedDecorations) {
     if (selectedId === decorationId || selectedId === supportId) {
       protectedObjectIds.add(decorationId);

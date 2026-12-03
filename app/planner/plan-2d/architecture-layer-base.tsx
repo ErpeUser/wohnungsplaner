@@ -437,6 +437,7 @@ function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "wc-artisan-wallboard-80") return "#aa956f";
   if (catalogId === "wc-boxxx-wallboard-90") return "#d8c0a4";
   if (catalogId === "wc-livetastic-wallboard-90") return "#bc6f3e";
+  if (catalogId === "bath-tub-apron" || catalogId === "bath-tub-side-apron") return "#f0ede7";
   if (catalogId === "wc-flush-plate") return "#f0ede8";
   if (catalogId === "wc-revision-panel") return "#eeebe4";
   if (catalogId === "wc-wall-ventilation" || catalogId === "bath-wall-ventilation") return "#f3f0e9";

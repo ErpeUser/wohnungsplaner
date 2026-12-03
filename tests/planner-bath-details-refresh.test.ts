@@ -17,14 +17,17 @@ test("tiled bath apron closes the lower and side seams with the tub", () => {
   const top = (item: typeof tub) => (item.elevation ?? 0) + item.size.height;
   assert.equal(doc.builtIns.some(item => item.catalogId === "bath-tub-end-ledge"), false);
   assert.ok(Math.abs(top(tub) - top(apron) - 0.025) < 1e-8);
-  assert.equal(top(apron), top(side));
+  assert.ok(Math.abs(top(tub) - top(side) - 0.003) < 1e-8);
   assert.equal(apron.elevation, 0);
   assert.equal(side.elevation, 0);
-  assert.equal(side.size.depth, 0.035);
+  assert.equal(side.size.depth, 0.135);
   assert.equal(apron.rotation, -90);
   assert.equal(side.rotation, 180);
   assert.ok(Math.abs(apron.position.z + apron.size.width / 2 - 9.99) < 1e-8);
-  assert.ok(Math.abs(side.position.z - side.size.depth / 2 - (tub.position.z - tub.size.depth / 2) - 0.005) < 1e-8);
+  assert.ok(Math.abs(side.position.z - side.size.depth / 2 - 8.26) < 1e-8);
+  assert.ok(Math.abs(side.position.z + side.size.depth / 2 - (tub.position.z - tub.size.depth / 2) - 0.005) < 1e-8);
+  assert.ok(Math.abs(side.position.z + side.size.depth / 2 - (apron.position.z - apron.size.width / 2)) < 1e-8);
+  assert.ok(Math.abs(side.position.x + side.size.width / 2 - (apron.position.x + apron.size.depth / 2)) < 1e-8);
   assert.ok(Math.abs(apron.position.x + apron.size.depth / 2 - (tub.position.x + tub.size.width / 2) + 0.005) < 1e-8);
 });
 
@@ -47,8 +50,8 @@ test("both tiled bathtub apron faces are ray-visible from the bathroom side", ()
   };
   assert.equal(visibleFromRoom(apron, [-1.60, 0.25, 9.19], [-1, 0, 0]), true,
     "the long apron must face into the room from +X");
-  assert.equal(visibleFromRoom(side, [-2.06, 0.25, 8.30], [0, 0, 1]), true,
-    "the short apron must face into the room from -Z");
+  assert.equal(visibleFromRoom(side, [-1.60, 0.25, 8.33], [-1, 0, 0]), true,
+    "the wall closure must continue the front without a gap");
 });
 
 test("the chrome shower is centered on the bathtub by the mirror wall", () => {
@@ -121,7 +124,10 @@ test("deliberately changed shower position and chair model remain untouched", ()
 test("previous default apron faces are turned out into the room when a saved plan is loaded", () => {
   const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
   findBuiltIn(doc, "builtin-bath-tub-apron").rotation = 90;
-  findBuiltIn(doc, "builtin-bath-tub-side-apron").rotation = 0;
+  const previousSide = findBuiltIn(doc, "builtin-bath-tub-side-apron");
+  previousSide.rotation = 0;
+  previousSide.position = { x: -2.0625, z: 8.4125 };
+  previousSide.size = { width: 0.715, depth: 0.035, height: 0.535 };
   const refreshed = prepareSavedPlannerDocument(doc);
   assert.equal(findBuiltIn(refreshed, "builtin-bath-tub-apron").rotation, -90);
   assert.equal(findBuiltIn(refreshed, "builtin-bath-tub-side-apron").rotation, 180);
@@ -169,4 +175,32 @@ test("the bathroom vent is above the washer and the stock basin faces the room w
   basin.position.x += 0.03;
   const personalized = upgradeBathSanitaryReference(doc);
   assert.equal(findBuiltIn(personalized, basin.id), basin);
+});
+
+
+test("a saved bathroom with missing fixed tub parts receives the complete stock installation once", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"];
+  doc.builtIns = doc.builtIns.filter(item => !ids.includes(item.id));
+  const updated = upgradeBathTubReference(doc);
+  for (const id of ids) {
+    assert.equal(updated.builtIns.filter(item => item.id === id).length, 1);
+    assert.deepEqual(findBuiltIn(updated, id), findBuiltIn(DEFAULT_APARTMENT_DOCUMENT, id));
+  }
+  assert.equal(upgradeBathTubReference(updated), updated);
+  const customized = structuredClone(doc);
+  const wall = customized.walls.find(item => item.roomIds.includes("bad"))!;
+  wall.start.x += 0.1;
+  assert.equal(upgradeBathTubReference(customized), customized);
+});
+
+test("the previously thin apron is migrated even if already rotated toward the room", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  const side = findBuiltIn(doc, "builtin-bath-tub-side-apron");
+  side.position = { x: -2.0625, z: 8.4125 };
+  side.size = { width: 0.715, depth: 0.035, height: 0.535 };
+  side.rotation = 180;
+  const updated = upgradeBathTubReference(doc);
+  assert.deepEqual(findBuiltIn(updated, side.id).size, { width: 0.715, depth: 0.135, height: 0.557 });
+  assert.equal(upgradeBathTubReference(updated), updated);
 });

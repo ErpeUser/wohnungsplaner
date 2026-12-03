@@ -1013,7 +1013,7 @@ function restoreValue(
 /** Match the known original bath apron geometry only; never move unrelated built-ins.
  * The explicitly retired stock ledge is removed from this apartment on every load. */
 export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDocumentV3 {
-  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
+  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id || !document.rooms.some(room => room.id === "bad")) return document;
   const targets = new Map(DEFAULT_APARTMENT_DOCUMENT.builtIns.map(item => [item.id, item]));
   const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
   let changed = false;
@@ -1033,7 +1033,7 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
         && close(item.size.width, 1.595) && close(item.size.depth, 0.035)
         && close(item.size.height, 0.535) && close(item.elevation ?? 0, 0))
     );
-    const legacyFoot = item.id === "builtin-bath-tub-side-apron" && item.rotation === 0 && (
+    const legacyFoot = item.id === "builtin-bath-tub-side-apron" && [0, 180].includes(item.rotation) && (
       (close(item.position.x, -2.06) && close(item.position.z, 8.305)
         && close(item.size.width, 0.74) && [0.19, 0.21].some(value => close(item.size.depth, value))
         && close(item.size.height, 0.55) && close(item.elevation ?? 0, 0.01))
@@ -1049,6 +1049,31 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
         notes: [...new Set([...(target.metadata?.notes ?? []), ...(item.metadata?.notes ?? []).filter(note => !/Position plan- bzw\. bildgerecht/.test(note))])] },
     }];
   });
+  // Permanent, missing stock sanitary elements may be restored in the
+  // original bathroom, never at stock coordinates in a redesigned room.
+  const roomWalls = DEFAULT_APARTMENT_DOCUMENT.walls.filter(wall => wall.roomIds.includes("bad"));
+  const sameRoom = roomWalls.every(wall => {
+    const saved = document.walls.find(candidate => candidate.id === wall.id);
+    return saved && close(saved.start.x, wall.start.x) && close(saved.start.z, wall.start.z)
+      && close(saved.end.x, wall.end.x) && close(saved.end.z, wall.end.z) && close(saved.thickness, wall.thickness);
+  });
+  const tubId = "builtin-bath-tub";
+  const stockTub = targets.get(tubId)!;
+  const tub = builtIns.find(item => item.id === tubId);
+  const originalTub = !tub || (tub.roomId === "bad" && tub.catalogId === stockTub.catalogId
+    && tub.rotation === stockTub.rotation
+    && close(tub.position.x, stockTub.position.x) && close(tub.position.z, stockTub.position.z)
+    && close(tub.size.width, stockTub.size.width) && close(tub.size.depth, stockTub.size.depth)
+    && close(tub.size.height, stockTub.size.height) && close(tub.elevation ?? 0, stockTub.elevation ?? 0));
+  if (sameRoom && originalTub) {
+    for (const id of [tubId, "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"]) {
+      const target = targets.get(id)!;
+      if (!builtIns.some(item => item.id === id || (item.roomId === "bad" && item.catalogId === target.catalogId))) {
+        builtIns.push(structuredClone(target));
+        changed = true;
+      }
+    }
+  }
   return changed ? { ...document, builtIns } : document;
 }
 
@@ -1061,6 +1086,10 @@ export function upgradeBathSanitaryReference(document: PlannerDocumentV3): Plann
   const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
   let changed = false;
   const builtIns = document.builtIns.map(item => {
+    if (item.id === vent.id && item.roomId === "bad" && item.catalogId === vent.catalogId && item.collision !== "decorative") {
+      changed = true;
+      return { ...item, collision: "decorative" as const };
+    }
     if (item.id !== basin.id || item.roomId !== "bad" || item.catalogId !== basin.catalogId
       || item.rotation !== 0 || !close(item.position.x, -1.22) || !close(item.position.z, 9.79)
       || !close(item.size.width, 0.6) || !close(item.size.depth, 0.42)

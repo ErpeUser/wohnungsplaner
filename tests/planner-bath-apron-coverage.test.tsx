@@ -42,18 +42,24 @@ test("the production tub is an open bowl, with two tiled faces beneath the rim a
       expect(mesh).toBeDefined();
       const box = new Box3().setFromObject(mesh);
       expect(box.min.y).toBeCloseTo(0, 5);
-      expect(box.max.y).toBeCloseTo(0.535, 5);
+      expect(box.max.y).toBeCloseTo(item.catalogId === "bath-tub-side-apron" ? 0.557 : 0.535, 5);
       expect((mesh.material as MeshStandardMaterial).name).toBe("planner-material-tile-white-square");
       expect((mesh.material as MeshStandardMaterial).map).toBeDefined();
       expect(mesh.geometry.getAttribute("uv")).toBeDefined();
-      expect(item.size[2]).toBeCloseTo(0.035, 5);
+      expect(item.size[2]).toBeCloseTo(item.catalogId === "bath-tub-side-apron" ? 0.135 : 0.035, 5);
     }
     const apronFace = state!.scene.getObjectByName("bath-apron-tiled-face") as Mesh;
     const sideFace = state!.scene.getObjectByName("bath-foot-tiled-face") as Mesh;
     const longFront = new Raycaster(new Vector3(-1.60, 0.25, 9.19), new Vector3(-1, 0, 0)).intersectObject(apronFace)[0];
-    const shortFront = new Raycaster(new Vector3(-2.06, 0.25, 8.30), new Vector3(0, 0, 1)).intersectObject(sideFace)[0];
+    const shortFront = new Raycaster(new Vector3(-1.60, 0.25, 8.33), new Vector3(-1, 0, 0)).intersectObject(sideFace)[0];
     expect(longFront, "long tiled face must be visible from the room (+X)").toBeDefined();
-    expect(shortFront, "short tiled face must be visible from the room (-Z)").toBeDefined();
+    expect(shortFront, "the wall closure must continue the front from +X").toBeDefined();
+    expect(shortFront.point.x).toBeCloseTo(longFront.point.x, 5);
+    const cap = new Raycaster(new Vector3(-2.06, 1, 8.32), down).intersectObject(sideFace)[0];
+    expect(cap.point.y).toBeCloseTo(0.557, 5);
+    const capBounds = new Box3().setFromObject(sideFace);
+    expect(capBounds.min.z).toBeCloseTo(8.26, 5);
+    expect(capBounds.max.z).toBeCloseTo(new Box3().setFromObject(apronFace).min.z, 5);
     const hatch = state!.scene.getObjectByName("bath-apron-access-hatch-door") as Mesh;
     expect(hatch).toBeDefined();
     const hatchBounds = new Box3().setFromObject(hatch).getSize(new Vector3());

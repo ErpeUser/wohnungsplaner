@@ -147,17 +147,17 @@ const builtIns: PlannerBuiltIn[] = [
   builtIn("bath-tub", "Badewanne", "bad", "sanitary", "sanitary-bathtub", -2.06, 9.19, 0.72, 1.6, 0.56, 0, "#f3f2ee", 0, {
     source: "Bestehende Planmaße und Nutzerbild Badewanne",
     confidence: "estimated",
-    notes: ["Vorhandenes Außenmaß 160 × 72 × 56 cm beibehalten; längliche offene Einbauwanne mit gerundetem Rand, geneigter Rückenpartie und Ablauf am Armaturenende.", "Wanne schließt direkt an die Rückwand bei Z 9,99 m an. Innenkontur, Randstärke und Ablaufdetails sind Modellannahmen; keine zusätzliche Ablage."],
+    notes: ["Vorhandenes Außenmaß 160 × 72 × 56 cm beibehalten; längliche offene Einbauwanne mit gerundetem Rand, geneigter Rückenpartie und Ablauf am Armaturenende.", "Wanne schließt direkt an die Rückwand bei Z 9,99 m an; am anderen Ende setzt der bündige geflieste Wandanschluss die Front bis zur fertigen Wand fort. Innenkontur, Randstärke und Ablaufdetails sind Modellannahmen; keine zusätzliche Ablage."],
   }),
   builtIn("bath-tub-apron", "Geflieste Wannenverkleidung · raumseitige Front", "bad", "sanitary", "bath-tub-apron", -1.7225, 9.1925, 1.595, 0.035, 0.535, -90, "tile-white-square", 0, {
     source: "Nutzerfoto · Wannenfront auf der Raumseite",
     confidence: "estimated",
     notes: ["Die sichtbare Fliesenfläche zeigt in den Raum (+X), nicht zur Wanne oder in die Wand. Längsverkleidung läuft bis an die geflieste Rückwand; Oberkante 2,5 cm unter dem Wannenrand.", "20-cm-Fliesenraster; Revisionsöffnung ca. 24 × 18 cm im vorderen Drittel nach Foto angenähert. Keine separate obere Ablage."],
   }),
-  builtIn("bath-tub-side-apron", "Geflieste Stirnverkleidung · raumseitig", "bad", "sanitary", "bath-tub-side-apron", -2.0625, 8.4125, 0.715, 0.035, 0.535, 180, "tile-white-square", 0, {
-    source: "Nutzerfoto · kurze geflieste Wannenstirnseite",
+  builtIn("bath-tub-side-apron", "Gefliester Wandanschluss der Wannenverkleidung", "bad", "sanitary", "bath-tub-side-apron", -2.0625, 8.3275, 0.715, 0.135, 0.557, 180, "tile-white-square", 0, {
+    source: "Nutzerfoto · durchgehende geflieste Wannenfront bis zur Seitenwand; vorhandene Planmaße",
     confidence: "estimated",
-    notes: ["Die sichtbare Fliesenfläche zeigt nach vorne zur Raummitte (-Z); bündig unter dem Wannenrand und mit 5 mm Überdeckung an der Längsfront.", "Schmale senkrechte Stirnverkleidung ohne tiefe gemauerte Ablage; Bodenfläche vor der Wanne bleibt frei."],
+    notes: ["Die 160-cm-Wanne endet bei Z 8,39 m, die fertige Wand bei Z 8,26 m. Der integrierte 13,5-cm-Wandanschluss füllt die 13-cm-Lücke mit 5 mm Untergriff; seine Längsfläche setzt die Wannenfront ohne Spalt fort.", "Oberkante 55,7 cm, 3 mm unter dem Keramikrand. Kein separates Ablageobjekt, keine Vergrößerung der Badewanne und kein zusätzlicher Vorsprung in den Raum."],
   }),
   builtIn("bath-basin", "Wandwaschbecken mit Chrom-Einhebelmischer", "bad", "sanitary", "sanitary-washbasin", -1.22, 9.78, 0.6, 0.42, 0.18, 180, "#f5f4f0", 0.77, {
     source: "Vorhandene Planmaße und Nutzerfoto Bad",
@@ -341,6 +341,7 @@ const DECORATIVE_BUILT_IN_IDS = new Set([
   "builtin-wc-wallboard-artisan-80",
   "builtin-wc-shelf-styling",
   "builtin-wc-ventilation",
+  "builtin-bath-ventilation",
   "builtin-bath-shower-rod",
   "builtin-bath-shower-curtain",
   "builtin-living-slats",
