@@ -1052,10 +1052,38 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
   return changed ? { ...document, builtIns } : document;
 }
 
+/** Add the photographed bathroom vent and orient only the old stock basin.
+ * Keep individualized furniture, materials, dimensions and positions intact. */
+export function upgradeBathSanitaryReference(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id || !document.rooms.some(room => room.id === "bad")) return document;
+  const basin = DEFAULT_APARTMENT_DOCUMENT.builtIns.find(item => item.id === "builtin-bath-basin")!;
+  const vent = DEFAULT_APARTMENT_DOCUMENT.builtIns.find(item => item.id === "builtin-bath-ventilation")!;
+  const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
+  let changed = false;
+  const builtIns = document.builtIns.map(item => {
+    if (item.id !== basin.id || item.roomId !== "bad" || item.catalogId !== basin.catalogId
+      || item.rotation !== 0 || !close(item.position.x, -1.22) || !close(item.position.z, 9.79)
+      || !close(item.size.width, 0.6) || !close(item.size.depth, 0.42)
+      || !close(item.size.height, 0.18) || !close(item.elevation ?? 0, 0.77)) return item;
+    changed = true;
+    return {
+      ...item, position: { ...basin.position }, rotation: basin.rotation, label: basin.label,
+      metadata: { ...item.metadata, ...basin.metadata,
+        notes: [...new Set([...(basin.metadata?.notes ?? []),
+          ...(item.metadata?.notes ?? []).filter(note => !/^Position plan- bzw\. bildgerecht/.test(note))])] },
+    };
+  });
+  if (!builtIns.some(item => item.id === vent.id || (item.roomId === "bad" && item.catalogId === vent.catalogId))) {
+    builtIns.push(structuredClone(vent));
+    changed = true;
+  }
+  return changed ? { ...document, builtIns } : document;
+}
+
 /** Selected apartment revisions. Preserve custom placement transforms and unrelated catalogue objects. */
 export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
-  const next = upgradeBathTubReference(upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document))));
+  const next = upgradeBathSanitaryReference(upgradeBathTubReference(upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document)))));
   const chairs = new Map(DEFAULT_APARTMENT_DOCUMENT.placements.filter(item => item.id.startsWith("living-kaleo-chair-")).map(item => [item.id, item]));
   const stockWoltu: Record<string, { x: number; z: number; rotation: number }> = {
     "living-kaleo-chair-west": { x: 2.2, z: 5.08, rotation: 0 },

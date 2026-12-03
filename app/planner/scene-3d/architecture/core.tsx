@@ -115,7 +115,7 @@ function WallSegmentMesh({ wall, segment }: {
 
 function recessedPanelPosition(item: SceneObject<PlannerBuiltIn>, walls: readonly SceneWall[]): [number, number, number] {
   if (
-    !["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation"].includes(item.catalogId)
+    !["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation", "bath-wall-ventilation"].includes(item.catalogId)
     || item.source.metadata?.confidence !== "estimated"
   ) return item.position;
 
@@ -207,7 +207,7 @@ function ParametricBuiltIn({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   if (item.catalogId === "wc-flush-plate") return <WcFlushPlate item={item} />;
   if (item.catalogId === "wc-revision-panel") return <WcRevisionPanel item={item} />;
   if (isWcWallboardCatalogId(item.catalogId)) return <WcArtisanWallboard item={item} />;
-  if (item.catalogId === "wc-wall-ventilation") return <WcWallVent item={item} />;
+  if (item.catalogId === "wc-wall-ventilation" || item.catalogId === "bath-wall-ventilation") return <WcWallVent item={item} />;
   if (item.catalogId === "wc-shelf-styling") return <WcShelfStyling item={item} />;
   if (item.catalogId === "wall-finish-vintage-fabric-wallpaper") return <WallpaperFinish item={item} />;
   if (item.catalogId === "floor-zone-kitchen") return <KitchenFloorZone item={item} />;

@@ -57,7 +57,7 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
         // full names and evidence remain available in the object list/inspector.
         const hidden = temporarilyHiddenIds?.has(item.id) ?? false;
         const selected = item.id === selectionId && !hidden;
-        const wcPanel = ["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation"].includes(item.catalogId ?? "");
+        const wcPanel = ["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation", "bath-wall-ventilation"].includes(item.catalogId ?? "");
         const showLabel = selected && !item.catalogId?.startsWith("floor-zone-")
           && !item.catalogId?.startsWith("zimmer1-")
           && item.catalogId !== "wall-finish-taupe"
@@ -240,6 +240,24 @@ function BuiltInDetail({ item }: { item: PlanObjectDescriptor }) {
   if (id === "bath-washer-cabinet-scout") {
     return <Group listening={false}><Line points={[box.minX + width * 0.12, box.minZ, box.minX + width * 0.12, box.maxZ]} stroke="#817568" strokeWidth={0.025} /><Line points={[box.maxX - width * 0.12, box.minZ, box.maxX - width * 0.12, box.maxZ]} stroke="#817568" strokeWidth={0.025} /></Group>;
   }
+  if (id === "sanitary-washbasin" && item.points.length >= 4) {
+    const [a, b, d] = [item.points[0], item.points[1], item.points[3]];
+    const w = Math.hypot(b.x - a.x, b.z - a.z);
+    const l = Math.hypot(d.x - a.x, d.z - a.z);
+    const rotation = Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
+    const faucetZ = l * 0.105;
+    const reach = Math.min(0.13, l * 0.32);
+    return <Group x={a.x} y={a.z} rotation={rotation} listening={false}>
+      <Rect width={w} height={l} cornerRadius={Math.min(0.026, w * 0.06)} fill="#f5f4ef" stroke="#a9adaa" strokeWidth={0.007} />
+      <Rect x={w * 0.07} y={l * 0.24} width={w * 0.86} height={l * 0.65}
+        cornerRadius={Math.min(0.065, w * 0.15)} fill="#e1e4e1" stroke="#b3bab7" strokeWidth={0.005} />
+      <Rect x={w * 0.22} y={l * 0.42} width={w * 0.56} height={l * 0.36}
+        cornerRadius={Math.min(0.045, w * 0.1)} fill="#f0f1ee" stroke="#cbd0cc" strokeWidth={0.004} />
+      <Circle x={w / 2} y={l * 0.59} radius={0.0215} fill="#b9bfbc" stroke="#747b79" strokeWidth={0.004} />
+      <Circle x={w / 2} y={faucetZ} radius={0.027} fill="#b9bfbc" stroke="#747b79" strokeWidth={0.004} />
+      <Rect x={w / 2 - 0.0145} y={faucetZ} width={0.029} height={reach} cornerRadius={0.005} fill="#cdd1ce" stroke="#7f8783" strokeWidth={0.004} />
+    </Group>;
+  }
   if (id === "sanitary-bathtub" && item.points.length >= 4) {
     // Match the actual oriented footprint rather than a square axis-aligned icon.
     const [a, b, d] = [item.points[0], item.points[1], item.points[3]];
@@ -421,7 +439,7 @@ function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "wc-livetastic-wallboard-90") return "#bc6f3e";
   if (catalogId === "wc-flush-plate") return "#f0ede8";
   if (catalogId === "wc-revision-panel") return "#eeebe4";
-  if (catalogId === "wc-wall-ventilation") return "#f3f0e9";
+  if (catalogId === "wc-wall-ventilation" || catalogId === "bath-wall-ventilation") return "#f3f0e9";
   if (catalogId === "wc-shelf-styling") return "#9fa988";
   if (catalogId === "zimmer1-wall-art-pair") return "#c99d68";
   if (catalogId === "zimmer1-entry-slim-art") return "#c99d68";

@@ -4,7 +4,7 @@ import { BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three"
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
 import { prepareSavedPlannerDocument } from "../app/planner/store/prepare-saved-planner-document.ts";
 import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
-import { upgradeBathTubReference } from "../app/planner/store/persistence.ts";
+import { upgradeBathTubReference, upgradeBathSanitaryReference } from "../app/planner/store/persistence.ts";
 
 const findBuiltIn = (document: typeof DEFAULT_APARTMENT_DOCUMENT, id: string) =>
   document.builtIns.find((item) => item.id === id)!;
@@ -137,4 +137,36 @@ test("a customized apron is not overwritten by the targeted bath migration", () 
   assert.equal(updated, doc);
   assert.deepEqual(findBuiltIn(updated, apron.id), before);
   assert.equal(upgradeBathTubReference(updated), updated);
+});
+
+
+test("the bathroom vent is above the washer and the stock basin faces the room without changing its dimensions", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  const basin = findBuiltIn(doc, "builtin-bath-basin");
+  const vent = findBuiltIn(doc, "builtin-bath-ventilation");
+  const washer = findBuiltIn(doc, "builtin-bath-washer");
+  assert.deepEqual(basin.size, { width: 0.6, depth: 0.42, height: 0.18 });
+  assert.equal(basin.rotation, 180);
+  assert.ok(Math.abs(basin.position.z + basin.size.depth / 2 - 9.99) < 1e-8);
+  assert.equal(vent.rotation, 180);
+  assert.deepEqual(vent.size, { width: 0.27, depth: 0.024, height: 0.29 });
+  assert.equal(vent.elevation, 2.08);
+  assert.equal(vent.materialVariants?.main, "wc-vent-warmwhite");
+  assert.equal(vent.collision, "decorative");
+  assert.ok(Math.abs(vent.position.x - washer.position.x) < 0.08);
+  assert.ok(Math.abs(vent.position.z - vent.size.depth / 2 - 9.989) < 1e-8);
+  // A prior save gets just the missing vent and stock basin orientation.
+  doc.builtIns = doc.builtIns.filter(item => item.id !== vent.id);
+  basin.position.z = 9.79;
+  basin.rotation = 0;
+  const oldWasher = structuredClone(washer);
+  const updated = upgradeBathSanitaryReference(doc);
+  assert.equal(findBuiltIn(updated, basin.id).rotation, 180);
+  assert.equal(findBuiltIn(updated, basin.id).position.z, 9.78);
+  assert.deepEqual(findBuiltIn(updated, vent.id), vent);
+  assert.deepEqual(findBuiltIn(updated, washer.id), oldWasher);
+  assert.equal(upgradeBathSanitaryReference(updated), updated);
+  basin.position.x += 0.03;
+  const personalized = upgradeBathSanitaryReference(doc);
+  assert.equal(findBuiltIn(personalized, basin.id), basin);
 });

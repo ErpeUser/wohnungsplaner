@@ -185,3 +185,33 @@ test("mounts the smooth ventilation cover directly on the tiled rear wall", asyn
     expect(ray.intersectObject(model.scene, true)[0].object).toBe(cover);
   } finally { await model.dispose(); }
 });
+
+
+test("the bathroom vent is flush with the tiled wall, room-facing, and the basin is open with a forward mixer", async () => {
+  const full = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
+  const vent = full.builtIns.find(item => item.id === "builtin-bath-ventilation")!;
+  const basin = full.builtIns.find(item => item.id === "builtin-bath-basin")!;
+  expect(vent).toBeDefined();
+  const scene = { ...full, floors: [], windows: [], doors: [], placements: [], fixtures: [], builtIns: [vent, basin] };
+  const model = await renderPanels(scene);
+  try {
+    const cover = model.scene.getObjectByName("wc-vent-cover") as Mesh;
+    const mount = model.scene.getObjectByName("wc-vent-mount") as Mesh;
+    expect(cover).toBeDefined();
+    const hit = new Raycaster(new Vector3(vent.position[0], vent.position[1], 9.0), new Vector3(0, 0, 1)).intersectObject(model.scene, true)[0];
+    expect(hit.object).toBe(cover);
+    const roomSide = new Vector3(0, 0, -1);
+    expect(hit.face!.normal.clone().transformDirection(hit.object.matrixWorld).dot(roomSide)).toBeCloseTo(1, 4);
+    expect(extentAlong(mount, roomSide).max).toBeCloseTo(-9.989, 5);
+    const ceramic = model.scene.getObjectByName("bath-basin-ceramic-shell") as Mesh;
+    expect(ceramic).toBeDefined();
+    const depthHit = new Raycaster(new Vector3(basin.position[0], 1.3, basin.position[2]), new Vector3(0, -1, 0)).intersectObject(ceramic)[0];
+    expect(depthHit.point.y).toBeLessThan(0.85);
+    const faucet = model.scene.getObjectByName("bath-basin-faucet-body")!;
+    const outlet = model.scene.getObjectByName("bath-basin-faucet-outlet")!;
+    expect(faucet).toBeDefined();
+    expect(outlet.getWorldPosition(new Vector3()).z).toBeLessThan(faucet.getWorldPosition(new Vector3()).z);
+    expect(model.scene.getObjectByName("bath-basin-overflow")).toBeDefined();
+    expect(model.scene.getObjectByName("bath-basin-chrome-bottle-trap")).toBeDefined();
+  } finally { await model.dispose(); }
+});

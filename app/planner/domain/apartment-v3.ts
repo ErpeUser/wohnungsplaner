@@ -159,7 +159,19 @@ const builtIns: PlannerBuiltIn[] = [
     confidence: "estimated",
     notes: ["Die sichtbare Fliesenfläche zeigt nach vorne zur Raummitte (-Z); bündig unter dem Wannenrand und mit 5 mm Überdeckung an der Längsfront.", "Schmale senkrechte Stirnverkleidung ohne tiefe gemauerte Ablage; Bodenfläche vor der Wanne bleibt frei."],
   }),
-  builtIn("bath-basin", "Wandwaschbecken", "bad", "sanitary", "sanitary-washbasin", -1.22, 9.79, 0.6, 0.42, 0.18, 0, "#f5f4f0", 0.77),
+  builtIn("bath-basin", "Wandwaschbecken mit Chrom-Einhebelmischer", "bad", "sanitary", "sanitary-washbasin", -1.22, 9.78, 0.6, 0.42, 0.18, 180, "#f5f4f0", 0.77, {
+    source: "Vorhandene Planmaße und Nutzerfoto Bad",
+    confidence: "estimated",
+    notes: ["Keramik 60 × 42 × 18 cm; Oberkante 95 cm nach bestehendem Plan. Rückseite an der fertigen Wand, Beckenöffnung und Auslauf zur Raummitte.", "Gerundetes rechteckiges Becken mit echter Innenmulde, breiter hinterer Armaturenbank, Überlauf, Ablauf, verchromtem Einhebelmischer und Flaschensiphon. Konturen und Armaturmaße bildbasiert angenähert; vorhandene Unterschränke unverändert."],
+  }),
+  {
+    ...builtIn("bath-ventilation", "Wandbündige Bad-Lüftungsabdeckung · warmweiß", "bad", "other", "bath-wall-ventilation", -0.46, 10.001, 0.27, 0.024, 0.29, 180, "wc-vent-warmwhite", 2.08, {
+      source: "Nutzerfoto Bad · Abgleich mit 20-cm-Wandfliesen und 256 cm Raumhöhe",
+      confidence: "estimated",
+      notes: ["Oberhalb der Waschmaschine an der Rückwand; Achse ca. 31 cm von der seitlichen Innenwand. Sichtfläche ca. 27 × 29 cm, Unterkante 208 cm, Oberkante 237 cm.", "Glatte geschlossene warmweiße Front mit schmaler Schattenfuge und kleinem unteren Schriftzug, wie beim WC. Front zum Bad (-Z), Träger in der Wand; Detailmaße und Farbton angenähert, keine Aussage zum Luftkanal."],
+    }),
+    collision: "decorative" as const,
+  },
   builtIn("bath-basin-cabinet-scout", "Scout Waschbeckenunterschrank · 60 × 56 × 34 cm", "bad", "storage", "bath-basin-cabinet-scout", -1.22, 9.88, 0.6, 0.34, 0.56, 180, "cashmere-matte", 0.02),
   builtIn("bath-washer", "Waschmaschine", "bad", "sanitary", "appliance-washer", -0.42, 9.72, 0.6, 0.6, 0.86, 180, "#f4f4f1"),
   builtIn("bath-washer-cabinet-scout", "Scout Waschmaschinenschrank · 63 × 191 × 24 cm", "bad", "storage", "bath-washer-cabinet-scout", -0.42, 9.92, 0.63, 0.24, 1.91, 180, "cashmere-matte"),

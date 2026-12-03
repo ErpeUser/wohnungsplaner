@@ -3,6 +3,7 @@ import { RoundedBox } from "@react-three/drei";
 import { DoubleSide } from "three";
 import { useEffect, useMemo } from "react";
 import { createBathTubGeometry, bathTubInterior } from "../bath-tub-geometry.ts";
+import { createWashbasinGeometry, washbasinInterior } from "../washbasin-geometry.ts";
 import type { PlannerBuiltIn } from "../../domain/types.ts";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneObject } from "../scene-model.ts";
@@ -140,19 +141,102 @@ export function WcRevisionPanel({ item }: { item: SceneObject<PlannerBuiltIn> })
 }
 
 
+/** Photo-shaped ceramic wall basin with open interior and real sanitary fittings.
+ * Local +Z points into the room; the rear deck at -Z touches the wall. */
 export function Washbasin({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  return (
-    <group>
-      <mesh scale={[width, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow><primitive object={getPlannerMaterial("ceramic-white")} attach="material" /></mesh>
-      <mesh position={[0, height * 0.46, depth * 0.08]} scale={[width * 0.68, 0.03, depth * 0.55]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("glass-clear")} attach="material" /></mesh>
-      <mesh position={[0, height * 0.96, -depth * 0.25]} scale={[0.03, height * 0.7, 0.03]} geometry={SHARED_CYLINDER} castShadow><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
-      <mesh position={[0, -height * 1.25, -depth * 0.08]} scale={[0.045, height * 2.1, 0.045]} geometry={SHARED_CYLINDER} castShadow><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
-      <mesh position={[0.11, -height * 2.1, -depth * 0.08]} rotation={[0, 0, Math.PI / 2]} scale={[0.22, 0.045, 0.045]} geometry={SHARED_CYLINDER} castShadow><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
+  const geometry = useMemo(() => createWashbasinGeometry(width, height, depth), [width, height, depth]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const detail = washbasinInterior(width, height, depth);
+  const ceramic = getPlannerMaterial("ceramic-white");
+  const chrome = getPlannerMaterial("chrome-polished");
+  const recess = getPlannerMaterial("#4a4b49");
+  const top = height / 2;
+  const baseZ = detail.faucetZ;
+  // Faucet reach scales with the deck depth, while the nominal diameter
+  // remains comparable to a real single-lever mixer.
+  const reach = Math.min(0.13, depth * 0.32);
+  const mixerDiameter = Math.min(0.046, width * 0.095, depth * 0.13);
+  const drainZ = detail.drainZ;
+  const trapY = -height / 2 - 0.17;
+  const outletZ = -depth / 2 + 0.004;
+  const trapRun = drainZ - outletZ;
+  return <group name="bath-washbasin-realistic">
+    <mesh name="bath-basin-ceramic-shell" geometry={geometry} castShadow receiveShadow dispose={null}>
+      <primitive object={ceramic} attach="material" />
+    </mesh>
+    <mesh name="bath-basin-drain-ring" position={[0, detail.floorY + 0.0015, drainZ]}
+      scale={[0.043, 0.003, 0.043]} geometry={SHARED_CYLINDER}>
+      <primitive object={chrome} attach="material" />
+    </mesh>
+    <mesh name="bath-basin-drain-center" position={[0, detail.floorY + 0.0031, drainZ]}
+      scale={[0.027, 0.001, 0.027]} geometry={SHARED_CYLINDER}>
+      <primitive object={recess} attach="material" />
+    </mesh>
+    <group name="bath-basin-overflow" position={[0, detail.overflowY, detail.overflowZ]} rotation={[detail.overflowRotation, 0, 0]}>
+      <mesh scale={[0.023, 0.003, 0.018]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <mesh position={[0, 0.0018, 0]} scale={[0.015, 0.001, 0.011]} geometry={SHARED_CYLINDER}>
+        <primitive object={recess} attach="material" />
+      </mesh>
     </group>
-  );
+    <group name="bath-basin-chrome-single-lever" position={[0, top, baseZ]}>
+      <mesh name="bath-basin-faucet-escutcheon" position={[0, 0.003, 0]}
+        scale={[mixerDiameter * 1.16, 0.006, mixerDiameter * 1.16]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <RoundedBox name="bath-basin-faucet-body" args={[mixerDiameter, 0.107, mixerDiameter]}
+        radius={0.008} smoothness={5} position={[0, 0.056, 0]} castShadow receiveShadow>
+        <primitive object={chrome} attach="material" />
+      </RoundedBox>
+      <RoundedBox name="bath-basin-faucet-spout" args={[0.029, 0.025, reach + 0.009]}
+        radius={0.006} smoothness={4} position={[0, 0.080, reach / 2 - 0.004]}
+        rotation={[0.075, 0, 0]} castShadow receiveShadow>
+        <primitive object={chrome} attach="material" />
+      </RoundedBox>
+      <mesh name="bath-basin-faucet-aerator" position={[0, 0.060, reach - 0.008]}
+        scale={[0.021, 0.009, 0.021]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <mesh name="bath-basin-faucet-outlet" position={[0, 0.0545, reach - 0.008]}
+        scale={[0.014, 0.001, 0.014]} geometry={SHARED_CYLINDER}>
+        <primitive object={recess} attach="material" />
+      </mesh>
+      <mesh name="bath-basin-faucet-cartridge" position={[0, 0.113, 0]}
+        scale={[mixerDiameter * 0.80, 0.012, mixerDiameter * 0.80]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <RoundedBox name="bath-basin-faucet-lever" args={[0.027, 0.012, 0.082]}
+        radius={0.004} smoothness={4} position={[0, 0.126, 0.020]}
+        rotation={[-0.06, 0, 0]} castShadow>
+        <primitive object={chrome} attach="material" />
+      </RoundedBox>
+    </group>
+    <group name="bath-basin-chrome-bottle-trap">
+      <mesh name="bath-basin-tailpipe" position={[0, -height / 2 - 0.065, drainZ]}
+        scale={[0.032, 0.13, 0.032]} geometry={SHARED_CYLINDER} castShadow>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <mesh name="bath-basin-trap-nut" position={[0, -height / 2 - 0.014, drainZ]}
+        scale={[0.049, 0.023, 0.049]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <RoundedBox name="bath-basin-trap-bottle" args={[0.047, 0.112, 0.047]} radius={0.006}
+        smoothness={4} position={[0, trapY, drainZ]} castShadow>
+        <primitive object={chrome} attach="material" />
+      </RoundedBox>
+      <mesh name="bath-basin-trap-wall-pipe" position={[0, trapY + 0.023, outletZ + trapRun / 2]}
+        rotation={[Math.PI / 2, 0, 0]} scale={[0.032, trapRun, 0.032]} geometry={SHARED_CYLINDER} castShadow>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+      <mesh name="bath-basin-trap-wall-rosette" position={[0, trapY + 0.023, outletZ]}
+        rotation={[Math.PI / 2, 0, 0]} scale={[0.060, 0.008, 0.060]} geometry={SHARED_CYLINDER}>
+        <primitive object={chrome} attach="material" />
+      </mesh>
+    </group>
+  </group>;
 }
-
 
 
 export function BathRoundMirror({ item }: { item: SceneObject<PlannerBuiltIn> }) {

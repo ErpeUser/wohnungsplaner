@@ -1,0 +1,18 @@
+{
+  "id": "builtin-bath-ventilation",
+  "displayName": "Wandbündige Bad-Lüftungsabdeckung · warmweiß",
+  "category": "fixed-interior",
+  "status": "reference-only",
+  "sourceUrls": [],
+  "materials": [
+    "wc-vent-warmwhite"
+  ],
+  "variants": [
+    "default"
+  ],
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "bath-wall-ventilation",
+    "sourceFile": "app/planner/scene-3d"
+  }
+}
