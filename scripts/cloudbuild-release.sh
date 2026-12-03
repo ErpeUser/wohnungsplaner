@@ -32,7 +32,7 @@ if not runs:
     print("missing")
 else:
     run = max(runs, key=lambda item: (item.get("started_at") or "", item.get("id", 0)))
-    print(f'{run.get("status", "missing")}:{run.get("conclusion") or ""}')
+    print("{}:{}".format(run.get("status", "missing"), run.get("conclusion") or ""))
 ')
   echo "GitHub Fast quality gate: $gate_state (attempt $attempt/20)"
   case "$gate_state" in
