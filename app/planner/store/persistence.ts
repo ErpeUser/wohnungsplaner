@@ -1,3 +1,4 @@
+import { upgradeLivingDiningTable } from "../domain/livetastic-cashmere-table.ts";
 import { upgradeZimmer1Margarete } from "../domain/zimmer1-margarete.ts";
 import { DEFAULT_APARTMENT_DOCUMENT, upgradeZimmer1WallLights } from "../domain/apartment-v3.ts";
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from "../domain/zimmer1-entry-gold.ts";
@@ -67,6 +68,7 @@ const BASELINE_VISUAL_REFRESH_IDS = new Set([
 ]);
 
 const RETIRED_BASELINE_BUILT_IN_IDS = new Set([
+  "builtin-z1-headboard-led",
   ZIMMER1_ENTRY_ART_ID,
   "builtin-z1-entry-mirror-console",
   "builtin-z1-desk-mirror",
@@ -198,7 +200,7 @@ export function upgradeRetiredDiningGroup(document: PlannerDocumentV3): PlannerD
       ...upgraded.placements,
       defaultNorth,
     ].map((item) => item.id === table.id
-      ? { ...item, metadata: { ...item.metadata, notes: [...(item.metadata?.notes ?? []), "Vier WOLTU Chenille-Drehstühle sind als aktuelle Essgruppe markiert."] } }
+      ? { ...item, metadata: { ...item.metadata, notes: [...(item.metadata?.notes ?? []), "Vier Kaleo-Armlehnstühle sind als aktuelle Essgruppe markiert."] } }
       : item),
   });
 }
@@ -339,7 +341,7 @@ export function createLocalStoragePlannerRepository(
       const migration = migrateStoredPlannerData(value, DEFAULT_APARTMENT_DOCUMENT);
       return {
         ...migration,
-        document: upgradeZimmer1Margarete(upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1WardrobeToFly(upgradeZimmer1EntryGold(upgradeZimmer1WallLights(removeZimmer1EntryNiche(migration.document)))))))),
+        document: upgradeSelectedApartmentDocument(upgradeZimmer1Margarete(upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1WardrobeToFly(upgradeZimmer1EntryGold(upgradeZimmer1WallLights(removeZimmer1EntryNiche(migration.document))))))))),
         canCommit: isValidV3(value) || isRecognizedLegacyDocument(value),
       };
     },
@@ -378,18 +380,17 @@ function readStoredValue(raw: string): MigrationResult {
       const withRug = upgradeLivingRugMaterial(withWallLights);
       const withHall = restoreHallTejoCashmere(withRug);
       const withChair = upgradeZimmer1Chair(withHall);
-      const withDining = upgradeDiningChairsToWoltu(withChair);
-      const withTuckedDining = upgradeDefaultWoltuDiningChairTuck(withDining);
-      const withWc = upgradeWcPhotoReference(withTuckedDining);
+      const withDining = upgradeSelectedApartmentDocument(withChair);
+      const withWc = upgradeWcPhotoReference(withDining);
       const withWallboards = upgradeZimmer1VanityWallboards(withWc);
       const withFly = upgradeZimmer1WardrobeToFly(withWallboards);
       const withBoxes = upgradeZimmer1WardrobeBoxes(withFly);
       const withFicus = upgradeZimmer1Ficus(withBoxes);
       const withMargarete = upgradeZimmer1Margarete(withFicus);
-      const withPillow = ensureHallTejoPillow(withMargarete);
+      const withPillow = upgradeSelectedApartmentDocument(ensureHallTejoPillow(withMargarete));
       if (!normalized.identityChanged && isOlderBaselineModel(withPillow)) {
         return {
-          document: ensureHallTejoPillow(rebaseBaselineModel(withPillow)),
+          document: upgradeSelectedApartmentDocument(ensureHallTejoPillow(rebaseBaselineModel(withPillow))),
           warnings: ["Das gespeicherte Möbel-Layout und die Bad-/WC-Materialien wurden auf den aktuellen Stand aktualisiert."],
           legacyBackupJson: raw,
           unmapped: [],
@@ -412,12 +413,10 @@ function readStoredValue(raw: string): MigrationResult {
               ? "Der Kleiderschrank in Zimmer 1 wurde an das MID.YOU-FLY-Maß angepasst; Kaschmirfronten und angepasste Möbelpositionen bleiben erhalten."
             : withWallboards !== withWc
               ? "Die drei Wandboards der Schminkecke wurden auf die ausgewählten Möbelix-Produkte aktualisiert; andere Möbelpositionen bleiben erhalten."
-            : withWc !== withTuckedDining
+            : withWc !== withDining
               ? "Die WC-Fotoreferenz mit Eiche-Artisan-Regal, Schacht und Lüftung wurde übernommen; sonstige Möbelpositionen bleiben erhalten."
-              : withTuckedDining !== withDining
-                ? "Die vier unveränderten WOLTU-Hauptstühle wurden teilweise unter den Bozan-Tisch geschoben; manuell verschobene Möbel bleiben unberührt."
               : withDining !== withChair
-                ? "Die vier bisherigen Kaleo-Hauptstühle wurden auf WOLTU Chenille umgestellt; ihre Positionen bleiben erhalten."
+                ? "Die ausgewählten Oberflächen und die Livetastic-/Kaleo-Essgruppe wurden aktualisiert; persönliche Möbelpositionen bleiben erhalten."
               : withChair !== withHall
                 ? "Der Stuhl in Zimmer 1 wurde auf das neue AliExpress-Modell aktualisiert; Position und Drehung bleiben erhalten."
                 : withHall !== withRug
@@ -694,7 +693,7 @@ export function restoreHallTejoCashmere(document: PlannerDocumentV3): PlannerDoc
     placements: document.placements.map((item) => item.id === previous.id ? {
       ...item,
       catalogId: target.catalogId,
-      materialVariants: { ...item.materialVariants, main: "tejo-cashmere" },
+      materialVariants: { ...item.materialVariants, main: "cashmere-matte" },
       metadata: { ...item.metadata, ...target.metadata,
         notes: [...new Set([...(target.metadata?.notes ?? []), ...personalNotes])] },
     } : item),
@@ -988,4 +987,55 @@ function restoreValue(
   } catch {
     // The original storage error remains the actionable failure.
   }
+}
+
+
+/** Selected apartment revisions. Preserve custom placement transforms and unrelated catalogue objects. */
+export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
+  const next = upgradeZimmer1Margarete(upgradeLivingDiningTable(document));
+  const chairs = new Map(DEFAULT_APARTMENT_DOCUMENT.placements.filter(item => item.id.startsWith("living-kaleo-chair-")).map(item => [item.id, item]));
+  const stockWoltu: Record<string, { x: number; z: number; rotation: number }> = {
+    "living-kaleo-chair-west": { x: 2.2, z: 5.08, rotation: 0 },
+    "living-kaleo-chair-east": { x: 2.82, z: 5.7, rotation: 90 },
+    "living-kaleo-chair-south": { x: 1.58, z: 5.7, rotation: 270 },
+    "living-kaleo-chair-north": { x: 2.2, z: 6.32, rotation: 180 },
+  };
+  let changed = false;
+  const placements = next.placements.map(item => {
+    const target = chairs.get(item.id);
+    if (target && item.roomId === "wohnkueche" && (item.catalogId !== target.catalogId
+      || item.materialVariants?.main !== "fabric-kaleo-beige"
+      || item.size.width !== target.size.width || item.size.depth !== target.size.depth || item.size.height !== target.size.height)) {
+      const pose = stockWoltu[item.id];
+      const isStock = pose && Math.abs(item.position.x - pose.x) < 0.001 && Math.abs(item.position.z - pose.z) < 0.001
+        && item.rotation === pose.rotation;
+      const personal = (item.metadata?.notes ?? []).filter(note => !/^(Hauptmodell:|Nutzer-Maßbild:|Cremefarbener Chenillebezug|Stuhlplatz |Stuhlvergleich |Vergleichsmodell )/.test(note));
+      changed = true;
+      return { ...item, catalogId: target.catalogId, size: { ...target.size },
+        position: isStock ? { ...target.position } : item.position,
+        materialVariants: { ...item.materialVariants, main: "fabric-kaleo-beige" },
+        metadata: { ...item.metadata, ...target.metadata, notes: [...new Set([...(target.metadata?.notes ?? []), ...personal])] },
+        asset: undefined };
+    }
+    if (item.catalogId === "hallway-tejo-115" && item.materialVariants?.main !== "cashmere-matte") {
+      changed = true;
+      return { ...item, materialVariants: { ...item.materialVariants, main: "cashmere-matte" } };
+    }
+    return item;
+  });
+  const rooms = next.rooms.map(room => {
+    if (!["bad", "wc"].includes(room.id) || room.surfaces.walls === "tile-white-square") return room;
+    changed = true;
+    return { ...room, surfaces: { ...room.surfaces, walls: "tile-white-square" } };
+  });
+  const tileIds = new Set(["bath-tub-apron", "bath-tub-end-ledge", "bath-tub-side-apron", "wc-revision-panel", "wc-wall-ventilation"]);
+  const builtIns = next.builtIns.filter(item => item.id !== "builtin-z1-headboard-led" && item.catalogId !== "zimmer1-headboard-led").map(item => {
+    const material = item.id === "builtin-z1-entry-gold-strips" ? "gold-acrylic-mirror"
+      : item.catalogId && tileIds.has(item.catalogId) && ["bad", "wc"].includes(item.roomId) ? "tile-white-square" : null;
+    if (!material || item.materialVariants?.main === material) return item;
+    changed = true;
+    return { ...item, materialVariants: { ...item.materialVariants, main: material } };
+  });
+  return changed || builtIns.length !== next.builtIns.length ? { ...next, rooms, placements, builtIns } : next;
 }

@@ -7,8 +7,7 @@ import {
   upgradeLivingRugMaterial,
   restoreHallTejoCashmere,
   upgradeZimmer1Chair,
-  upgradeDiningChairsToWoltu,
-  upgradeDefaultWoltuDiningChairTuck,
+  upgradeSelectedApartmentDocument,
   upgradeWcPhotoReference,
   upgradeZimmer1VanityWallboards,
   upgradeZimmer1WardrobeToFly,
@@ -28,9 +27,7 @@ export function prepareSavedPlannerDocument(document: PlannerDocumentV3): Planne
   const withRug = upgradeLivingRugMaterial(withBathroom);
   const withHall = restoreHallTejoCashmere(withRug);
   const withChair = restoreMissingVanityChair(upgradeZimmer1Chair(withHall));
-  const withDining = upgradeDiningChairsToWoltu(withChair);
-  const withTuckedDining = upgradeDefaultWoltuDiningChairTuck(withDining);
-  const withWc = upgradeWcPhotoReference(withTuckedDining);
+  const withWc = upgradeWcPhotoReference(withChair);
   const withWallboards = upgradeZimmer1VanityWallboards(withWc);
   const withWardrobe = upgradeZimmer1WardrobeToFly(withWallboards);
   const updated = upgradeZimmer1WallLights(upgradeZimmer1NightstandPlacement(withWardrobe));
@@ -42,7 +39,7 @@ export function prepareSavedPlannerDocument(document: PlannerDocumentV3): Planne
   const refined = refineRoomLayout(missing.length
     ? { ...updated, builtIns: [...updated.builtIns, ...missing] }
     : updated);
-  return projectPublicApartmentDocument(refined);
+  return upgradeSelectedApartmentDocument(projectPublicApartmentDocument(refined));
 }
 
 /**

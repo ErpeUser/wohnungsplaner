@@ -5,34 +5,18 @@ import type { PlannerBuiltIn } from "../../domain/types.ts";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneObject } from "../scene-model.ts";
 import { SHARED_BOX, SHARED_CIRCLE, SHARED_CYLINDER, SHARED_MIRROR_LED, SHARED_PLANE, SHARED_TORUS } from "../shared/architecture-primitives.ts";
-import { MarbleTileSurface } from "./marble-tiles";
 import { WaffleMat } from "../interior-models.tsx";
 
 
 
 
-export function BathTiledFinish({ item, frontWallEndZ }: { item: SceneObject<PlannerBuiltIn>; frontWallEndZ?: number }) {
+export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
   const tile = getPlannerMaterial(item.materialId);
   const tileGeometry = useTileBoxGeometry(item.size);
   const joint = height > 0.06 ? Math.min(0.012, depth * 0.12) : Math.min(0.006, width * 0.02);
   const topSize: [number, number, number] = [Math.max(0.04, width - joint), 0.004, Math.max(0.04, depth - joint)];
   const topGeometry = useTileBoxGeometry(topSize);
-  if (item.roomId === "bad" && item.catalogId === "bath-tub-apron") {
-    // The side cap reaches the bathroom wall before the 160-cm tub starts.
-    // Cover that remaining distance with the SAME marble face, not grey tiles.
-    const tubFrontEndZ = item.position[2] - width / 2;
-    const extension = Math.max(0, tubFrontEndZ - (frontWallEndZ ?? tubFrontEndZ));
-    return (
-      <group name={`bath-tiled-finish-${item.source.id}`}>
-        <mesh scale={item.size} geometry={tileGeometry} material={tile} castShadow receiveShadow />
-        {/* Local −Z faces into the room at the installed 90° rotation. */}
-        <group position={[-extension / 2, 0, -depth / 2 - 0.002]} rotation={[0, Math.PI, 0]}>
-          <MarbleTileSurface width={width + extension} height={height} patternOffset={3} />
-        </group>
-      </group>
-    );
-  }
   // The existing tile material provides the metric joints on every face.
   return (
     <group name={"bath-tiled-finish-" + item.source.id}>

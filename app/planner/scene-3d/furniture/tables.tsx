@@ -220,3 +220,37 @@ export function BozanDiningTable() {
     </group>
   );
 }
+
+
+/** Dimensioned closed/extended Livetastic table. Only the slab extends;
+ * the four angled, powder-coated supports and rail frame stay fixed. */
+export function LivetasticCashmereDiningTable({ size }: { size?: [number, number, number] }) {
+  const [width, height, depth] = size ?? [1.1, 0.76, 1.1];
+  const top = "table-livetastic-cashmere";
+  const frame = "table-livetastic-cashmere-frame";
+  const edge = getPlannerMaterial("table-livetastic-cashmere-edge");
+  const thickness = 0.025;
+  const extended = width > 1.11;
+  return <group name="livetastic-cashmere-table" scale={[1 / width, 1 / height, 1 / depth]}>
+    <CapsuleSolid width={width} depth={depth} height={thickness} position={[0, height - thickness / 2, 0]} materialId={top} />
+    {(extended ? [-0.2, 0.2] : [0]).map(x => <mesh key={x} position={[x, height + 0.00015, 0]} scale={[0.001, 0.0003, depth - 0.012]} geometry={SHARED_BOX}>
+      <primitive object={edge} attach="material" />
+    </mesh>)}
+    <RoundedBox args={[0.70, 0.075, 0.53]} radius={0.005} smoothness={3} position={[0, height - thickness - 0.0375, 0]} castShadow receiveShadow>
+      <primitive object={getPlannerMaterial(frame)} attach="material" />
+    </RoundedBox>
+    {[-0.22, 0.22].map(z => <FurnitureBeam key={z} start={[-0.31, height - 0.052, z]} end={[0.31, height - 0.052, z]} width={0.025} depth={0.03} materialId={frame} />)}
+    {[Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4].map(angle => (
+      <group key={angle} rotation={[0, angle, 0]}>
+        <FurnitureBeam start={[0.39, 0.026, 0]} end={[0.046, 0.40, 0]} width={0.070} depth={0.058} materialId={frame} />
+        <FurnitureBeam start={[0.046, 0.40, 0]} end={[0.27, height - 0.10, 0]} width={0.070} depth={0.058} materialId={frame} />
+        <RoundedBox args={[0.080, 0.009, 0.064]} radius={0.003} smoothness={2} position={[0.39, 0.0045, 0]} castShadow>
+          <primitive object={getPlannerMaterial("metal-black")} attach="material" />
+        </RoundedBox>
+      </group>
+    ))}
+    <mesh position={[0, 0.40, 0]} scale={[0.15, 0.08, 0.15]} geometry={SHARED_BOX} castShadow>
+      <primitive object={getPlannerMaterial(frame)} attach="material" />
+    </mesh>
+  </group>;
+}

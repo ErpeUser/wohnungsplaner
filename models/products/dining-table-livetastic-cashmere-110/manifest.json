@@ -1,0 +1,21 @@
+{
+  "id": "dining-table-livetastic-cashmere-110",
+  "displayName": "Livetastic Ausziehtisch Kaschmir",
+  "category": "table",
+  "status": "reference-only",
+  "sourceUrls": [
+    "https://www.xxxlutz.at/p/livetastic-esstisch-110-150-110-76-cm-nachbildung-metall-holzwerkstoff-ausziehbar-oval-kaschmir-002858001804"
+  ],
+  "materials": [
+    "table-livetastic-cashmere"
+  ],
+  "variants": [
+    "closed",
+    "extended"
+  ],
+  "runtime": {
+    "renderer": "parametric",
+    "catalogId": "dining-table-livetastic-cashmere-110",
+    "sourceFile": "app/planner/scene-3d/furniture.tsx"
+  }
+}

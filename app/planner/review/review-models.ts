@@ -1,3 +1,4 @@
+import { LIVETASTIC_CASHMERE_TABLE } from "../domain/livetastic-cashmere-table.ts";
 import { FURNITURE_CATALOG, type FurnitureMaterial } from "../catalog/catalog.ts";
 import { DEFAULT_APARTMENT_DOCUMENT, ZIMMER1_ENTRY_NICHE_MODEL, ZIMMER1_ENTRY_ART_MODEL } from "../domain/apartment-v3.ts";
 import { HALL_DECOR, refineRoomLayout } from "../domain/room-refinement.ts";
@@ -18,7 +19,10 @@ const furniture: ReviewModel[] = FURNITURE_CATALOG.map((item) => {
   return {
     id: item.id, name: item.name, category: item.category, size: item.defaultSize,
     materials: item.materials,
-    variants: table?.variants.map((variant) => ({
+    variants: item.id === LIVETASTIC_CASHMERE_TABLE.catalogId ? [
+      { id: "closed", label: "Geschlossen Ø 110 cm", size: { ...LIVETASTIC_CASHMERE_TABLE.size } },
+      { id: "extended", label: "Ausgezogen 150 × 110 cm", size: { ...LIVETASTIC_CASHMERE_TABLE.extendedSize } },
+    ] : table?.variants.map((variant) => ({
       id: variant.id, label: variant.label,
       size: { width: variant.sizeCm.width / 100, depth: variant.sizeCm.depth / 100, height: variant.sizeCm.height / 100 },
     })) ?? [{ id: "default", label: "Standard", size: item.defaultSize }],

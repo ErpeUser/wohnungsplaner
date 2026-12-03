@@ -13,7 +13,7 @@ import { DetailStrip, SHARED_BOX, SHARED_CYLINDER, SHARED_SPHERE } from "./furni
 import { ZIMMER1_MARGARETE } from "../domain/zimmer1-margarete.ts";
 import { GalaShaggyRug, LivingIvoryGreigeRug, MargareteFellRug, StandardWovenRug, TemuEasyLineRug, TemuIvoryRabbitRug, TemuWhiteShaggyRug } from "./furniture/rugs.tsx";
 import { ChicagoSofa, IvoryPulloutSofa, PhotoSectionalSofa, StandardSofa } from "./furniture/sofas.tsx";
-import { BozanDiningTable, ComparisonDiningTable, DetailedTable } from "./furniture/tables.tsx";
+import { BozanDiningTable, LivetasticCashmereDiningTable, ComparisonDiningTable, DetailedTable } from "./furniture/tables.tsx";
 export { getWardrobeFrontLayout } from "./furniture/decor.tsx";
 
 import { RoundedBox, useGLTF } from "@react-three/drei";
@@ -193,6 +193,7 @@ function ParametricFurniture({ fallback, materialId, catalogId, size }: { fallba
   if (catalogId === "sofa-chicago-206") return <ChicagoSofa />;
   if (catalogId === "hallway-tejo-115") return <TejoHallway />;
   if (catalogId === "hallway-brown-mirror-bench-115") return <BrownHallwayMirrorBench />;
+  if (catalogId === "dining-table-livetastic-cashmere-110") return <LivetasticCashmereDiningTable size={size} />;
   if (catalogId === "dining-table-bozan-110") return <BozanDiningTable />;
   if (catalogId.startsWith("dining-table-")) return <ComparisonDiningTable materialId={materialId} catalogId={catalogId} size={size} />;
   if (catalogId === "chair-aliexpress-woltu-1005013095870024") return <ComparisonChair variant="woltu-chenille" materialId={materialId} />;

@@ -424,6 +424,14 @@ function FurnitureSymbol({
     );
   }
 
+  if (placement.catalogId === "dining-table-livetastic-cashmere-110") {
+    return <Group data-testid="plan-graphic-livetastic-cashmere-table">
+      <Rect {...common} cornerRadius={Math.min(width, depth) / 2} />
+      {(width > 1.11 ? [-0.2, 0.2] : [0]).map(x => <Line key={x} points={[x, -depth * 0.47, x, depth * 0.47]} stroke="#ada49b" strokeWidth={0.012} />)}
+      <Text x={-width / 2} y={-0.045} width={width} align="center" text={width > 1.11 ? "Kaschmir 150" : "Kaschmir 110"} fontFamily="Arial" fontSize={0.075} fill="#524b45" listening={false} />
+    </Group>;
+  }
+
   if (placement.catalogId.startsWith("dining-table-") && placement.catalogId !== "dining-table-bozan-110") {
     const extended = placement.metadata?.notes?.some((note) => /Zustand extended/i.test(note)) ?? false;
     const label = `${Math.round(width * 100)} × ${Math.round(depth * 100)} cm`;

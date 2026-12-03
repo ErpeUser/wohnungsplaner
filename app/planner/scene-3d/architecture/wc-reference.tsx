@@ -130,7 +130,7 @@ function WcLivetasticAcaciaWallboard({ width, height, depth, faceMaterialId, edg
  * A functional duct diameter is not inferred from the photo. */
 export function WcWallVent({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const face = getPlannerMaterial("tile-white-rect");
+  const face = getPlannerMaterial("tile-white-square");
   const shadow = getPlannerMaterial("#b8afa4");
   return (
     <group name="wc-wall-air-vent">

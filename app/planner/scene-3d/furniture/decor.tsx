@@ -182,7 +182,7 @@ export function LedChargingNightstand() {
 
 
 export function TejoHallway() {
-  const cashmere = getPlannerMaterial("tejo-cashmere-grain");
+  const cashmere = getPlannerMaterial("cashmere-matte");
   const panel = getPlannerMaterial("tejo-panel-greige");
   const mirror = getPlannerMaterial("mirror-glass");
   const dark = getPlannerMaterial("metal-dark");
@@ -223,7 +223,7 @@ export function TejoHallway() {
       <RoundedBox args={[0.58, 0.055, 0.73]} radius={0.025} smoothness={5} position={[0.19, 0.244, 0.07]} castShadow receiveShadow>
         <primitive object={panel} attach="material" />
       </RoundedBox>
-      <DetailStrip position={[0.19, 0.27, 0.445]} scale={[0.48, 0.012, 0.012]} materialId="tejo-cashmere" />
+      <DetailStrip position={[0.19, 0.27, 0.445]} scale={[0.48, 0.012, 0.012]} materialId="cashmere-matte" />
       <DetailStrip position={[0.19, 0.515, -0.478]} scale={[0.48, 0.012, 0.012]} materialId="metal-satin" />
 
       <RoundedBox args={[0.98, 0.19, 0.94]} radius={0.012} smoothness={3} position={[0, 0.9, 0]} castShadow receiveShadow>

@@ -1,3 +1,4 @@
+import { LIVETASTIC_CASHMERE_TABLE } from "../domain/livetastic-cashmere-table.ts";
 import { ZIMMER1_MARGARETE } from "../domain/zimmer1-margarete.ts";
 import { DEKO_CATALOG } from "./deko-catalog.ts";
 import { ZIMMER1_FICUS } from "../domain/zimmer1-ficus.ts";
@@ -24,7 +25,7 @@ const CHICAGO_BEIGE = [
   { id: "fabric-chicago-beige", label: "Chenille Beige", color: "#d8d5cc" },
 ];
 const TEJO_CASHMERE = [
-  { id: "tejo-cashmere", label: "Kaschmir Beige", color: "#cbc2b6" },
+  { id: "cashmere-matte", label: "Kaschmir matt", color: "#cfc3b2" },
 ];
 const HALL_BROWN = [
   { id: "hallway-walnut-brown", label: "Holzbraun · Fotoreferenz", color: "#806750" },
@@ -152,6 +153,12 @@ const PRODUCT_REALISM: Record<string, ProductRealismSpec> = {
     dimensions: "ca. 115 × 37,5 × 231,9 cm · an vorhandenen Stellplatz angepasst (Schätzung)",
     confidence: "estimated",
     construction: ["mittelbraune vertikal strukturierte Holzfronten oben und unten", "hoher Spiegel am seitlichen Hochschrank", "schwarze Griffleisten und Garderobenhaken", "offene Garderobennische mit heller Polstersitzbank"],
+  },
+  [LIVETASTIC_CASHMERE_TABLE.catalogId]: {
+    sourceLabel: "XXXLutz · Art. 2858001804 · Nutzerfoto und Maßbild",
+    dimensions: "geschlossen Ø 110 × 76 cm · ausgezogen 150 × 110 cm",
+    confidence: "verified",
+    construction: ["matte Kaschmir-Platte aus Holzwerkstoff", "40-cm-Mittelblatt", "kaschmirfarbenes Metall-Sterngestell mit vier abgewinkelten Armen", "Auszugrahmen unter der Platte"],
   },
   "dining-table-bozan-110": {
     sourceLabel: "Möbelix / Bozan AZ Art. 2858001801",
@@ -311,7 +318,7 @@ const PRODUCT_REALISM: Record<string, ProductRealismSpec> = {
 export const PHOTO_FIRST_IDS: ReadonlySet<string> = new Set([
   "bed-bliss-120", "wardrobe-225", "vanity-vicco-sherry-120",
   "chair-temu-executive-ivory", "chair-aliexpress-xuegw-1005012445521181", "chair-aliexpress-woltu-1005013095870024", "chair-kaleo-chenille-beige", "chair-temu-swivel-upholstered", "chair-temu-faux-leather-metal", "chair-temu-velvet-swivel-arm", "chair-amber-chenille-beige", "sofa-sectional-photo",
-  "sofa-chicago-206", "sofa-aliexpress-142", "sofa-aliexpress-142-open", "dining-table-bozan-110", "nightstand-led-2drawer-white", "nightstand-aliexpress-woltu-1005012793801128", ZIMMER1_NIGHTSTAND.catalogId,
+  "sofa-chicago-206", "sofa-aliexpress-142", "sofa-aliexpress-142-open", "dining-table-bozan-110", LIVETASTIC_CASHMERE_TABLE.catalogId, "nightstand-led-2drawer-white", "nightstand-aliexpress-woltu-1005012793801128", ZIMMER1_NIGHTSTAND.catalogId,
   "hallway-tejo-115", "hallway-brown-mirror-bench-115", "dining-table-aliexpress-100-140", "dining-table-temu-606997-120-160", "dining-table-temu-609726-110-150", "dining-table-kaufland-567080013-120-160", "rug-gala-shaggy-2505-100x200", "rug-temu-shaggy-white-120x200",
   "rug-temu-easy-line-120x180", "rug-temu-easy-line-140x200", "rug-temu-rabbit-ivory-100x180", ZIMMER1_MARGARETE.catalogId,
   "rug-living-concept-240x240", "plant-zimmer1-olive", ZIMMER1_FICUS.catalogId,
@@ -350,7 +357,8 @@ export const FURNITURE_CATALOG: FurnitureCatalogItem[] = [
   item("shelf", "Regal", "Aufbewahren", "Offenes Bücherregal", [0.9, 0.35, 1.9], "free", "storage", "shelf", WOOD),
   item("lowboard", "Lowboard", "Aufbewahren", "Niedriges Medienmöbel", [1.8, 0.42, 0.5], "free", "storage", "cabinet", WOOD),
   item("dining-table", "Esstisch", "Tische", "Tisch für vier bis sechs Personen", [1.6, 0.9, 0.75], "free", "table", "table", WOOD),
-  item("dining-table-bozan-110", "Ausziehtisch Bozan 110", "Tische", "Runder Esstisch in Artisan-Eiche mit schwarzem Sternfuß, ausziehbar auf 150 × 110 cm", [1.1, 1.1, 0.76], "fixed", "table", "table", BOZAN_ARTISAN),
+  { ...item(LIVETASTIC_CASHMERE_TABLE.catalogId, LIVETASTIC_CASHMERE_TABLE.name, "Tische", "Runder/ovaler Esstisch in Kaschmir mit gleichfarbigem abgewinkeltem Metall-Sternfuß und 40-cm-Mittelblatt", [1.1, 1.1, 0.76], "fixed", "table", "table", [{ id: LIVETASTIC_CASHMERE_TABLE.materialId, label: "Kaschmir matt", color: "#cec6be" }]), sourceUrl: LIVETASTIC_CASHMERE_TABLE.sourceUrl },
+  { ...item("dining-table-bozan-110", "Ausziehtisch Bozan 110", "Tische", "Runder Esstisch in Artisan-Eiche mit schwarzem Sternfuß, ausziehbar auf 150 × 110 cm", [1.1, 1.1, 0.76], "fixed", "table", "table", BOZAN_ARTISAN), sourceUrl: "https://www.moebelix.at/p/mid-you-esstisch-ausziehbar-bozan-az-110-150x110cm-eiche-002858001801" },
   item("dining-table-aliexpress-100-140", "AliExpress Tisch 100 → 140", "Tische", "Runder Ausziehtisch mit ovaler 140-cm-Auszugstellung", [1, 1, 0.75], "fixed", "table", "table", TABLE_ALI_OAK),
   item("dining-table-temu-606997-120-160", "Temu Tisch 120 → 160 mit Stauraum", "Tische", "Runder Eiche-Dekor-Tisch mit Stauraumkorpus und ovaler 160-cm-Auszugstellung", [1.2, 1.2, 0.755], "fixed", "table", "table", TABLE_TEMU_OAK),
   item("dining-table-kaufland-567080013-120-160", "Flieks Tisch 120 → 160", "Tische", "Ovaler MDF-Tisch mit strukturiertem Sockel und 40-cm-Mittelblatt", [1.2, 0.8, 0.755], "fixed", "table", "table", TABLE_KAUFLAND_WALNUT),

@@ -5,16 +5,12 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { getFurnitureCatalogItem } from "../catalog/catalog.ts";
 import type { CommandResult, PlannerCommand } from "../domain/commands.ts";
 import type { PlannerBuiltIn, PlannerDocumentV3, PlannerPlacement } from "../domain/types.ts";
-import { ChairComparisonPanel } from "./chair-comparison-panel.tsx";
 import { getChairModelForCatalogId } from "../chairs/chair-models.ts";
-import { getTableModelForCatalogId, metresFromCentimetres } from "../tables/table-models.ts";
-import { TableComparisonPanel } from "./table-comparison-panel.tsx";
-import { ModelImage, referenceKind } from "./model-evidence.tsx";
+import { getTableModelForCatalogId } from "../tables/table-models.ts";
 import { WC_WALLBOARD_BUILTIN_ID } from "../domain/wc-wallboards.ts";
 import { WcWallboardPicker } from "./wc-wallboard-picker.tsx";
-import { DINING_CHAIR_IDS, placementLabel } from "./placement-label.ts";
+import { placementLabel } from "./placement-label.ts";
 import { formatShoppingPrice, shoppingItemsForSelection, shoppingPriceLabel } from "./shopping-items.ts";
-import "./model-switcher.css";
 
 type InspectorPanelProps = {
   document: PlannerDocumentV3;
@@ -25,7 +21,7 @@ type InspectorPanelProps = {
   onToggleVisibility?(id: string): void;
 };
 
-export function InspectorPanel({ document, selectionId, dispatch, select, temporarilyHiddenIds, onToggleVisibility }: InspectorPanelProps) {
+export function InspectorPanel({ document, selectionId, dispatch, temporarilyHiddenIds, onToggleVisibility }: InspectorPanelProps) {
   const selected = document.placements.find((placement) => placement.id === selectionId);
   const builtIn = document.builtIns.find((item) => item.id === selectionId);
   const selectedObject = selected ?? builtIn;
@@ -50,7 +46,7 @@ export function InspectorPanel({ document, selectionId, dispatch, select, tempor
           <small>Bleibt am selben Ort auswählbar. Gilt nur bis zum Neuladen dieser Seite.</small>
         </label>
       ) : null}
-      {selected ? <PlacementFields key={selected.id} document={document} placement={selected} dispatch={dispatch} select={select} /> : builtIn ? (
+      {selected ? <PlacementFields key={selected.id} document={document} placement={selected} dispatch={dispatch} /> : builtIn ? (
         <div className="planner-built-in-options">
           <div className="planner-locked-state">
             <span aria-hidden="true">◆</span>
@@ -111,12 +107,10 @@ function PlacementFields({
   document,
   placement,
   dispatch,
-  select,
 }: {
   document: PlannerDocumentV3;
   placement: PlannerPlacement;
   dispatch(command: PlannerCommand): CommandResult;
-  select(id: string | null): void;
 }) {
   const catalogItem = getFurnitureCatalogItem(placement.catalogId);
   const send = (command: PlannerCommand) => dispatch(command)?.error?.message ?? null;
@@ -128,7 +122,6 @@ function PlacementFields({
         <span><strong>{placementLabel(placement)}</strong><small>{placement.roomId}</small></span>
       </div>
       <PurchaseDetails document={document} selection={placement} />
-      <ModelSwitcher document={document} placement={placement} dispatch={dispatch} select={select} />
       <fieldset>
         <legend>Position</legend>
         <div className="planner-field-grid">
@@ -208,135 +201,6 @@ function PlacementFields({
       </button>
     </div>
   );
-}
-
-function ModelSwitcher({
-  document,
-  placement,
-  dispatch,
-  select,
-}: {
-  document: PlannerDocumentV3;
-  placement: PlannerPlacement;
-  dispatch(command: PlannerCommand): CommandResult;
-  select(id: string | null): void;
-}) {
-  const originalTableSelected = placement.id === "living-bozan-table";
-  const originalChairSelected = DINING_CHAIR_IDS.some((id) => id === placement.id);
-  const tableSelected = originalTableSelected || Boolean(getTableModelForCatalogId(placement.catalogId));
-  const chairSelected = originalChairSelected || Boolean(getChairModelForCatalogId(placement.catalogId));
-  const originalDiningGroup = originalTableSelected || originalChairSelected;
-  const availableTabs: Array<"chair" | "table"> = originalDiningGroup ? ["chair", "table"] : chairSelected ? ["chair"] : tableSelected ? ["table"] : [];
-  const [activeTab, setActiveTab] = useState<"chair" | "table">(chairSelected ? "chair" : "table");
-  const modelTabs = useRef<Array<HTMLButtonElement | null>>([]);
-  if (!availableTabs.length) return null;
-  const currentTab = availableTabs.includes(activeTab) ? activeTab : availableTabs[0];
-
-  const handleModelTabKeyDown = (event: KeyboardEvent<HTMLDivElement>, index: number) => {
-    if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = event.key === "Home"
-      ? 0
-      : event.key === "End"
-        ? availableTabs.length - 1
-        : (index + (event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1) + availableTabs.length) % availableTabs.length;
-    setActiveTab(availableTabs[next]);
-    modelTabs.current[next]?.focus();
-  };
-
-  const tableTargetId = tableSelected ? placement.id : originalDiningGroup ? "living-bozan-table" : undefined;
-  const target = currentTab === "table" ? document.placements.find((item) => item.id === tableTargetId) : chairSelected ? placement : undefined;
-  const catalogItem = target ? getFurnitureCatalogItem(target.catalogId) : undefined;
-  const confidence = target ? evidenceForPlacement(target) : "Beleg unklar";
-  const referenceUrl = target ? referenceForPlacement(target.catalogId) : undefined;
-  const referenceLink = referenceUrl ?? getChairModelForCatalogId(target?.catalogId)?.sourceUrl ?? getTableModelForCatalogId(target?.catalogId)?.sourceUrl;
-
-  return (
-    <section className="planner-model-switcher" aria-label="Modellwechsel">
-      <div className="planner-model-switcher__header">
-        <span className="planner-kicker">{originalDiningGroup ? "Essgruppe" : "Modell"}</span>
-        <strong>Modell für dieses Objekt</strong>
-      </div>
-      <div
-        className="planner-model-switcher__tabs"
-        role="tablist"
-        aria-label="Modelle wechseln"
-        onKeyDown={(event) => handleModelTabKeyDown(event, availableTabs.indexOf(currentTab))}
-      >
-        {availableTabs.map((tab, index) => (
-          <button
-            key={tab}
-            ref={(element) => { modelTabs.current[index] = element; }}
-            id={`planner-${tab}-model-tab`}
-            type="button"
-            role="tab"
-            aria-selected={currentTab === tab}
-            aria-controls={currentTab === tab ? `planner-${tab}-model-panel` : undefined}
-            tabIndex={currentTab === tab ? 0 : -1}
-            className="planner-model-switcher__tab"
-            style={availableTabs.length === 1 ? { gridColumn: "1 / -1" } : undefined}
-            onClick={() => setActiveTab(tab)}
-          >
-            {tab === "chair" ? "Stuhlmodell ändern" : "Tischmodell ändern"}
-          </button>
-        ))}
-      </div>
-      {target ? <div className="planner-model-switcher__current">
-        {referenceLink ? <a className="planner-model-switcher__thumb" href={referenceLink} target="_blank" rel="noreferrer" aria-label={`Bildquelle öffnen · ${catalogItem?.name ?? target.catalogId}`}>
-          <ModelImage src={referenceUrl} name={catalogItem?.name ?? target.catalogId} kind={referenceKind(referenceUrl)} />
-        </a> : <span className="planner-model-switcher__thumb"><ModelImage name={catalogItem?.name ?? target.catalogId} /></span>}
-        <span>
-          <small>Aktuell im Plan</small>
-          <strong>{placementLabel(target)}</strong>
-          <small>{Math.round(target.size.width * 100)} × {Math.round(target.size.depth * 100)} × {Math.round(target.size.height * 100)} cm · {confidence}</small>
-        </span>
-      </div> : null}
-      {currentTab === "chair" ? (
-        <div id="planner-chair-model-panel" role="tabpanel" aria-labelledby="planner-chair-model-tab" className="planner-model-switcher__panel">
-          <ChairComparisonPanel
-            key={`${placement.id}:${placement.catalogId}`}
-            document={document}
-            placementId={chairSelected ? placement.id : undefined}
-            dispatch={dispatch}
-            select={select}
-          />
-        </div>
-      ) : (
-        <div id="planner-table-model-panel" role="tabpanel" aria-labelledby="planner-table-model-tab" className="planner-model-switcher__panel">
-          <TableComparisonPanel
-            key={`${target?.id}:${target?.catalogId}:${target?.size.width}:${target?.size.depth}:${target?.size.height}`}
-            document={document}
-            placementId={tableTargetId}
-            dispatch={dispatch}
-            select={select}
-          />
-        </div>
-      )}
-    </section>
-  );
-}
-function referenceForPlacement(catalogId: string) {
-  const chair = getChairModelForCatalogId(catalogId);
-  const table = getTableModelForCatalogId(catalogId);
-  return chair?.imageUrls[0] ?? table?.imageUrls[0];
-}
-
-function evidenceForPlacement(placement: PlannerPlacement) {
-  const chair = getChairModelForCatalogId(placement.catalogId);
-  const table = getTableModelForCatalogId(placement.catalogId);
-  const catalog = getFurnitureCatalogItem(placement.catalogId);
-  const sameSize = (size: PlannerPlacement["size"]) => (
-    ["width", "depth", "height"] as const
-  ).every((axis) => Math.abs(placement.size[axis] - size[axis]) < 0.0001);
-  const variant = table?.variants.find((item) => sameSize(metresFromCentimetres(item.sizeCm)));
-  const recordedSize = chair ? metresFromCentimetres(chair.sizeCm) : table ? variant && metresFromCentimetres(variant.sizeCm) : catalog?.defaultSize;
-  const sourceConfidence = chair?.confidence ?? (table ? variant?.confidence : catalog?.realism?.confidence === "verified" ? "confirmed" : catalog?.realism?.confidence);
-
-  // Adding from the catalogue historically stamps every placement "confirmed".
-  // That instance flag cannot upgrade an estimated or missing product source.
-  if (!recordedSize || !sameSize(recordedSize) || !sourceConfidence || sourceConfidence === "unknown" || table?.sourceStatus === "blocked") return "Beleg unklar";
-  if (sourceConfidence === "estimated" || chair?.sourceStatus === "estimated" || table?.sourceStatus === "mirror" || placement.metadata?.confidence === "estimated") return "Beleg geschätzt";
-  return "Beleg bestätigt";
 }
 
 function NumericField({

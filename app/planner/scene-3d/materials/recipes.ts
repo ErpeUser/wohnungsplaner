@@ -18,6 +18,9 @@ export type MaterialRecipe = {
 
 
 export const RECIPES: Record<string, MaterialRecipe> = {
+  "table-livetastic-cashmere": { color: "#cec6be", roughness: 0.59, clearcoat: 0.05, clearcoatRoughness: 0.7 },
+  "table-livetastic-cashmere-frame": { color: "#c5bdb5", roughness: 0.48, metalness: 0.08 },
+  "table-livetastic-cashmere-edge": { color: "#ada49b", roughness: 0.66 },
   "parquet-oak": { color: "#f5f1ea", roughness: 0.72 },
   "parquet-oak-narrow": { color: "#f5f1ea", roughness: 0.7 },
   "floor-oak": { color: "#f5f1ea", roughness: 0.72 },
@@ -160,6 +163,7 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "metal-dark": { color: "#343b3b", roughness: 0.36, metalness: 0.78 },
   "metal-black": { color: "#111515", roughness: 0.24, metalness: 0.72, clearcoat: 0.35, clearcoatRoughness: 0.2 },
   "metal-gold": { color: "#c99a45", roughness: 0.24, metalness: 0.88, envMapIntensity: 1.15 },
+  "gold-acrylic-mirror": { color: "#d8b45d", roughness: 0.26, metalness: 0.08, clearcoat: 0.4, clearcoatRoughness: 0.25 },
   "glass-clear": { color: "#dfeff3", roughness: 0.08, transmission: 0.9, opacity: 0.34, thickness: 0.012, ior: 1.48, envMapIntensity: 1.2 },
   "glass-frosted": { color: "#e3eceb", roughness: 0.42, transmission: 0.48, opacity: 0.66, thickness: 0.02, ior: 1.42, envMapIntensity: 0.82 },
   "mirror-glass": { color: "#dbe5e6", roughness: 0.08, metalness: 0.16, clearcoat: 0.92, clearcoatRoughness: 0.05, envMapIntensity: 1.25 },

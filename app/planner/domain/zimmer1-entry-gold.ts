@@ -58,7 +58,7 @@ export const ZIMMER1_ENTRY_GOLD_STRIPS: PlannerBuiltIn = {
   size: { width: l.groupWidth, depth: l.depth, height: l.groupHeight },
   locked: true,
   collision: "decorative",
-  materialVariants: { main: "metal-gold" },
+  materialVariants: { main: "gold-acrylic-mirror" },
   metadata: {
     source: "Temu Art. 607229268836803 · Produktseite und Nutzerbild · 27.11.2026",
     confidence: "estimated",

@@ -2,7 +2,6 @@
 
 import { isTileMaterial, useTileBoxGeometry } from "../shared/tile-box-geometry.ts";
 import { BalconyArchitecture, isBalconyExteriorWall } from "./balcony";
-import { MarbleTileSurface, bathMarbleWallBounds, wcMarbleWallBounds } from "./marble-tiles";
 import { BathMat, BathRoundMirror, BathShowerCurtain, BathShowerRod, BathShowerSet, BathTiledFinish, BathTowelHookRail, ScoutBasinCabinet, ScoutWasherCabinet, Washbasin, WcBrush, WcFlushPlate, WcPaperHolder, WcRevisionPanel } from "./bathroom";
 import { WcArtisanWallboard, WcWallVent, WcShelfStyling, WcWallHungPan } from "./wc-reference";
 import { isWcWallboardCatalogId } from "../../domain/wc-wallboards.ts";
@@ -58,9 +57,6 @@ export function PlannerArchitecture({
   const hiddenOpenings = useMemo(() => new Set(hiddenOpeningIds), [hiddenOpeningIds]);
   const hiddenObjects = useMemo(() => new Set(hiddenObjectIds), [hiddenObjectIds]);
   const hiddenFixtures = useMemo(() => new Set(hiddenFixtureIds), [hiddenFixtureIds]);
-  const bathtub = scene.builtIns.find((item) => item.roomId === "bad" && item.catalogId === "sanitary-bathtub");
-  const bathSideCap = scene.builtIns.find((item) => item.roomId === "bad" && item.catalogId === "bath-tub-side-apron");
-  const bathFrontEndZ = bathSideCap ? bathSideCap.position[2] - bathSideCap.size[2] / 2 : undefined;
   return (
     <group onPointerMissed={() => onSelect(null)}>
       {scene.floors.map((floor) => <Floor key={floor.id} floor={floor} />)}
@@ -69,7 +65,6 @@ export function PlannerArchitecture({
           key={wallSegment.id}
           wall={wall}
           segment={wallSegment}
-          bathtub={bathtub}
         />
       )))}
       <BalconyArchitecture scene={scene} showRoof={walkthrough} />
@@ -89,7 +84,7 @@ export function PlannerArchitecture({
         );
       })}
       {scene.builtIns.filter((item) => !hiddenObjects.has(item.id)).map((item) => (
-        <ObjectBox key={item.id} item={item} walls={scene.walls} bathFrontEndZ={bathFrontEndZ}
+        <ObjectBox key={item.id} item={item} walls={scene.walls}
           selected={selectionId === item.id} hidden={temporarilyHiddenIds?.has(item.id) ?? false} onSelect={onSelect} />
       ))}
       {scene.fixtures
@@ -100,10 +95,9 @@ export function PlannerArchitecture({
   );
 }
 
-function WallSegmentMesh({ wall, segment, bathtub }: {
+function WallSegmentMesh({ wall, segment }: {
   wall: SceneWall;
   segment: SceneWallSegment;
-  bathtub?: SceneObject<PlannerBuiltIn>;
 }) {
   const base = getPlannerMaterial(wall.materialId);
   const positive = getPlannerMaterial(wall.sideMaterialIds[0]);
@@ -112,30 +106,10 @@ function WallSegmentMesh({ wall, segment, bathtub }: {
     | (isTileMaterial(wall.sideMaterialIds[0]) ? 16 : 0)
     | (isTileMaterial(wall.sideMaterialIds[1]) ? 32 : 0);
   const geometry = useTileBoxGeometry(segment.size, tileFaces);
-  const bathMarble = bathtub && bathMarbleWallBounds(wall, segment, bathtub);
-  const wcMarble = wcMarbleWallBounds(wall, segment);
   return (
-    <>
-      <mesh
-        position={segment.position}
-        rotation={[0, segment.rotationY, 0]}
-        scale={segment.size}
-        geometry={geometry}
-        material={[base, base, base, base, positive, negative]}
-        castShadow
-        receiveShadow
-      />
-      {bathMarble && (
-        <group position={bathMarble.position} rotation={[0, Math.PI / 2, 0]}>
-          <MarbleTileSurface width={bathMarble.width} height={bathMarble.height} />
-        </group>
-      )}
-      {wcMarble && (
-        <group position={wcMarble.position} rotation={[0, wcMarble.rotationY, 0]}>
-          <MarbleTileSurface width={wcMarble.width} height={wcMarble.height} finish="wc" />
-        </group>
-      )}
-    </>
+    <mesh position={segment.position} rotation={[0, segment.rotationY, 0]}
+      scale={segment.size} geometry={geometry}
+      material={[base, base, base, base, positive, negative]} castShadow receiveShadow />
   );
 }
 
@@ -169,14 +143,12 @@ function recessedPanelPosition(item: SceneObject<PlannerBuiltIn>, walls: readonl
 function ObjectBox({
   item,
   walls,
-  bathFrontEndZ,
   selected,
   hidden,
   onSelect,
 }: {
   item: SceneObject<PlannerBuiltIn>;
   walls: readonly SceneWall[];
-  bathFrontEndZ?: number;
   selected: boolean;
   hidden: boolean;
   onSelect(id: string | null): void;
@@ -192,7 +164,7 @@ function ObjectBox({
         onSelect(item.id);
       }}
     >
-      <ParametricBuiltIn item={item} bathFrontEndZ={bathFrontEndZ} />
+      <ParametricBuiltIn item={item} />
       {selected && !hidden ? (
         <mesh scale={item.size.map((value) => value * 1.015) as [number, number, number]} geometry={SHARED_BOX}>
           <meshBasicMaterial color="#d46f3a" wireframe transparent opacity={0.9} />
@@ -202,7 +174,7 @@ function ObjectBox({
   );
 }
 
-function ParametricBuiltIn({ item, bathFrontEndZ }: { item: SceneObject<PlannerBuiltIn>; bathFrontEndZ?: number }) {
+function ParametricBuiltIn({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   if (item.renderProfile === "bathtub") {
     const [width, height, depth] = item.size;
     return (
@@ -239,7 +211,7 @@ function ParametricBuiltIn({ item, bathFrontEndZ }: { item: SceneObject<PlannerB
       </group>
     );
   }
-  if (item.catalogId === "bath-tub-apron" || item.catalogId === "bath-tub-end-ledge" || item.catalogId === "bath-tub-side-apron") return <BathTiledFinish item={item} frontWallEndZ={bathFrontEndZ} />;
+  if (item.catalogId === "bath-tub-apron" || item.catalogId === "bath-tub-end-ledge" || item.catalogId === "bath-tub-side-apron") return <BathTiledFinish item={item} />;
   if (item.catalogId === "wc-flush-plate") return <WcFlushPlate item={item} />;
   if (item.catalogId === "wc-revision-panel") return <WcRevisionPanel item={item} />;
   if (isWcWallboardCatalogId(item.catalogId)) return <WcArtisanWallboard item={item} />;
