@@ -1,11 +1,10 @@
 import { RoundedBox } from "@react-three/drei";
-import { DoubleSide } from "three";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { DoubleSide, MeshStandardMaterial, Object3D, type BufferGeometry, type InstancedMesh, type Material } from "three";
 import type { PlannerBuiltIn } from "../../domain/types.ts";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneObject } from "../scene-model.ts";
 import { CLOCK_NUMERALS, SHARED_BOX, SHARED_CIRCLE, SHARED_PLANE, SHARED_SPHERE, VORRAUM_PLANT_TEXTURE } from "../shared/architecture-primitives.ts";
-
-
 
 export function VorraumWallDecor({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, , depth] = item.size;
@@ -62,8 +61,6 @@ export function VorraumWallDecor({ item }: { item: SceneObject<PlannerBuiltIn> }
   );
 }
 
-
-
 export function LivingTelevision({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
   return (
@@ -74,8 +71,6 @@ export function LivingTelevision({ item }: { item: SceneObject<PlannerBuiltIn> }
     </group>
   );
 }
-
-
 
 export function LivingFloatingCabinet({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
@@ -92,20 +87,150 @@ export function LivingFloatingCabinet({ item }: { item: SceneObject<PlannerBuilt
   );
 }
 
-
-
-export function MossPanel({ item }: { item: SceneObject<PlannerBuiltIn> }) {
+type FloralInstance = {
+  position: [number, number, number];
+  rotation: [number, number, number];
+  scale: [number, number, number];
+};
+type FloralWallLayout = {
+  petals: FloralInstance[][];
+  leaves: [FloralInstance[], FloralInstance[]];
+  centers: FloralInstance[];
+  buds: FloralInstance[];
+};
+function flowerMaterial(name: string, color: string) {
+  const material = new MeshStandardMaterial({ color, roughness: 0.92 });
+  material.name = name;
+  return material;
+}
+const FLOWER_PETAL_MATERIALS = [
+  flowerMaterial("planner-flower-ivory", "#f1e8d9"),
+  flowerMaterial("planner-flower-butter", "#e4c66d"),
+  flowerMaterial("planner-flower-lilac", "#a18aa8"),
+  flowerMaterial("planner-flower-plum", "#725a79"),
+  flowerMaterial("planner-flower-blush", "#c5a1a8"),
+];
+const FLOWER_CENTER_MATERIAL = flowerMaterial("planner-flower-center", "#c6a45e");
+const FLOWER_BUD_MATERIAL = flowerMaterial("planner-flower-bud", "#e7dcc8");
+const FLOWER_LEAF_MATERIALS = [getPlannerMaterial("leaf-green"), getPlannerMaterial("moss-green")] as const;
+function floralNoise(seed: number) {
+  const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+  return value - Math.floor(value);
+}
+function createFloralLayout(width: number, height: number, depth: number): FloralWallLayout {
+  const columns = 18;
+  const rows = 14;
+  const petals = FLOWER_PETAL_MATERIALS.map(() => [] as FloralInstance[]);
+  const leaves: [FloralInstance[], FloralInstance[]] = [[], []];
+  const centers: FloralInstance[] = [];
+  const buds: FloralInstance[] = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const index = row * columns + column;
+      const noise = (offset: number) => floralNoise(index * 23 + offset);
+      const x = -width / 2 + 0.05 + column * ((width - 0.1) / (columns - 1)) + (noise(1) - 0.5) * 0.008;
+      const y = -height / 2 + 0.05 + row * ((height - 0.1) / (rows - 1)) + (noise(2) - 0.5) * 0.008;
+      const flowerScale = 0.82 + noise(3) * 0.36;
+      const rotation = noise(4) * Math.PI * 2;
+      const flowerZ = depth / 2 + 0.036 + noise(5) * 0.008;
+      const colorRoll = noise(6);
+      const colorIndex = colorRoll < 0.31 ? 0 : colorRoll < 0.54 ? 1 : colorRoll < 0.78 ? 2 : colorRoll < 0.93 ? 3 : 4;
+      for (let petal = 0; petal < 5; petal += 1) {
+        const angle = rotation + (petal / 5) * Math.PI * 2;
+        const radius = 0.012 * flowerScale;
+        petals[colorIndex]!.push({
+          position: [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, flowerZ],
+          rotation: [0, 0, angle],
+          scale: [0.016 * flowerScale, 0.009 * flowerScale, 0.0045 * flowerScale],
+        });
+      }
+      centers.push({
+        position: [x, y, flowerZ + 0.006],
+        rotation: [0, 0, rotation],
+        scale: [0.008 * flowerScale, 0.008 * flowerScale, 0.007 * flowerScale],
+      });
+      for (let leaf = 0; leaf < 3; leaf += 1) {
+        const angle = rotation + 0.48 + leaf * (Math.PI * 2 / 3);
+        const leafScale = 0.82 + noise(7 + leaf) * 0.36;
+        leaves[(row + column + leaf) % 2]!.push({
+          position: [
+            x + Math.cos(angle) * 0.026 * flowerScale,
+            y + Math.sin(angle) * 0.026 * flowerScale,
+            depth / 2 + 0.018 + noise(10 + leaf) * 0.006,
+          ],
+          rotation: [0, 0, angle],
+          scale: [0.027 * leafScale, 0.009 * leafScale, 0.005 * leafScale],
+        });
+      }
+      if (noise(13) > 0.48) {
+        const budAngle = rotation + 0.8 + noise(14) * Math.PI * 2;
+        buds.push({
+          position: [
+            x + Math.cos(budAngle) * 0.041 * flowerScale,
+            y + Math.sin(budAngle) * 0.038 * flowerScale,
+            depth / 2 + 0.029 + noise(15) * 0.006,
+          ],
+          rotation: [0, 0, budAngle],
+          scale: [0.006 * flowerScale, 0.006 * flowerScale, 0.005 * flowerScale],
+        });
+      }
+    }
+  }
+  return { petals, leaves, centers, buds };
+}
+function InstancedParts({
+  name, geometry, material, instances,
+}: {
+  name: string;
+  geometry: BufferGeometry;
+  material: Material;
+  instances: readonly FloralInstance[];
+}) {
+  const meshRef = useRef<InstancedMesh>(null!);
+  const transform = useMemo(() => new Object3D(), []);
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    instances.forEach((instance, index) => {
+      transform.position.set(...instance.position);
+      transform.rotation.set(...instance.rotation);
+      transform.scale.set(...instance.scale);
+      transform.updateMatrix();
+      mesh.setMatrixAt(index, transform.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+  }, [instances, transform]);
+  if (!instances.length) return null;
   return (
-    <group>
-      <mesh scale={item.size} geometry={SHARED_BOX} castShadow><primitive object={getPlannerMaterial("moss-green")} attach="material" /></mesh>
-      {Array.from({ length: 18 }, (_, index) => (
-        <mesh key={index} position={[(index % 6 - 2.5) * item.size[0] / 6, (Math.floor(index / 6) - 1) * item.size[1] / 3, item.size[2] / 2 + 0.025]} scale={[item.size[0] / 5.2, item.size[1] / 2.5, 0.045]} geometry={SHARED_SPHERE} castShadow><primitive object={getPlannerMaterial(index % 3 === 0 ? "leaf-green" : "moss-green")} attach="material" /></mesh>
+    <instancedMesh ref={meshRef} name={name} args={[geometry, material, instances.length]}
+      castShadow receiveShadow dispose={null} />
+  );
+}
+export function MossPanel({ item }: { item: SceneObject<PlannerBuiltIn> }) {
+  const [width, height, depth] = item.size;
+  const layout = useMemo(() => createFloralLayout(width, height, depth), [width, height, depth]);
+  return (
+    <group name={"living-floral-wall-" + item.id}>
+      <mesh name={"floral-wall-backing-" + item.id} scale={item.size} geometry={SHARED_BOX} castShadow receiveShadow>
+        <primitive object={getPlannerMaterial("moss-green")} attach="material" />
+      </mesh>
+      {layout.leaves.map((instances, index) => (
+        <InstancedParts key={"leaf-" + index} name={"floral-wall-leaves-" + index + "-" + item.id}
+          geometry={SHARED_SPHERE} material={FLOWER_LEAF_MATERIALS[index]} instances={instances} />
       ))}
+      {layout.petals.map((instances, index) => (
+        <InstancedParts key={"petal-" + index} name={"floral-wall-petals-" + index + "-" + item.id}
+          geometry={SHARED_SPHERE} material={FLOWER_PETAL_MATERIALS[index]!} instances={instances} />
+      ))}
+      <InstancedParts name={"floral-wall-centers-" + item.id} geometry={SHARED_SPHERE}
+        material={FLOWER_CENTER_MATERIAL} instances={layout.centers} />
+      <InstancedParts name={"floral-wall-buds-" + item.id} geometry={SHARED_SPHERE}
+        material={FLOWER_BUD_MATERIAL} instances={layout.buds} />
     </group>
   );
 }
-
-
 
 export function WallClock({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
@@ -113,49 +238,78 @@ export function WallClock({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const dark = getPlannerMaterial("metal-dark");
   const dial = getPlannerMaterial("white-matte");
   const markerRadius = Math.min(width, height) * 0.025;
+  const minuteTicks = useMemo(() => Array.from({ length: 60 }, (_, index) => {
+    const angle = (index / 60) * Math.PI * 2;
+    const major = index % 5 === 0;
+    return {
+      position: [
+        Math.sin(angle) * width * 0.32,
+        Math.cos(angle) * height * 0.335,
+        depth * 0.545,
+      ] as [number, number, number],
+      rotation: [0, 0, -angle] as [number, number, number],
+      scale: [
+        width * (major ? 0.012 : 0.007),
+        height * (major ? 0.028 : 0.015),
+        depth * 0.022,
+      ] as [number, number, number],
+    };
+  }), [width, height, depth]);
   return (
-    <group name={`wall-clock-${item.id}`}>
-      {/* The reference has a portrait, layered silver frame rather than a flat square. */}
-      <mesh scale={[width, height, depth * 0.72]} position={[0, 0, -depth * 0.14]} geometry={SHARED_BOX} castShadow receiveShadow>
+    <group name={"wall-clock-" + item.id}>
+      {/* Softened silver profile and fine minute track; the saved clock envelope stays unchanged. */}
+      <RoundedBox args={[width, height, depth * 0.72]} radius={0.012} smoothness={5}
+        position={[0, 0, -depth * 0.14]} castShadow receiveShadow>
         <primitive object={silver} attach="material" />
-      </mesh>
-      <mesh scale={[width * 0.88, height * 0.9, depth * 0.34]} position={[0, 0, depth * 0.2]} geometry={SHARED_BOX} castShadow>
+      </RoundedBox>
+      <RoundedBox args={[width * 0.88, height * 0.9, depth * 0.34]} radius={0.009} smoothness={4}
+        position={[0, 0, depth * 0.2]} castShadow>
         <primitive object={dark} attach="material" />
-      </mesh>
-      <mesh scale={[width * 0.82, height * 0.84, depth * 0.25]} position={[0, 0, depth * 0.34]} geometry={SHARED_BOX} castShadow>
+      </RoundedBox>
+      <RoundedBox args={[width * 0.82, height * 0.84, depth * 0.25]} radius={0.006} smoothness={4}
+        position={[0, 0, depth * 0.34]} castShadow>
         <primitive object={silver} attach="material" />
-      </mesh>
-      <mesh scale={[width * 0.7, height * 0.72, depth * 0.1]} position={[0, 0, depth * 0.47]} geometry={SHARED_BOX} receiveShadow>
+      </RoundedBox>
+      <RoundedBox args={[width * 0.7, height * 0.72, depth * 0.1]} radius={0.003} smoothness={4}
+        position={[0, 0, depth * 0.47]} receiveShadow>
         <primitive object={dial} attach="material" />
-      </mesh>
+      </RoundedBox>
+      <InstancedParts name={"clock-minute-ticks-" + item.id} geometry={SHARED_BOX}
+        material={dark} instances={minuteTicks} />
       {Array.from({ length: 12 }, (_, index) => {
         const angle = (index / 12) * Math.PI * 2;
         const x = Math.sin(angle) * width * 0.245;
         const y = Math.cos(angle) * height * 0.285;
         const major = index % 3 === 0;
         return (
-          <mesh key={`clock-marker-${index}`} position={[x, y, depth * 0.55]} rotation={[0, 0, -angle]} scale={[major ? width * 0.026 : width * 0.014, major ? height * 0.08 : height * 0.05, depth * 0.035]} geometry={SHARED_BOX}>
+          <mesh key={"clock-marker-" + index} position={[x, y, depth * 0.55]}
+            rotation={[0, 0, -angle]}
+            scale={[major ? width * 0.026 : width * 0.014, major ? height * 0.08 : height * 0.05, depth * 0.035]}
+            geometry={SHARED_BOX}>
             <primitive object={dark} attach="material" />
           </mesh>
         );
       })}
-      <mesh position={[0, 0, depth * 0.57]} rotation={[0, 0, -0.55]} scale={[width * 0.042, height * 0.24, depth * 0.035]} geometry={SHARED_BOX} castShadow>
+      <RoundedBox args={[width * 0.042, height * 0.24, depth * 0.035]} radius={0.001} smoothness={3}
+        position={[0, 0, depth * 0.57]} rotation={[0, 0, -0.55]} castShadow>
         <primitive object={dark} attach="material" />
-      </mesh>
-      <mesh position={[width * 0.025, -height * 0.015, depth * 0.575]} rotation={[0, 0, 0.96]} scale={[width * 0.025, height * 0.3, depth * 0.03]} geometry={SHARED_BOX} castShadow>
+      </RoundedBox>
+      <RoundedBox args={[width * 0.025, height * 0.3, depth * 0.03]} radius={0.001} smoothness={3}
+        position={[width * 0.025, -height * 0.015, depth * 0.575]} rotation={[0, 0, 0.96]} castShadow>
         <primitive object={dark} attach="material" />
-      </mesh>
-      <mesh position={[0, 0, depth * 0.61]} scale={[markerRadius, markerRadius, depth * 0.05]} geometry={SHARED_SPHERE} castShadow>
+      </RoundedBox>
+      <mesh position={[0, 0, depth * 0.61]}
+        scale={[markerRadius * 1.1, markerRadius * 1.1, depth * 0.06]}
+        geometry={SHARED_SPHERE} castShadow>
         <primitive object={silver} attach="material" />
       </mesh>
-      <mesh name={`clock-roman-numerals-${item.id}`} position={[0, 0, depth * 0.585]} scale={[width, height, 1]} geometry={CLOCK_NUMERALS} dispose={null}>
+      <mesh name={"clock-roman-numerals-" + item.id} position={[0, 0, depth * 0.585]}
+        scale={[width, height, 1]} geometry={CLOCK_NUMERALS} dispose={null}>
         <primitive object={dark} attach="material" />
       </mesh>
     </group>
   );
 }
-
-
 
 export function WallLight({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   return (

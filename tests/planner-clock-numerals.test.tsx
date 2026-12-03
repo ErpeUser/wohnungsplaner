@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import React, { act } from "react";
 import { createRoot, extend, type RootState } from "@react-three/fiber";
 import {
-  Box3, Group, Mesh, MeshStandardMaterial, Raycaster, Vector3,
+  Box3, ExtrudeGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Raycaster, Vector3,
   type BufferAttribute, type Scene, type WebGLRenderer,
 } from "three";
 import { expect, test, vi } from "vitest";
@@ -13,11 +13,13 @@ import { PlannerArchitecture } from "../app/planner/scene-3d/architecture.tsx";
 import { getPlannerMaterial } from "../app/planner/scene-3d/materials.ts";
 import { createSceneModel, type SceneModel } from "../app/planner/scene-3d/scene-model.ts";
 
-extend({ Group, Mesh });
+extend({ Group, Mesh, ExtrudeGeometry, InstancedMesh });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 type Item = SceneModel["builtIns"][number];
 const source = createSceneModel(refineRoomLayout(DEFAULT_APARTMENT_DOCUMENT), null);
 const clock = source.builtIns.find((item) => item.id === "builtin-living-clock")!;
+const livingSlatWall = source.builtIns.find((item) => item.catalogId === "living-slat-wall")!;
+const flowerPanel = source.builtIns.find((item) => item.catalogId === "living-moss-panel")!;
 const NUMERAL_PREFIX = "clock-roman-numerals-";
 
 async function renderClocks(items: Item[]) {
@@ -159,4 +161,44 @@ test("reuses one bounded numeral mesh source across clock instances and remounts
     geometry?.removeEventListener("dispose", disposed);
   }
   expect(disposed).not.toHaveBeenCalled();
+});
+
+test("the living feature wall is densely floral while preserving the original slat geometry and anchors", async () => {
+  const before = JSON.stringify([livingSlatWall, flowerPanel]);
+  const model = await renderClocks([livingSlatWall, flowerPanel]);
+  try {
+    const slatGroup = model.scene.getObjectByName(livingSlatWall.id);
+    expect(slatGroup).toBeDefined();
+    expect(model.scene.getObjectByName(flowerPanel.id)).toBeDefined();
+    const slatMeshes: Mesh[] = [];
+    slatGroup!.traverse((object) => {
+      if (object instanceof Mesh && !(object instanceof InstancedMesh)) slatMeshes.push(object);
+    });
+    const slatCount = Math.max(18, Math.round(livingSlatWall.size[0] / 0.055));
+    expect(slatMeshes).toHaveLength(slatCount + 1);
+    const petalCounts: number[] = [];
+    const leafCounts: number[] = [];
+    model.scene.traverse((object) => {
+      if (!(object instanceof InstancedMesh)) return;
+      if (object.name.startsWith("floral-wall-petals-")) petalCounts.push(object.count);
+      if (object.name.startsWith("floral-wall-leaves-")) leafCounts.push(object.count);
+    });
+    expect(petalCounts.reduce((total, count) => total + count, 0)).toBe(1260);
+    expect(leafCounts.reduce((total, count) => total + count, 0)).toBe(756);
+    const centers = model.scene.getObjectByName("floral-wall-centers-" + flowerPanel.id);
+    expect(centers).toBeInstanceOf(InstancedMesh);
+    expect((centers as InstancedMesh).count).toBe(252);
+    expect(JSON.stringify([livingSlatWall, flowerPanel])).toBe(before);
+  } finally { await model.dispose(); }
+});
+
+test("the clock receives a restrained 60-position minute track without changing its saved dimensions", async () => {
+  const before = JSON.stringify(clock);
+  const model = await renderClocks([clock]);
+  try {
+    const ticks = model.scene.getObjectByName("clock-minute-ticks-" + clock.id);
+    expect(ticks).toBeInstanceOf(InstancedMesh);
+    expect((ticks as InstancedMesh).count).toBe(60);
+    expect(JSON.stringify(clock)).toBe(before);
+  } finally { await model.dispose(); }
 });
