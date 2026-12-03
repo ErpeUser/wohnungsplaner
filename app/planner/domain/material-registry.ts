@@ -7,6 +7,7 @@ const SURFACE_MATERIAL_IDS = new Set([
   "outdoor-concrete", "balcony-floor-beige", "balcony-facade-grey", "balcony-parapet-grey",
   "balcony-coping-grey", "balcony-ceiling", "wall-warm-white", "paint-warm-white",
   "paint-warm-taupe", "paint-white", "tile-white-rect", "tile-white-square",
+  "wc-flush-warmwhite", "wc-hatch-warmwhite", "wc-vent-warmwhite",
   "tile-kitchen-grey-square", "kitchen-white-gloss", "cashmere-matte", "gold-acrylic-mirror", "scout-oak",
   "oak-backsplash", "walnut-grain-dark", "kitchen-worktop-black", "kitchen-plinth-grey",
   "slat-oak-dark", "object-neutral", "wallpaper-milk-coffee-macaron", "wallpaper-vintage-brown-fabric",

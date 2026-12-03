@@ -115,7 +115,7 @@ function WallSegmentMesh({ wall, segment }: {
 
 function recessedPanelPosition(item: SceneObject<PlannerBuiltIn>, walls: readonly SceneWall[]): [number, number, number] {
   if (
-    !["wc-flush-plate", "wc-revision-panel"].includes(item.catalogId)
+    !["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation"].includes(item.catalogId)
     || item.source.metadata?.confidence !== "estimated"
   ) return item.position;
 

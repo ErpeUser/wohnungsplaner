@@ -57,6 +57,7 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
         // full names and evidence remain available in the object list/inspector.
         const hidden = temporarilyHiddenIds?.has(item.id) ?? false;
         const selected = item.id === selectionId && !hidden;
+        const wcPanel = ["wc-flush-plate", "wc-revision-panel", "wc-wall-ventilation"].includes(item.catalogId ?? "");
         const showLabel = selected && !item.catalogId?.startsWith("floor-zone-")
           && !item.catalogId?.startsWith("zimmer1-")
           && item.catalogId !== "wall-finish-taupe"
@@ -72,7 +73,7 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
               closed
               fill={planObjectColor(item.catalogId, item.kind)}
               stroke={selected ? "#176b61" : "#506366"}
-              strokeWidth={selected ? 0.045 : 0.025}
+              strokeWidth={wcPanel ? (selected ? 0.02 : 0.005) : (selected ? 0.045 : 0.025)}
               hitStrokeWidth={0.12}
               dash={item.metadata?.confidence === "estimated" || item.metadata?.confidence === "legacy"
                 ? [0.04, 0.03]
@@ -405,7 +406,9 @@ function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "wc-artisan-wallboard-80") return "#aa956f";
   if (catalogId === "wc-boxxx-wallboard-90") return "#d8c0a4";
   if (catalogId === "wc-livetastic-wallboard-90") return "#bc6f3e";
-  if (catalogId === "wc-wall-ventilation" || catalogId === "wc-revision-panel") return "#efe5d8";
+  if (catalogId === "wc-flush-plate") return "#f0ede8";
+  if (catalogId === "wc-revision-panel") return "#eeebe4";
+  if (catalogId === "wc-wall-ventilation") return "#f3f0e9";
   if (catalogId === "wc-shelf-styling") return "#9fa988";
   if (catalogId === "zimmer1-wall-art-pair") return "#c99d68";
   if (catalogId === "zimmer1-entry-slim-art") return "#c99d68";

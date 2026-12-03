@@ -37,10 +37,22 @@ test("renders the user-selected oak board, pale-tiled shaft, ventilation, foliag
     expect(bounds.z).toBeCloseTo(0.235, 2);
     for (const name of [
       "wc-photo-shelf-styling", "wc-shelf-plant-pot", "wc-pothos-vine-0",
-      "wc-wall-air-vent", "wc-vent-louver-0", "wc-wall-hung-ceramic-pan",
+      "wc-wall-air-vent", "wc-vent-cover", "wc-vent-bottom-shadow", "wc-wall-hung-ceramic-pan",
       "wc-bowl-interior", "wc-seat-contoured-rim", "wc-service-hatch-door",
     ]) expect(rootObject.getObjectByName(name), name).toBeDefined();
 
+    expect(rootObject.getObjectByName("wc-vent-louver-0")).toBeUndefined();
+    for (const [name, width, height] of [
+      ["wc-flush-face", 0.25, 0.18], ["wc-service-hatch-frame", 0.33, 0.35], ["wc-vent-mount", 0.27, 0.29],
+    ] as const) {
+      const object = rootObject.getObjectByName(name)!;
+      expect(object, name).toBeDefined();
+      const box = new Box3().setFromObject(object).getSize(new Vector3());
+      expect(box.x).toBeCloseTo(width, 5);
+      expect(box.y).toBeCloseTo(height, 5);
+    }
+    const hatchDoor = rootObject.getObjectByName("wc-service-hatch-door") as Mesh;
+    expect((hatchDoor.material as MeshStandardMaterial).map).toBeNull();
     const tiles: Mesh[] = [];
     rootObject.traverse(object => {
       if (object instanceof Mesh && object.name === "wc-ivory-ceramic-tiles") tiles.push(object);

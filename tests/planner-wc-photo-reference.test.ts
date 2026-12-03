@@ -36,11 +36,21 @@ test("keeps WC utility shaft, dual-action flush, overhead ventilation and visibl
   const pan = getItem("builtin-wc-pan");
   const styling = getItem("builtin-wc-shelf-styling");
   assert.equal(flush.catalogId, "wc-flush-plate");
-  assert.deepEqual(flush.size, { width: 0.24, depth: 0.035, height: 0.16 });
+  assert.deepEqual(flush.size, { width: 0.25, depth: 0.02, height: 0.18 });
+  assert.equal(flush.elevation, 0.92);
+  assert.equal(flush.materialVariants?.main, "wc-flush-warmwhite");
   assert.equal(hatch.catalogId, "wc-revision-panel");
-  assert.equal(hatch.elevation, 1.48);
+  assert.deepEqual(hatch.size, { width: 0.33, depth: 0.02, height: 0.35 });
+  assert.equal(hatch.elevation, 1.25);
+  assert.equal(hatch.materialVariants?.main, "wc-hatch-warmwhite");
   assert.equal(vent.catalogId, "wc-wall-ventilation");
-  assert.equal(vent.elevation, 2.35);
+  assert.deepEqual(vent.size, { width: 0.27, depth: 0.024, height: 0.29 });
+  assert.equal(vent.elevation, 2.11);
+  assert.equal(vent.materialVariants?.main, "wc-vent-warmwhite");
+  for (const panel of [flush, hatch, vent]) {
+    assert.equal(panel.metadata?.confidence, "estimated");
+    assert.ok(Math.abs(panel.position.z + panel.size.depth / 2 - 4.201) < 1e-8);
+  }
   assert.ok(vent.elevation > 2.015 + 0.038);
   assert.equal(vent.metadata?.confidence, "estimated");
   assert.equal(styling.collision, "decorative");
@@ -83,13 +93,23 @@ test("migrates the photo features to existing saved plans without replacing cust
   saved.builtIns=saved.builtIns.filter(x=>!newIds.has(x.id));
   const hatch=saved.builtIns.find(x=>x.id==="builtin-wc-revision")!;
   hatch.elevation=1.68;
+  hatch.position.z=4.15;
+  hatch.size={width:0.42,depth:0.03,height:0.3};
+  hatch.materialVariants={main:"tile-white-square"};
+  const flush=saved.builtIns.find(x=>x.id==="builtin-wc-flush")!;
+  flush.position.z=4.155;
+  flush.size={width:0.24,depth:0.035,height:0.16};
+  flush.elevation=1.02;
+  flush.materialVariants={main:"metal-satin"};
   const rug=saved.placements.find(x=>x.id==="zimmer1-bliss-bed")!;
   rug.position.x+=0.05;
   const before=structuredClone(rug);
   saved.doorStates["hall-wc-door"]="open";
   const migrated=upgradeWcPhotoReference(saved);
   assert.equal(migrated.builtIns.filter(x=>newIds.has(x.id)).length,3);
-  assert.equal(migrated.builtIns.find(x=>x.id===hatch.id)?.elevation,1.48);
+  assert.equal(migrated.builtIns.find(x=>x.id===hatch.id)?.elevation,1.25);
+  assert.deepEqual(migrated.builtIns.find(x=>x.id===flush.id)?.size, getItem(flush.id).size);
+  assert.equal(migrated.builtIns.find(x=>x.id===flush.id)?.elevation,0.92);
   assert.deepEqual(migrated.placements.find(x=>x.id===rug.id),before);
   assert.equal(migrated.doorStates["hall-wc-door"],"open");
   assert.equal(upgradeWcPhotoReference(migrated),migrated);
@@ -100,4 +120,24 @@ test("migrates the photo features to existing saved plans without replacing cust
   const preserved=upgradeWcPhotoReference(custom);
   assert.equal(preserved.builtIns.find(x=>x.id===hatch.id)?.elevation,1.5);
   assert.equal(preserved.builtIns.find(x=>x.id===hatch.id)?.position.x,customHatch.position.x);
+});
+
+
+test("updates the former flat vent dimensions and leaves a customized hatch and shelf intact", () => {
+  const saved = structuredClone(document);
+  const vent = saved.builtIns.find(item => item.id === "builtin-wc-ventilation")!;
+  vent.position.z = 4.207;
+  vent.size = { width: 0.23, depth: 0.024, height: 0.15 };
+  vent.elevation = 2.35;
+  vent.materialVariants = { main: "tile-white-square" };
+  const hatch = saved.builtIns.find(item => item.id === "builtin-wc-revision")!;
+  hatch.position.x += 0.03;
+  const beforeHatch = structuredClone(hatch);
+  const shelf = structuredClone(saved.builtIns.find(item => item.id === "builtin-wc-wallboard-artisan-80"));
+  const upgraded = upgradeWcPhotoReference(saved);
+  assert.deepEqual(upgraded.builtIns.find(item => item.id === vent.id)?.size, getItem(vent.id).size);
+  assert.equal(upgraded.builtIns.find(item => item.id === vent.id)?.elevation, 2.11);
+  assert.deepEqual(upgraded.builtIns.find(item => item.id === hatch.id), beforeHatch);
+  assert.deepEqual(upgraded.builtIns.find(item => item.id === shelf?.id), shelf);
+  assert.equal(upgradeWcPhotoReference(upgraded), upgraded);
 });

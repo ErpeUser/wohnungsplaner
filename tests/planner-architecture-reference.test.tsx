@@ -99,28 +99,31 @@ test("the WC plate has two broad light rockers separated by a recessed vertical 
         const hit = localRay(plate, x, y)[0];
         const localHit = plate.worldToLocal(hit.point.clone());
         // A broad raised control must cover these points, not the backing plate.
-        expect(localHit.z).toBeGreaterThan(0.0225);
+        expect(localHit.z).toBeGreaterThan(flush.size[2] / 2 + 0.002);
         const material = surfaceMaterial(hit.object);
         expect(material.opacity).toBe(1);
         expect(Math.min(material.color.r, material.color.g, material.color.b)).toBeGreaterThan(0.75);
       }
     }
+    const recessWidth = flush.size[0] * 0.73;
+    const gap = Math.min(0.002, flush.size[0] * 0.009);
+    const seamX = -recessWidth / 2 + gap + (recessWidth - 3 * gap) * 0.66 + gap / 2;
     for (const y of [-0.03, 0, 0.03]) {
-      const seam = localRay(plate, 0.0264, y)[0];
+      const seam = localRay(plate, seamX, y)[0];
       expect(seam.object).not.toBe(left.object);
       expect(seam.object).not.toBe(right.object);
-      expect(plate.worldToLocal(seam.point.clone()).z).toBeLessThan(0.02);
+      expect(plate.worldToLocal(seam.point.clone()).z).toBeLessThan(flush.size[2] / 2 + 0.002);
     }
 
     // A border ray locates the actual outer plate, independent of child order.
     const body = localRay(plate, -0.11, 0)[0].object;
     const bounds = new Box3().setFromObject(body);
-    expect(bounds.getSize(new Vector3()).x).toBeCloseTo(0.24, 4);
-    expect(bounds.getSize(new Vector3()).y).toBeCloseTo(0.16, 4);
-    expect(bounds.getSize(new Vector3()).z).toBeCloseTo(0.035, 4);
+    expect(bounds.getSize(new Vector3()).x).toBeCloseTo(0.25, 4);
+    expect(bounds.getSize(new Vector3()).y).toBeCloseTo(0.18, 4);
+    expect(bounds.getSize(new Vector3()).z).toBeCloseTo(0.02, 4);
     expect(bounds.getCenter(new Vector3()).x).toBeCloseTo(flush.position[0], 4);
     expect(bounds.getCenter(new Vector3()).z).toBeCloseTo(flush.position[2], 4);
-    expect(bounds.min.y).toBeCloseTo(1.02, 4);
+    expect(bounds.min.y).toBeCloseTo(0.92, 4);
   } finally { await model.dispose(); }
 });
 

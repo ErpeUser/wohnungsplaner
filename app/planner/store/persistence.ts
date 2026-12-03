@@ -701,33 +701,53 @@ export function restoreHallTejoCashmere(document: PlannerDocumentV3): PlannerDoc
 }
 
 /**
- * One-time adoption of the user's WC photo in older saved apartment plans.
- * Only new locked wall details and the recognized former revision-panel
- * height change; custom furniture, room finishes and doors remain untouched.
+ * Upgrade only the three known, untouched legacy WC wall-panel envelopes.
+ * Never move a panel that has been individually positioned or resized.
  */
+function upgradeWcPanelMeasurements(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
+  const legacy = [
+    { id: "builtin-wc-flush", catalog: "wc-flush-plate", z: 4.155, width: 0.24, depth: 0.035, height: 0.16, elevations: [1.02], material: "metal-satin" },
+    { id: "builtin-wc-revision", catalog: "wc-revision-panel", z: 4.15, width: 0.42, depth: 0.03, height: 0.3, elevations: [1.48, 1.68], material: "tile-white-square" },
+    { id: "builtin-wc-ventilation", catalog: "wc-wall-ventilation", z: 4.207, width: 0.23, depth: 0.024, height: 0.15, elevations: [2.35], material: "tile-white-square" },
+  ];
+  const canonical = new Map(DEFAULT_APARTMENT_DOCUMENT.builtIns.map(item => [item.id, item]));
+  let changed = false;
+  const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
+  const builtIns = document.builtIns.map(item => {
+    const before = legacy.find(entry => entry.id === item.id);
+    const target = canonical.get(item.id);
+    if (!before || !target || item.roomId !== "wc" || item.catalogId !== before.catalog
+      || item.rotation !== 0 || !close(item.position.x, target.position.x)
+      || !(close(item.position.z, before.z) || close(item.position.z, target.position.z))
+      || !close(item.size.width, before.width) || !close(item.size.depth, before.depth)
+      || !close(item.size.height, before.height)
+      || !before.elevations.some(height => close(item.elevation ?? 0, height))) return item;
+    // Keep explicit non-stock finishes and all unrelated document data.
+    const material = item.materialVariants?.main;
+    changed = true;
+    return {
+      ...item, position: { ...target.position }, size: { ...target.size },
+      elevation: target.elevation, label: target.label,
+      materialVariants: { ...item.materialVariants, main: !material || material === before.material ? target.materialVariants!.main : material },
+      metadata: { ...item.metadata, ...target.metadata, notes: [...new Set([...(target.metadata?.notes ?? []),
+        ...(item.metadata?.notes ?? []).filter(note => !/^(42 × 30 cm|23 × 15 cm|Revisionsklappe wandbündig|Nur Lüftungsabdeckung visualisiert|Position plan- bzw\. bildgerecht)/.test(note))])] },
+    };
+  });
+  return changed ? { ...document, builtIns } : document;
+}
+
+/** One-time adoption of WC photo details, retaining any saved furniture and shelves. */
 export function upgradeWcPhotoReference(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
+  const updated = upgradeWcPanelMeasurements(document);
   const ids = new Set(["builtin-wc-wallboard-artisan-80", "builtin-wc-shelf-styling", "builtin-wc-ventilation"]);
-  const already = new Set(document.builtIns.map((item) => item.id));
-  const missing = DEFAULT_APARTMENT_DOCUMENT.builtIns.filter((item) => ids.has(item.id) && !already.has(item.id));
-  const previous = document.builtIns.find((item) => item.id === "builtin-wc-revision");
-  const target = DEFAULT_APARTMENT_DOCUMENT.builtIns.find((item) => item.id === "builtin-wc-revision");
-  const oldRevision = Boolean(previous && target
-    && previous.catalogId === "wc-revision-panel"
-    && previous.position.x === -1.87 && previous.position.z === 4.15
-    && previous.size.width === 0.42 && previous.size.height === 0.3
-    && previous.elevation === 1.68);
-  if (!missing.length && !oldRevision) return document;
-  return parsePlannerDocument({
-    ...document,
-    builtIns: [
-      ...document.builtIns.map((item) => oldRevision && item.id === "builtin-wc-revision"
-        ? { ...item, elevation: target!.elevation, label: target!.label, metadata: target!.metadata }
-        : item),
-      ...missing,
-    ],
-  });
+  const already = new Set(updated.builtIns.map(item => item.id));
+  const missing = DEFAULT_APARTMENT_DOCUMENT.builtIns.filter(item => ids.has(item.id) && !already.has(item.id));
+  if (!missing.length) return updated;
+  return parsePlannerDocument({ ...updated, builtIns: [...updated.builtIns, ...missing] });
 }
+
 
 /** Update only three uncustomized old vanity wallboards in saved documents.
  * Preserve positions customized by the user and every unrelated furniture item. */
@@ -993,7 +1013,7 @@ function restoreValue(
 /** Selected apartment revisions. Preserve custom placement transforms and unrelated catalogue objects. */
 export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
-  const next = upgradeZimmer1Margarete(upgradeLivingDiningTable(document));
+  const next = upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document)));
   const chairs = new Map(DEFAULT_APARTMENT_DOCUMENT.placements.filter(item => item.id.startsWith("living-kaleo-chair-")).map(item => [item.id, item]));
   const stockWoltu: Record<string, { x: number; z: number; rotation: number }> = {
     "living-kaleo-chair-west": { x: 2.2, z: 5.08, rotation: 0 },
@@ -1029,7 +1049,7 @@ export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): P
     changed = true;
     return { ...room, surfaces: { ...room.surfaces, walls: "tile-white-square" } };
   });
-  const tileIds = new Set(["bath-tub-apron", "bath-tub-end-ledge", "bath-tub-side-apron", "wc-revision-panel", "wc-wall-ventilation"]);
+  const tileIds = new Set(["bath-tub-apron", "bath-tub-end-ledge", "bath-tub-side-apron"]);
   const builtIns = next.builtIns.filter(item => item.id !== "builtin-z1-headboard-led" && item.catalogId !== "zimmer1-headboard-led").map(item => {
     const material = item.id === "builtin-z1-entry-gold-strips" ? "gold-acrylic-mirror"
       : item.catalogId && tileIds.has(item.catalogId) && ["bad", "wc"].includes(item.roomId) ? "tile-white-square" : null;

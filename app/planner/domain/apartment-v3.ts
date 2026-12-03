@@ -180,11 +180,15 @@ const builtIns: PlannerBuiltIn[] = [
     notes: ["Vier einzelne runde Naturholz-Wandplatten mit senkrechter Holzmaserung und mattschwarzen ovalen Haken (Style2) in einer 2×2-Anordnung auf der bestehenden freien Badezimmerwand. Anordnung ca. 36 × 34 cm; reale Hakendurchmesser und die Eignung der Klebemontage auf den Fliesen vor Montage prüfen."],
   }),
   builtIn("wc-pan", "Wand-WC", "wc", "sanitary", "sanitary-wall-wc", -1.87, 4.44, 0.38, 0.58, 0.42, 0, "#f5f4f0", 0.18),
-  builtIn("wc-flush", "WC-Betätigungsplatte", "wc", "sanitary", "wc-flush-plate", -1.87, 4.155, 0.24, 0.035, 0.16, 0, "metal-satin", 1.02),
-  builtIn("wc-revision", "Gefliester Installationsschacht mit Revisionsklappe", "wc", "sanitary", "wc-revision-panel", -1.87, 4.15, 0.42, 0.03, 0.3, 0, "tile-white-square", 1.48, {
-    source: "Nutzerreferenzbild WC · Revisionsöffnung an der Rückwand",
+  builtIn("wc-flush", "WC-Betätigungsplatte", "wc", "sanitary", "wc-flush-plate", -1.87, 4.191, 0.25, 0.02, 0.18, 0, "wc-flush-warmwhite", 0.92, {
+    source: "Nutzerfoto WC · perspektivischer Abgleich mit 98 × 256 cm Rückwand",
     confidence: "estimated",
-    notes: ["42 × 30 cm als bisheriges Planungsmaß; Unterkante ca. 148 cm und Oberkante ca. 178 cm.", "Revisionsklappe wandbündig, unter dem neuen Wandboard. Echtes Schacht- und Leitungsmaß nicht bekannt."],
+    notes: ["Sichtfläche ca. 25 × 18 cm; Unterkante 92 cm, Oberkante 110 cm. Zwei unterschiedlich breite, nahezu bündige Rechtecktasten in warmweißer Platte.", "B/T/H und Montagehöhe aus dem entzerrten Foto abgeleitet; Bautiefe 2 cm und Farbton angenähert, vor Ort nachmessen."],
+  }),
+  builtIn("wc-revision", "Gefliester Installationsschacht mit Revisionsklappe", "wc", "sanitary", "wc-revision-panel", -1.87, 4.191, 0.33, 0.02, 0.35, 0, "wc-hatch-warmwhite", 1.25, {
+    source: "Nutzerfoto WC · perspektivischer Abgleich mit 98 × 256 cm Rückwand",
+    confidence: "estimated",
+    notes: ["Sichtfläche ca. 33 × 35 cm; Unterkante 125 cm, Oberkante 160 cm. Schmaler warmweißer Rahmen, glatte Klappe ohne aufgemalte Fliesenfugen, kleine Verriegelung links.", "Installationsschacht hinter durchgehend gefliester Rückwand; keine zusätzliche Vorwand vor den Fliesen. Sichtmaße aus Foto, Bautiefe 2 cm angenähert; Schacht- und Leitungsmaße unbekannt."],
   }),
   {
     ...builtIn("wc-wallboard-artisan-80", "Wandboard Simple · 80 cm Eiche Artisan", "wc", "other", "wc-artisan-wallboard-80", -1.87, 4.3245, 0.8, 0.235, 0.038, 0, "oak-artisan", 2.015, {
@@ -205,10 +209,10 @@ const builtIns: PlannerBuiltIn[] = [
     collision: "decorative" as const,
   },
   {
-    ...builtIn("wc-ventilation", "Wandbündige WC-Lüftungsabdeckung · warmweiß", "wc", "other", "wc-wall-ventilation", -1.87, 4.207, 0.23, 0.024, 0.15, 0, "tile-white-square", 2.35, {
-      source: "Nutzerreferenzbild WC · Lüftungsabdeckung nahe Decke",
+    ...builtIn("wc-ventilation", "Wandbündige WC-Lüftungsabdeckung · warmweiß", "wc", "other", "wc-wall-ventilation", -1.87, 4.189, 0.27, 0.024, 0.29, 0, "wc-vent-warmwhite", 2.11, {
+      source: "Nutzerfoto WC · perspektivischer Abgleich mit 98 × 256 cm Rückwand",
       confidence: "estimated",
-      notes: ["23 × 15 cm Sichtfläche als Schätzung; Montage nahe Decke über dem Regal, bündig zur Rückwand.", "Nur Lüftungsabdeckung visualisiert, keine bestätigte Lufttechnik oder Durchbruch-Maße."],
+      notes: ["Sichtfläche ca. 27 × 29 cm; Unterkante 211 cm, Oberkante 240 cm, ca. 16 cm unter der Decke. Glatte, leicht glänzende warmweiße Front ohne sichtbare Lamellen, schmaler Schatten an der Unterkante.", "Fotoproportionen, Bautiefe 2,4 cm und Farbton angenähert; kein bestätigter Luftkanal oder Wanddurchbruch."],
     }),
     collision: "decorative" as const,
   },

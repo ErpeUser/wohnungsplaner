@@ -126,35 +126,35 @@ function WcLivetasticAcaciaWallboard({ width, height, depth, faceMaterialId, edg
   </group>;
 }
 
-/** The ventilation cover is flush against the WC's tiled rear wall.
- * A functional duct diameter is not inferred from the photo. */
+/** Closed, nearly square warm-white cover from the actual WC photograph.
+ * Ventilation is concealed behind the face; no exposed grille or duct is inferred.
+ */
 export function WcWallVent({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const face = getPlannerMaterial("tile-white-square");
-  const shadow = getPlannerMaterial("#b8afa4");
+  const face = getPlannerMaterial(item.materialId);
+  const shadow = getPlannerMaterial("#b1a99d");
   return (
     <group name="wc-wall-air-vent">
-      <RoundedBox args={[width, height, depth]} radius={0.008} smoothness={4} castShadow receiveShadow>
+      <mesh name="wc-vent-mount" scale={[width, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow>
         <primitive object={face} attach="material" />
-      </RoundedBox>
-      <mesh name="wc-vent-recess" position={[0, 0, depth / 2 + 0.001]} scale={[width * 0.81, height * 0.64, 0.002]}
-        geometry={SHARED_BOX}>
+      </mesh>
+      <mesh name="wc-vent-bottom-shadow" position={[0, -height / 2 + 0.0025, depth / 2 + 0.001]}
+        scale={[width - 0.004, 0.005, 0.002]} geometry={SHARED_BOX}>
         <primitive object={shadow} attach="material" />
       </mesh>
-      {Array.from({ length: 7 }, (_, i) => (
-        <mesh key={i} name={"wc-vent-louver-" + i}
-          position={[0, (i - 3) * height * 0.083, depth / 2 + 0.004]}
-          scale={[width * 0.78, height * 0.057, 0.004]} geometry={SHARED_BOX} castShadow>
-          <primitive object={face} attach="material" />
-        </mesh>
-      ))}
-      <mesh position={[0, -height * 0.38, depth / 2 + 0.003]}
-        scale={[width * 0.88, 0.008, 0.005]} geometry={SHARED_BOX}>
+      <RoundedBox name="wc-vent-cover" args={[width - 0.002, height - 0.006, 0.006]}
+        radius={0.0015} smoothness={3} position={[0, 0.003, depth / 2 + 0.003]}
+        castShadow receiveShadow>
         <primitive object={face} attach="material" />
+      </RoundedBox>
+      <mesh name="wc-vent-small-mark" position={[0, -height * 0.39, depth / 2 + 0.0063]}
+        scale={[width * 0.085, 0.0018, 0.0006]} geometry={SHARED_BOX}>
+        <primitive object={shadow} attach="material" />
       </mesh>
     </group>
   );
 }
+
 
 /** Photo-inspired botanical staging, explicitly separate from the purchased
  * shelf's real bounding box and excluded from the shopping list. */

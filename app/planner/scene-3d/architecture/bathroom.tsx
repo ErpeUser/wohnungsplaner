@@ -34,55 +34,68 @@ export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> })
 
 export function WcFlushPlate({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const plate = getPlannerMaterial("metal-satin");
-  const rocker = getPlannerMaterial("white-matte");
+  const plate = getPlannerMaterial(item.materialId);
+  const gapMaterial = getPlannerMaterial("#aaa398");
+  const recessWidth = width * 0.73, recessHeight = height * 0.59;
+  const gap = Math.min(0.002, width * 0.009);
+  const available = recessWidth - 3 * gap;
+  const largeWidth = available * 0.66, smallWidth = available - largeWidth;
+  const left = -recessWidth / 2 + gap + largeWidth / 2;
+  const right = recessWidth / 2 - gap - smallWidth / 2;
   return (
     <group name={`wc-flush-plate-${item.source.id}`}>
-      <RoundedBox args={[width, height, depth]} radius={0.008} smoothness={3} castShadow receiveShadow>
+      <mesh name="wc-flush-face" scale={[width, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow>
         <primitive object={plate} attach="material" />
-      </RoundedBox>
-      {/* Internal proportions are estimated from the reference; the plate envelope is unchanged. */}
-      <mesh position={[-width * 0.125, 0, depth / 2 + 0.006]} scale={[width * 0.46, height * 0.56, 0.01]} geometry={SHARED_BOX}>
-        <primitive object={rocker} attach="material" />
       </mesh>
-      <mesh position={[width * 0.235, 0, depth / 2 + 0.006]} scale={[width * 0.24, height * 0.56, 0.01]} geometry={SHARED_BOX}>
-        <primitive object={rocker} attach="material" />
+      <mesh name="wc-flush-button-recess" position={[0, 0, depth / 2 + 0.0007]}
+        scale={[recessWidth, recessHeight, 0.0014]} geometry={SHARED_BOX}>
+        <primitive object={gapMaterial} attach="material" />
+      </mesh>
+      <mesh name="wc-flush-large-button" position={[left, 0, depth / 2 + 0.0025]}
+        scale={[largeWidth, recessHeight - gap * 2, 0.003]} geometry={SHARED_BOX} castShadow>
+        <primitive object={plate} attach="material" />
+      </mesh>
+      <mesh name="wc-flush-small-button" position={[right, 0, depth / 2 + 0.0025]}
+        scale={[smallWidth, recessHeight - gap * 2, 0.003]} geometry={SHARED_BOX} castShadow>
+        <primitive object={plate} attach="material" />
       </mesh>
     </group>
   );
 }
 
-
-
+/** The shaft is behind the tiled wall; only its plain framed service door is visible. */
 export function WcRevisionPanel({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const tile = getPlannerMaterial(item.materialId);
-  const panelGeometry = useTileBoxGeometry([width, height, depth]);
-  const doorGeometry = useTileBoxGeometry([width - 0.046, height - 0.046, 0.004]);
-  const frame = getPlannerMaterial("#c9bdb0");
-  const hinge = getPlannerMaterial("metal-satin");
+  const enamel = getPlannerMaterial(item.materialId);
+  const gap = getPlannerMaterial("#a49d92");
+  const latch = getPlannerMaterial("#9a9389");
+  const frame = Math.min(0.014, width * 0.045, height * 0.045);
+  const seam = 0.0015;
+  const innerWidth = width - frame * 2, innerHeight = height - frame * 2;
   return (
     <group name={`wc-revision-panel-${item.source.id}`}>
-      {/* Tiled wall-integrated service shaft: keep the original recess envelope. */}
-      <mesh scale={[width, height, depth]} geometry={panelGeometry} castShadow receiveShadow>
-        <primitive object={tile} attach="material" />
+      <mesh name="wc-service-hatch-frame" scale={[width, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow>
+        <primitive object={enamel} attach="material" />
       </mesh>
-      <mesh name="wc-service-hatch-frame" position={[0, 0, depth / 2 + 0.006]}
-        scale={[width - 0.028, height - 0.028, 0.008]} geometry={SHARED_BOX} castShadow>
-        <primitive object={frame} attach="material" />
+      <mesh name="wc-service-hatch-perimeter-gap" position={[0, 0, depth / 2 + 0.001]}
+        scale={[innerWidth, innerHeight, 0.002]} geometry={SHARED_BOX}>
+        <primitive object={gap} attach="material" />
       </mesh>
-      <mesh name="wc-service-hatch-door" position={[0, 0, depth / 2 + 0.011]}
-        scale={[width - 0.046, height - 0.046, 0.004]} geometry={doorGeometry} castShadow receiveShadow>
-        <primitive object={tile} attach="material" />
+      <mesh name="wc-service-hatch-door" position={[0, 0, depth / 2 + 0.0025]}
+        scale={[innerWidth - seam * 2, innerHeight - seam * 2, 0.003]} geometry={SHARED_BOX} receiveShadow>
+        <primitive object={enamel} attach="material" />
       </mesh>
-      <mesh name="wc-service-hatch-latch" position={[-width * 0.37, -height * 0.01, depth / 2 + 0.017]}
-        scale={[0.013, 0.013, 0.005]} geometry={SHARED_CYLINDER} rotation={[Math.PI / 2, 0, 0]}>
-        <primitive object={hinge} attach="material" />
+      <mesh name="wc-service-hatch-latch" position={[-width * 0.35, 0, depth / 2 + 0.0045]}
+        scale={[0.011, 0.001, 0.011]} geometry={SHARED_CYLINDER} rotation={[Math.PI / 2, 0, 0]}>
+        <primitive object={latch} attach="material" />
+      </mesh>
+      <mesh name="wc-service-hatch-latch-center" position={[-width * 0.35, 0, depth / 2 + 0.0055]}
+        scale={[0.0055, 0.001, 0.0055]} geometry={SHARED_CYLINDER} rotation={[Math.PI / 2, 0, 0]}>
+        <primitive object={enamel} attach="material" />
       </mesh>
     </group>
   );
 }
-
 
 
 export function Washbasin({ item }: { item: SceneObject<PlannerBuiltIn> }) {

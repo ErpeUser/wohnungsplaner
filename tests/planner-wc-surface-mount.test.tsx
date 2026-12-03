@@ -163,3 +163,25 @@ test("preserves confirmed mounting positions, already visible panels and isolate
     } finally { await model.dispose(); }
   }
 });
+
+
+test("mounts the smooth ventilation cover directly on the tiled rear wall", async () => {
+  const full = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "wc");
+  const vent = full.builtIns.find(item => item.catalogId === "wc-wall-ventilation")!;
+  const scene = { ...wcPanels(), builtIns: [vent] };
+  const model = await renderPanels(scene);
+  try {
+    const mount = model.scene.getObjectByName("wc-vent-mount") as Mesh;
+    const cover = model.scene.getObjectByName("wc-vent-cover") as Mesh;
+    expect(mount).toBeDefined();
+    expect(cover).toBeDefined();
+    expect(model.scene.getObjectByName("wc-vent-louver-0")).toBeUndefined();
+    const extent = extentAlong(mount, new Vector3(0, 0, 1));
+    const wall = scene.walls[0];
+    const front = wall.start.z + wall.thickness / 2;
+    expect(extent.max - front).toBeCloseTo(0.001, 6);
+    expect(extent.min).toBeLessThan(front);
+    const ray = new Raycaster(new Vector3(vent.position[0], vent.position[1], 4.8), new Vector3(0, 0, -1));
+    expect(ray.intersectObject(model.scene, true)[0].object).toBe(cover);
+  } finally { await model.dispose(); }
+});
