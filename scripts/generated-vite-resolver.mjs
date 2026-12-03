@@ -1,4 +1,4 @@
-// Shared Vite/Vitest package resolver for the disposable sibling workspace.
+// Shared Vite package resolver for the disposable sibling workspace.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 

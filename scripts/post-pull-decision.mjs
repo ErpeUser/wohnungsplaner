@@ -11,6 +11,7 @@ const buildPaths = [
   /^package(?:-lock)?\.json$/,
   /^serve-local\.mjs$/,
   /^sync-client-assets\.mjs$/,
+  /^scripts\/(?:workspace-|build\.mjs$|generated-vite-resolver\.mjs$|resolve-dependencies\.mjs$)/,
 ];
 
 const desktopPaths = [
@@ -38,13 +39,13 @@ export function classifyChangedFiles(changedFiles) {
   const extensionRefreshRequired = files.some((file) => matchesAny(extensionPaths, file));
   const desktopAssetsRequired = files.some((file) => matchesAny(desktopPaths, file));
   const buildRequired = files.some((file) => matchesAny(buildPaths, file)) || extensionRefreshRequired;
-  const browserSmokeRequired = files.some((file) => matchesAny(browserPaths, file));
+  const visualReviewRequired = files.some((file) => matchesAny(browserPaths, file));
   const extensionOnly = extensionRefreshRequired && files.every((file) => matchesAny(extensionPaths, file));
   const desktopRunRequired = desktopAssetsRequired || (buildRequired && !extensionOnly);
   const actions = [];
 
   if (buildRequired) actions.push('build');
-  if (browserSmokeRequired) actions.push('browser-smoke');
+  if (visualReviewRequired) actions.push('visual-review-required');
   if (desktopAssetsRequired) actions.push('desktop-assets');
   if (extensionRefreshRequired) actions.push('extension-refresh');
   if (desktopRunRequired) actions.push('desktop-update-and-run');
@@ -52,7 +53,7 @@ export function classifyChangedFiles(changedFiles) {
   return {
     changedFiles: files,
     buildRequired,
-    browserSmokeRequired,
+    visualReviewRequired,
     desktopAssetsRequired,
     desktopRunRequired,
     extensionRefreshRequired,

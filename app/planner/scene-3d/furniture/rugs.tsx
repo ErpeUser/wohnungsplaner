@@ -2,29 +2,21 @@ import { RoundedBox } from "@react-three/drei";
 import { getPlannerMaterial } from "../materials.ts";
 import { DetailStrip, SHARED_BOX, SHARED_CYLINDER, SHARED_SPHERE } from "./primitives.tsx";
 
-
-
-
-export function StandardWovenRug() {
-  const base = getPlannerMaterial("rug-woven");
-  const edge = getPlannerMaterial("rug-gala-beige-taupe");
+/** Unit bounds are scaled once by FurnitureInstance to the catalog dimensions. */
+export function StandardWovenRug({ materialId = "rug-woven" }: { materialId?: string }) {
+  const base = getPlannerMaterial(materialId);
   return (
     <group>
-      <RoundedBox args={[1, 0.018, 0.7]} radius={0.025} smoothness={3} position={[0, 0.012, 0]} receiveShadow>
+      <RoundedBox args={[1, 0.94, 1]} radius={0.025} smoothness={3} position={[0, 0.47, 0]} receiveShadow>
         <primitive object={base} attach="material" />
       </RoundedBox>
-      <mesh position={[0, 0.024, 0]} scale={[0.94, 0.006, 0.64]} geometry={SHARED_BOX} receiveShadow>
-        <primitive object={edge} attach="material" />
-      </mesh>
-      <DetailStrip position={[0, 0.031, -0.29]} scale={[0.9, 0.004, 0.012]} materialId="rug-gala-beige-taupe" />
-      <DetailStrip position={[0, 0.031, 0.29]} scale={[0.9, 0.004, 0.012]} materialId="rug-gala-beige-taupe" />
-      <DetailStrip position={[-0.44, 0.031, 0]} scale={[0.012, 0.004, 0.58]} materialId="rug-gala-beige-taupe" />
-      <DetailStrip position={[0.44, 0.031, 0]} scale={[0.012, 0.004, 0.58]} materialId="rug-gala-beige-taupe" />
+      <DetailStrip position={[0, 0.97, -0.48]} scale={[0.98, 0.06, 0.02]} materialId="rug-gala-beige-taupe" />
+      <DetailStrip position={[0, 0.97, 0.48]} scale={[0.98, 0.06, 0.02]} materialId="rug-gala-beige-taupe" />
+      <DetailStrip position={[-0.48, 0.97, 0]} scale={[0.02, 0.06, 0.94]} materialId="rug-gala-beige-taupe" />
+      <DetailStrip position={[0.48, 0.97, 0]} scale={[0.02, 0.06, 0.94]} materialId="rug-gala-beige-taupe" />
     </group>
   );
 }
-
-
 
 export function GalaShaggyRug() {
   const cream = getPlannerMaterial("rug-gala-cream");
@@ -87,8 +79,6 @@ export function GalaShaggyRug() {
   );
 }
 
-
-
 export function TemuWhiteShaggyRug() {
   const ivory = getPlannerMaterial("rug-temu-shaggy-white");
   const shadow = getPlannerMaterial("rug-temu-shaggy-shadow");
@@ -127,23 +117,20 @@ export function TemuWhiteShaggyRug() {
   );
 }
 
-
-
 export function TemuEasyLineRug({ materialId }: { materialId: string }) {
   const patternedFabric = getPlannerMaterial(materialId);
   return (
-    <group>
-      <RoundedBox args={[1, 0.18, 1]} radius={0.025} smoothness={6} position={[0, 0.72, 0]} receiveShadow>
-        <primitive object={patternedFabric} attach="material" dispose={null} />
-      </RoundedBox>
-      <RoundedBox args={[0.992, 0.1, 0.992]} radius={0.022} smoothness={6} position={[0, 0.88, 0]} castShadow receiveShadow>
-        <primitive object={patternedFabric} attach="material" dispose={null} />
-      </RoundedBox>
-    </group>
+    <RoundedBox
+      args={[1, 1, 1]}
+      radius={0.025}
+      smoothness={6}
+      position={[0, 0.5, 0]}
+      receiveShadow
+    >
+      <primitive object={patternedFabric} attach="material" dispose={null} />
+    </RoundedBox>
   );
 }
-
-
 
 /** Physical 25-mm pile and a 3-mm estimated backing, normalized to the catalog dimensions. */
 export function MargareteFellRug() {
@@ -213,8 +200,6 @@ export function TemuIvoryRabbitRug() {
   );
 }
 
-
-
 /** Flat, metric product with one complete ornament pattern (not a repeated fabric swatch).
  * Width/depth are scaled by the scene placement to exactly 250 × 180 cm.
  * The 20 mm representation is a visualization allowance, not manufacturer thickness. */
@@ -222,24 +207,14 @@ export function LivingIvoryGreigeRug() {
   const top = getPlannerMaterial("rug-temu-vintage-cream");
   const edge = getPlannerMaterial("rug-living-ivory-greige");
   return (
-    <group>
-      <RoundedBox args={[1, 0.55, 1]} radius={0.008} smoothness={4} position={[0, 0.275, 0]} receiveShadow>
-        <primitive object={edge} attach="material" />
-      </RoundedBox>
-      <mesh position={[0, 0.557, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[0.99, 0.99]} />
-        <primitive object={top} attach="material" />
-      </mesh>
-      {[-0.495, 0.495].map((z) => (
-        <mesh key={`vintage-rug-hem-z-${z}`} position={[0, 0.558, z]} scale={[0.99, 0.008, 0.007]} geometry={SHARED_BOX} receiveShadow>
-          <meshStandardMaterial color="#f0e9df" roughness={1} />
-        </mesh>
-      ))}
-      {[-0.495, 0.495].map((x) => (
-        <mesh key={`vintage-rug-hem-x-${x}`} position={[x, 0.558, 0]} scale={[0.007, 0.008, 0.99]} geometry={SHARED_BOX} receiveShadow>
-          <meshStandardMaterial color="#f0e9df" roughness={1} />
-        </mesh>
-      ))}
-    </group>
+    // One closed surface keeps the printed face stable at grazing angles.
+    // BoxGeometry's positive-Y group is the top; its UV covers the entire motif.
+    <mesh
+      name="living-vintage-rug"
+      position={[0, 0.5, 0]}
+      geometry={SHARED_BOX}
+      material={[edge, edge, top, edge, edge, edge]}
+      receiveShadow
+    />
   );
 }

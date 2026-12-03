@@ -1,15 +1,9 @@
 # AGENTS.md
-
-## Projektregeln
-
-- **Quelle:** Dieses Repository ist die einzige bearbeitbare Projektquelle. Arbeite ausschließlich auf `main`; keine Klone, Nebenbranches, Worktrees oder Pull Requests.
-- **Projektkontext:** Vor visuellen Änderungen `PROJECT_CONTEXT.md` lesen. Nutzerentscheidungen, offene Abnahmen und den Status nach bestätigten Änderungen dort aktuell halten; allgemeine Arbeitsregeln bleiben in dieser Datei.
-- **Generated:** `../Wohnungsplaner_Generated` ist nur für regenerierbare Abhängigkeiten, Builds, Tests, Browser-Artefakte, Caches, Logs und Reports. Keine Quelldateien dorthin kopieren. Keine Symlinks, Junctions oder generierten Output-Ordner im Quellprojekt.
-- **Setup:** Node.js 24+. Vor npm-Arbeiten `npm run workspace:prepare`; kein `npm install` oder `npm ci` im Quellordner. Die vorhandenen npm-Skripte und Resolver verwenden.
-- **Daten schützen:** Browserprofile und gespeicherte Wohnungspläne sind Nutzerdaten. Originalmodelle, Assets, Quellen und Lizenzen nicht ungeprüft löschen oder überschreiben. Die versionierte Startdatei `Wohnungsplaner starten.cmd` erhalten.
-- **Änderungen:** Klein und gezielt arbeiten. Vorher betroffene Module, Imports, Typen, Persistenz, Tests und – bei 2D/3D-Änderungen – Asset-Pfade prüfen. Asset-Änderungen samt Manifest/Sidecar konsistent halten.
-- **Prüfung:** Passende Modultests ausführen; als Standard `npm run workspace:test`, `npm run typecheck`, `npm run lint`, `npm run assets:check`, `npm run build`, `npm run privacy:check:strict` und `npm run git:policy`. Für größere/übergreifende Änderungen zusätzlich `npm run validate` und/oder `npm run quality:check`. Visuelle Änderungen mit einem bereits verfügbaren Browser prüfen; keine Browser-Binärdateien ohne Auftrag herunterladen.
-- **Git:** Vor lokaler Synchronisierung `npm run github:status`; `npm run github:sync` nur bei sauberem Arbeitsbaum. Nur beabsichtigte Dateien committen. Niemals Force-Push, `git reset --hard`, `git clean -fd`, `git checkout -- .`, blindes Merge oder automatisches Stash/Pop; Hooks nicht umgehen.
-- **Deployment:** `cloudbuild.yaml` baut und veröffentlicht über Google Cloud Build, Artifact Registry und Cloud Run. Docker bleibt auf entfernten Build-Workern; niemals Docker Desktop/Engine/WSL-Container lokal installieren. Secrets gehören außerhalb des Repositories in Secret Manager.
-- **Workflows:** Den bestehenden CI-Workflow wiederverwenden. Neue GitHub-Actions-Workflows nur bei echtem Bedarf und ausdrücklichem Auftrag anlegen.
-- **Ergebnis:** Tests, Commit, Cloud-Build und Live-Deployment getrennt bewerten. Änderungen erst als live melden, wenn der Deployment-Lauf erfolgreich ist und `https://wohnplaner.web.app/__codex/health` den erwarteten Commit bestätigt.
+- Nur dieses Repository auf `main` bearbeiten; keine Klone, Nebenbranches, Worktrees oder PRs. Vorher `git status`, `npm run github:status` und `PROJECT_CONTEXT.md` lesen.
+- Parallel nur unabhängige Dateien mit klarer Zuständigkeit bearbeiten; genau ein Koordinator integriert, installiert, baut, committet und synchronisiert. Workspace-Sperren nie umgehen; fremde Änderungen erhalten.
+- Vor Integration aktuellen Stand und Diff erneut prüfen; bei weitergezogenem `main` Änderungen neu abgleichen. Nur geprüfte Dateien committen, kein Force-Push, Hard-Reset, blindes Merge, Clean oder Auto-Stash; Hooks erhalten.
+- Node 24+; zuerst `npm run workspace:prepare`. Pakete, Builds und Reports nur nach `../Wohnungsplaner_Generated`; kein npm-Install im Quellordner, keine Links, kein lokales Docker.
+- Pläne, Browserprofile, Originalmodelle, Referenzen, Lizenzen und `Wohnungsplaner starten.cmd` erhalten. Branches/Worktrees erst nach nachgewiesener Integration und Sicherung entfernen.
+- Keine Tests oder Testframeworks hinzufügen. Änderungen mit `npm run validate`, `npm run build`, `npm run privacy:check:strict` und `npm run git:policy` prüfen; 2D/3D sichtbar mit vorhandenem Browser und Referenzen vergleichen.
+- Bestehenden CI-/Cloud-Build-Weg nutzen; unveränderliche Commit-Images, Secrets nur extern. Vor Veröffentlichung aktuellen `main` prüfen.
+- Fertig erst mit belegtem CI-/Cloud-Build-Erfolg, erwartetem `sourceCommit` unter `https://wohnplaner.web.app/__codex/health` und gleichem sauberem PC-/GitHub-Stand. `github:sync` nur sauber und FF-only; Nutzerabnahme getrennt in `PROJECT_CONTEXT.md` dokumentieren.

@@ -85,6 +85,22 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
   }, [providedStore, state.document, store]);
 
   useEffect(() => {
+    // localStorage writes are synchronous: finish a pending edit before the
+    // browser freezes or leaves the page instead of losing the debounce window.
+    const flush = () => store.getState().flushSave();
+    const flushWhenHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", flushWhenHidden);
+      flush();
+    };
+  }, [store]);
+
+  useEffect(() => {
     const onHistoryShortcut = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, select, textarea, [contenteditable='true']")) return;

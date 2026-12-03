@@ -5,6 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync, unlinkSy
 import path from 'node:path';
 import { projectRoot, generatedRoot, prepareWorkspace } from './workspace-setup.mjs';
 import { classifyChangedFiles } from './post-pull-decision.mjs';
+import { acquireWorkspaceLock } from './workspace-lock.mjs';
 
 const repo='ErpeUser/wohnungsplaner';
 const url='https://github.com/ErpeUser/wohnungsplaner.git';
@@ -17,28 +18,43 @@ const apply=process.argv.includes('--apply');
 
 prepareWorkspace();
 mkdirSync(reportDir,{recursive:true});
-function run(bin,args,allowFailure=false){
+const gitProgram = process.platform === 'win32' ? 'git.exe' : 'git';
+const ghProgram = process.platform === 'win32' ? 'gh.exe' : 'gh';
+function run(bin,args,allowFailure=false,timeout=120000){
   try{return execFileSync(bin,args,{
     cwd:projectRoot,encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe'],
-    timeout:120000,maxBuffer:16*1024*1024,
+    timeout,maxBuffer:16*1024*1024,
   }).trim();}
-  catch(error){if(allowFailure)return null;
+  catch(error){
+    if (error.code === 'ETIMEDOUT' || error.signal) acquireWorkspaceLock('interrupted child; inspect before retry');
+    if(allowFailure)return null;
     throw new Error(bin+' '+args.join(' ')+' failed: '+(error.stderr?.toString()||error.message));
   }
 }
-const git=(...a)=>run('git.exe',a);
-const gh=(...a)=>run('gh.exe',a);
-const npm=(...a)=>run(process.platform==='win32'?'npm.cmd':'npm',a);
+const git=(...a)=>run(gitProgram,a);
+const gh=(...a)=>run(ghProgram,a);
+function npm(...args) {
+  const candidates = [
+    process.env.npm_execpath,
+    path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+  ].filter(Boolean);
+  const cli = candidates.find(file => existsSync(file) && /npm-cli\.js$/i.test(file));
+  if (cli) return run(process.execPath, [cli, ...args], false, 600000);
+  if (process.platform !== 'win32') return run('npm', args, false, 600000);
+  // Only fixed script names are passed here; .cmd files need the command processor.
+  if (args.some(value => !/^[a-zA-Z0-9:_-]+$/.test(value))) throw new Error('Unsafe npm command argument');
+  return run('cmd.exe', ['/d', '/s', '/c', ['npm.cmd', ...args].join(' ')], false, 600000);
+}
 function ensureMetadata() {
   if(existsSync(gitPointer)&&lstatSync(gitPointer).isSymbolicLink())throw Error('Git metadata cannot be an NTFS link');
   if(existsSync(gitPointer)){
     const text=readFileSync(gitPointer,'utf8').trim();
     if(!text.toLowerCase().startsWith('gitdir:')||
-       !path.resolve(projectRoot,text.slice(7).trim()).toLowerCase().startsWith(gitDir.toLowerCase())){
+       path.resolve(projectRoot,text.slice(7).trim()).toLowerCase()!==gitDir.toLowerCase()){
       throw Error('Unrecognized existing .git metadata, refusing to replace it.');
     }
   }
-  const active=run('git.exe',['rev-parse','--git-dir'],true);
+  const active=run(gitProgram,['rev-parse','--git-dir'],true);
   if(!active) {
     // Regenerate separate .git state if Generated was deleted. No source files touched.
     if(existsSync(gitPointer) && !existsSync(gitDir)) {
@@ -49,12 +65,12 @@ function ensureMetadata() {
     mkdirSync(path.dirname(gitDir),{recursive:true});
     git('init','--initial-branch=main','--separate-git-dir',gitDir,projectRoot);
   }
-  const origin=run('git.exe',['remote','get-url','origin'],true);
+  const origin=run(gitProgram,['remote','get-url','origin'],true);
   if(origin && origin.replace(/\.git$/,'')!==url.replace(/\.git$/,'')) {
     throw Error('Git origin points to another repository. Refusing automatic replacement: '+origin);
   }
   if(!origin)git('remote','add','origin',url);
-  const hooks=run('git.exe',['config','--local','--get','core.hooksPath'],true);
+  const hooks=run(gitProgram,['config','--local','--get','core.hooksPath'],true);
   if(hooks && hooks.split(path.sep).join('/')!=='scripts/git-hooks') {
     throw Error('Existing Git hooksPath differs; refusing to replace security hooks: '+hooks);
   }
@@ -67,7 +83,7 @@ function setup() {
   ensureMetadata();
   git('fetch','--prune','origin','main');
   const remote=git('rev-parse','refs/remotes/origin/main');
-  const local=run('git.exe',['rev-parse','--verify','refs/heads/main'],true);
+  const local=run(gitProgram,['rev-parse','--verify','refs/heads/main'],true);
   if(!local){
     git('update-ref','refs/heads/main',remote);
     // Populate the index only; do NOT checkout, reset, or alter any source file.
@@ -150,9 +166,9 @@ function runPostPullActions(previousCommit,currentCommit,changedFiles){
         '-File',path.join(projectRoot,'scripts','refresh-desktop-assets.ps1')]);
       report.results.push({action:'desktop-assets',status:'passed',destination:'../Wohnungsplaner_Generated/desktop'});
     }
-    if(decision.browserSmokeRequired){
-      npm('run','test:browser');
-      report.results.push({action:'browser-smoke',status:'passed'});
+    if(decision.visualReviewRequired){
+      report.results.push({action:'visual-review',status:'review-required',
+        note:'Open the updated local page and inspect 2D/3D with the existing browser.'});
     }
     if(decision.extensionRefreshRequired){
       report.results.push({action:'extension-refresh',status:'review-required',
@@ -175,6 +191,7 @@ function runPostPullActions(previousCommit,currentCommit,changedFiles){
     throw error;
   }
 }
+const release = acquireWorkspaceLock('github:' + command);
 try{
   if(apply)throw Error('--apply is disabled: review PR content and merge manually via GitHub after checks.');
   const metadata=setup();
@@ -205,7 +222,7 @@ try{
       const previousCommit=local;
       git('merge','--ff-only','refs/remotes/origin/main');
       const currentCommit=git('rev-parse','HEAD');
-      const changedFiles=currentCommit===previousCommit?[]:git('diff','--name-only',`${previousCommit}..${currentCommit}`)
+      const changedFiles=currentCommit===previousCommit?[]:git('diff','--no-renames','--name-only',`${previousCommit}..${currentCommit}`)
         .split(/\r?\n/).filter(Boolean);
       const postPull=runPostPullActions(previousCommit,currentCommit,changedFiles);
       snapshot('sync-success',{mergedPrs:[],
@@ -218,4 +235,6 @@ try{
   console.error(message);
   writeFileSync(path.join(reportDir,'error.txt'),new Date().toISOString()+'\n'+message+'\n');
   process.exitCode=1;
+}finally{
+  release();
 }

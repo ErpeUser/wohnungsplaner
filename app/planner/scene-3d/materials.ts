@@ -6,7 +6,7 @@ import {
 import { RECIPES, TEXTURES, TILE_TEXTURES, fallbackRecipe } from "./materials/recipes.ts";
 import { createWcPaperHolderWoodTexture } from "./wc-paper-holder-photo.ts";
 import { createBathHookStyle2WoodTexture } from "./bath-hook-style2-photo.ts";
-import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadMargaretePileTexture, loadOakParquetTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
+import { asBumpMap, createBathroomWaffleTexture, createShowerCurtainTextileTexture, loadBalconyFloorTexture, loadCashmereVinylTexture, loadChairChenilleTexture, loadComparisonTabletopTexture, loadComparisonWoodTexture, loadConcreteTexture, loadEpoxyFloorTexture, loadKitchenWalnutBacksplashTexture, loadScoutOakTexture, loadKitchenWorktopTexture, loadMacaronMilkCoffeeWallpaperTexture, loadMargaretePileTexture, loadOakParquetTexture, loadPlannerTexture, loadPlannerTileTexture, loadProductCeramicTexture, loadProductGrainTexture, loadProductLacquerTexture, loadProductLeafTexture, loadProductPebbleTexture, loadProductPileTexture, loadProductWeaveTexture, loadProductWoodTexture, loadVintageBeigeFabricWallpaperTexture, loadVintageBrownFabricWallpaperTexture, loadWcShelfOakTexture, loadWcWallboardProductTexture } from "./materials/texture-factory.ts";
 export { PLANNER_TEXTURE_READY_EVENT } from "./materials/texture-factory.ts";
 
 
@@ -59,7 +59,16 @@ export function getPlannerMaterial(materialId: string): MeshStandardMaterial {
     const backsplashTexture = loadKitchenWalnutBacksplashTexture();
     material.map = backsplashTexture;
     material.bumpMap = asBumpMap(backsplashTexture);
-    material.bumpScale = 0.004;
+    material.bumpScale = 0.00035;
+    material.color.set("#ffffff");
+    material.needsUpdate = true;
+  } else if (materialId === "scout-oak") {
+    const oak = loadScoutOakTexture();
+    material.map = oak;
+    material.bumpMap = asBumpMap(oak);
+    // Melamine oak decor is a shallow finish, not deeply carved timber.
+    material.bumpScale = 0.00045;
+    material.color.set("#ffffff");
     material.needsUpdate = true;
   } else if (materialId === "kitchen-worktop-black") {
     const worktopTexture = loadKitchenWorktopTexture();

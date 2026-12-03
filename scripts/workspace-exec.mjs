@@ -2,17 +2,20 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { acquireWorkspaceLock } from './workspace-lock.mjs';
 import {
   ensureDependencies, projectRoot, dependencyRoot, workspaceEnvironment,
-  collectOutputs, cleanupSourceCaches,
+  cleanupSourceCaches,
 } from './workspace-setup.mjs';
 
-ensureDependencies();
 const [command,...args]=process.argv.slice(2);
+const runtimeOnly = (command === 'node' && ['serve-local.mjs', 'scripts/visual-dev.mjs'].includes(args[0])) ||
+  (command === 'vinext' && ['dev', 'start'].includes(args[0]));
+const release = runtimeOnly ? () => {} : acquireWorkspaceLock(command + ' ' + args[0]);
+ensureDependencies();
 const cli={
   node:null,
   vinext:'vinext/dist/cli.js',
-  vitest:'vitest/vitest.mjs',
   eslint:'eslint/bin/eslint.js',
   tsc:'typescript/bin/tsc',
 };
@@ -27,17 +30,14 @@ const env={
 const child=spawn(process.execPath,command==='node'?args:[program,...args],{
   cwd:projectRoot,env,stdio:'inherit',windowsHide:false,
 });
-child.once('error',err=>{console.error(err);process.exitCode=1;});
+child.once('error',err=>{console.error(err);process.exitCode=1;release();});
 child.once('exit',(code,signal)=>{
   process.exitCode=code??(signal?1:0);
   try {
-    if(command==='vinext' && args[0]==='dev') {
-      console.log('COLLECTED_AFTER_DEV='+collectOutputs().join(','));
-    }
-    const removed=cleanupSourceCaches();
+    const removed=runtimeOnly ? [] : cleanupSourceCaches();
     if(removed.length)console.log('SOURCE_CACHES_CLEANED='+removed.join(','));
   } catch(error) {
     console.error('Source cache cleanup refused:',error);
     process.exitCode=1;
-  }
+  } finally { release(); }
 });

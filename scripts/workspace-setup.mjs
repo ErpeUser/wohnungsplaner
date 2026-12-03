@@ -8,12 +8,13 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { acquireWorkspaceLock } from './workspace-lock.mjs';
 
 export const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const generatedRoot = path.resolve(projectRoot, '..', 'Wohnungsplaner_Generated');
 export const dependencyRoot = path.join(generatedRoot, 'dependencies', 'node_modules');
 const requiredSources = [
-  'app', 'models', 'public', 'scripts', 'tests', 'worker',
+  'app', 'models', 'public', 'scripts', 'worker',
   'package.json', 'package-lock.json', 'vite.config.ts',
   'tsconfig.json', 'serve-local.mjs', 'start-wohnungsplaner.ps1',
 ];
@@ -57,7 +58,6 @@ export function workspacePath(rel) {
 }
 export function workspaceEnvironment() {
   return {
-    PLAYWRIGHT_BROWSERS_PATH: workspacePath('downloads/playwright'),
     npm_config_cache: workspacePath('cache/npm'),
     TEMP: workspacePath('tmp'),
     TMP: workspacePath('tmp'),
@@ -68,7 +68,7 @@ export function prepareWorkspace() {
   assertSafeRoots();
   for (const sub of [
     'dependencies','build','cache/npm','cache/vite','cache/wrangler','agents',
-    'docs','downloads/playwright','logs/local','reports/artifacts','tmp','tools','desktop',
+    'docs','logs/local','reports/artifacts','tmp','tools','desktop',
     'git',
   ]) mkdirSync(workspacePath(sub), { recursive: true });
   const guide = workspacePath('README-LOESCHBAR.txt');
@@ -96,9 +96,17 @@ function dependencySignature() {
   return digest(JSON.stringify(tracked) + ':' + readFileSync(path.join(projectRoot,'package-lock.json'),'utf8'));
 }
 export function ensureDependencies(force=false) {
+  const release = acquireWorkspaceLock('dependency preparation');
+  try { return installDependencies(force); }
+  catch (error) {
+    if (error.code === 'ETIMEDOUT' || error.signal) acquireWorkspaceLock('interrupted package install; inspect before retry');
+    throw error;
+  } finally { release(); }
+}
+function installDependencies(force) {
   prepareWorkspace();
   const installed = ['vinext/dist/cli.js','typescript/bin/tsc',
-    'vitest/vitest.mjs','eslint/bin/eslint.js','@playwright/test/cli.js'];
+    'eslint/bin/eslint.js'];
   const stamp = workspacePath('cache/dependency-lock.sha256');
   const signature = dependencySignature();
   if (!force && existsSync(stamp) &&
@@ -161,16 +169,6 @@ export function collectOutputs() {
      !existsSync(outputPackage))writeFileSync(outputPackage,'{"type":"module"}\n');
   return moved;
 }
-export function ensurePlaywrightBrowsers() {
-  ensureDependencies();
-  const base=workspacePath('downloads/playwright');
-  if(readdirSync(base).some(n=>/^chromium_headless_shell-\d+$/.test(n)))return false;
-  execFileSync(process.execPath,[path.join(dependencyRoot,'@playwright','test','cli.js'),'install','chromium'],{
-    cwd:projectRoot,env:{...process.env,...workspaceEnvironment()},
-    windowsHide:true,stdio:'inherit',timeout:600000,
-  });
-  return true;
-}
 // Remove only known *regenerated* caches that misbehaving third-party tools
 // occasionally emit beside sources. Never delete a populated real npm install,
 // unexpected directories, or user data.
@@ -218,12 +216,11 @@ if (process.argv[1] && path.resolve(process.argv[1])===fileURLToPath(import.meta
   if(mode==='prepare')prepareWorkspace();
   else if(mode==='ensure')ensureDependencies();
   else if(mode==='install')ensureDependencies(true);
-  else if(mode==='browsers')ensurePlaywrightBrowsers();
   else if(mode==='collect')console.log('COLLECTED='+collectOutputs().join(','));
   else if(mode==='doctor' || mode==='where'){
     prepareWorkspace();
     const result=inspectWorkspace();
     console.log(JSON.stringify(result,null,2));
     if(!result.ready)process.exitCode=1;
-  }else throw new Error('Use: prepare | ensure | install | browsers | collect | doctor | where');
+  }else throw new Error('Use: prepare | ensure | install | collect | doctor | where');
 }

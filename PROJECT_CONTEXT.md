@@ -18,7 +18,6 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 - Gestaltungsziel: Die echte Produkt-Silhouette nach Produktfotos treffen – breite, weich gerundete Polsterschale mit integrierten Armlehnen, breiter Rückenlehne und leicht abgesenkter Mitte der oberen Kontur. Die Form ist wichtiger als zusätzliche Ziernähte. Chenille-Farbton, Maße, Sitzhöhe und schwarzer Tellerfuß nicht ohne Auftrag verändern.
 - Relevanter 3D-Code: `app/planner/scene-3d/furniture/chairs.tsx` (`KaleoArmchair`, Kaleo-Zweig von `ChairUpholstery`, `KaleoDiscBase`).
 - Relevanter 2D-Code: Kaleo-Symbol in `app/planner/plan-2d/furniture-layer.tsx`.
-- Vorhandene Prüfungen: `tests/planner-chair-chenille.test.tsx`, `tests/planner-model-fidelity.test.tsx`, `tests/planner-chair-comparison.test.ts` und `tests/planner-workspace.test.tsx`.
 - Verlauf: Commit `6d54dda` verfeinerte zuerst Polsterung/Nähte; danach meldete der Nutzer, dass die Stühle weiterhin gleich aussahen. Commit `70ccc68` verbreiterte daraufhin die Kaleo-Schale/obere Rückenlehne und änderte zusätzlich das 2D-Symbol.
 - **Status:** Die gezielte Formüberarbeitung ist im Code vorhanden und wurde laut damaligem Verlauf deployed. Eine ausdrückliche visuelle Abnahme durch den Nutzer nach der zweiten Formänderung ist nicht dokumentiert. Bei Wiederaufnahme zuerst aktuelle Live-Ansicht und Referenz vergleichen; nicht bloß Nähte nacharbeiten.
 
@@ -32,7 +31,7 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 - Nach erneuter Nutzerkorrektur am 03.12.2026: 2D-Grundfarbe `#9b7f63`; alle zwölf Atlasfarben einheitlich um RGB (+5, +4, −3) angepasst. Dielenlayout und Maserung unverändert; Farbstatistik-Test entsprechend präzisiert.
 - Vorherige Farbfeinkorrektur live bestätigt: Commit `ffc3f9f` (Cloud Build `e8b9b797`, Revision `wohnungsplaner-00104-ziv`); der nachfolgende Sicherheitscommit `c0ee453` wurde ebenfalls erfolgreich ausgeliefert.
 - Gewählte Gold-Kupfereiche: 2D-Grundfarbe `#C88C4C`; alle zwölf Atlasfarben gegenüber `#9b7f63` exakt gemäß Vorschau um RGB (+45, +13, −23) verschoben. Alle 2.097.152 Atlaspixel geprüft, keine abgeschnittenen Farbkanäle; Dielenlayout und 2D-/3D-Atlas-Zuordnung unverändert.
-- **Status:** Neue Farbvariante im Code; Deployment und visuelle Nutzerabnahme noch zu bestätigen.
+- **Status:** Gold-Kupfereiche live bestätigt: Commit `cd53f01`, Cloud Build `2285ecd4-aa71-4667-8b4a-b45b4383cc41`, Revision `wohnungsplaner-00110-cuf`. Die ausdrückliche visuelle Nutzerabnahme bleibt offen.
 
 ## 3. Weitere bekannte visuelle Anforderungen
 
@@ -42,3 +41,23 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 ## Pflege
 
 Neue konkrete Nutzerwünsche, Korrekturen und noch offene visuelle Abnahmen hier knapp ergänzen. Nach bestätigter Live- und Nutzerabnahme Status aktualisieren; erledigte Punkte nicht löschen, sondern als abgeschlossen kennzeichnen, wenn sie für spätere Regressionen relevant bleiben.
+
+## 4. Konsolidierung vom 03.12.2026
+
+- Nutzerauftrag: Tests und Testframeworks entfernen; Quellen auf `main` konsolidieren; PC und GitHub synchronisieren; CI, Cloud Build und sichtbare 2D-/3D-Darstellung getrennt nachweisen.
+- Parallelbetrieb: unabhängige Dateizuständigkeiten, ein Integrator, atomare Workspace-Sperre für Git-/Installations-/Buildvorgänge; keine automatischen Resets oder Stashes.
+- Veröffentlichung: Anwendung und Assets im gleichen unveränderlichen Commit-Image. Kein veränderlicher Live-Asset-Zeiger; ältere Builds dürfen keinen neueren Stand überlagern.
+- Statische Prüfungen und echter Produktionsbuild bleiben erhalten. Modell- und UI-Abnahme erfolgt sichtbar im vorhandenen Browser; eine Nutzerabnahme wird erst nach Rückmeldung eingetragen.
+
+## 4. Konsolidierung und Darstellungsreparaturen – 03.12.2026
+
+- Nutzerauftrag: Tests und Testframeworks vollständig entfernen; Build-, Typ-, Lint-, Asset-, Datenschutz- und sichtbare Browserprüfung behalten. Nur `main`, ein koordinierter Schreib-/Build-/Sync-Prozess.
+- Alle 43 in den Screenshots erkennbaren Commits sind Vorfahren von `cd53f01`; ihre betroffenen Produktdateien sind erhalten oder später weiterentwickelt. Rote historische Checks bedeuten keinen verlorenen Commit.
+- Der lokale WOLTU-WC-Wandboard-Versuch wird gesichert, aber nicht über die dokumentierte aktuelle Simple-Auswahl und die neuere WC-Persistenzkorrektur gelegt.
+- Teppiche: alle Bodenbeläge unter Möbeln in 2D; Vintage-Motiv priorisieren; 3D-Maße nur einmal skalieren, geschlossene bodenliegende Geometrie statt schwebender oder fast deckungsgleicher Flächen.
+- SCOUT: Außenmaße 60 × 56 × 34 cm beziehungsweise 63 × 191 × 24 cm erhalten. Kaschmir/Evoak, offene Regalfächer, profilierte Fronten, passende Griffposition und Siphonausschnitt anhand der hinterlegten Produktbilder; innere Brett- und Ausschnittmaße bleiben geschätzt.
+- Küchenrückwand: beide Renderpfade verwenden dieselbe Komponente mit metrischer horizontaler Holzmaserung. Badspiegel: Ø 60 cm, Raumreflexion und rückwärtiger Lichtkranz nach Referenzbild.
+- Reproduzierter 3D-Fehler: Nach Raumwechsel unzentrierte Tisch-/Küchen-/Sofageometrie, nach vollständigem Reload korrekt. Canvas-Lebensdauer pro Raum trennen; keine vermeintliche Formkorrektur an korrekt aufgebauten Möbeln vornehmen.
+- Weitere Reparaturen: Textur-Uploads erst nach Bildankunft, sichere Autosave-Abgabe beim Verlassen, GLTF-Material-Cleanup, stabiler Wandschnitt und begrenzte Gehbewegung nach längerer Pause.
+- Cloud Build veröffentlicht App und Assets im selben unveränderlichen Commit-Image. Alte separate Live-Asset-Zeiger werden nicht weiter angewendet; veraltete Builds dürfen keinen neuen Stand überschreiben.
+- **Abnahme:** Änderungen mit Build und sichtbarem Raumwechsel prüfen; technische Live-Bestätigung und ausdrückliche Nutzerabnahme getrennt bewerten.

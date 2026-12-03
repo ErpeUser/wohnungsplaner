@@ -439,9 +439,10 @@ function planObjectLabel(item: PlanObjectDescriptor) {
 function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "hall-tejo-bronze-pillow") return "#96734e";
   if (catalogId === "floor-zone-kitchen") return "#e8e7e2";
-  if (catalogId === "living-slat-wall" || catalogId === "kitchen-backsplash-oak") return "#98613a";
+  if (catalogId === "living-slat-wall") return "#98613a";
+  if (catalogId === "kitchen-backsplash-oak") return "#cead80";
   if (catalogId === "living-moss-panel") return "#9a8668";
-  if (catalogId === "bath-basin-cabinet-scout" || catalogId === "bath-washer-cabinet-scout") return "#cfc3b2";
+  if (catalogId === "bath-basin-cabinet-scout" || catalogId === "bath-washer-cabinet-scout") return "#c8c0b6";
   if (catalogId === "zimmer1-desk-mirror") return "#cbdadd";
   if (catalogId === "wc-paper-holder") return "#bd9268";
   if (catalogId === "wc-artisan-wallboard-80") return "#aa956f";

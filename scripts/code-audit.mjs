@@ -3,8 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync, execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { acquireWorkspaceLock } from './workspace-lock.mjs';
 import { prepareWorkspace, ensureDependencies, projectRoot, workspacePath, dependencyRoot } from './workspace-setup.mjs';
 
+const release = acquireWorkspaceLock('code audit');
 prepareWorkspace();
 ensureDependencies();
 const toolsRoot = workspacePath('tools/code-audit');
@@ -45,20 +47,19 @@ writeFileSync(knipConfig,JSON.stringify({
     'app/page.tsx','app/layout.tsx','app/dev/**/*.{ts,tsx}',
     'scripts/cloudbuild-plan.mjs','scripts/pre-push-check.mjs','scripts/desktop-runtime.mjs','scripts/github-workflow.mjs',
     'scripts/post-pull-decision.mjs',
-    'scripts/visual-run.mjs','scripts/workspace-setup.mjs',
+    'scripts/build.mjs','scripts/workspace-lock.mjs','scripts/workspace-setup.mjs',
     'scripts/security-audit.mjs','scripts/workspace-inventory.mjs','scripts/workspace-exec.mjs',
-    // Loaded by NODE_OPTIONS and Playwright webServer: dynamic, but genuinely in use.
-    'scripts/resolve-dependencies.mjs','scripts/visual-server.mjs',
+    // Loaded by NODE_OPTIONS: dynamic, but genuinely in use.
+    'scripts/resolve-dependencies.mjs',
     'scripts/check-*.mjs','scripts/launch-desktop.ps1','scripts/refresh-desktop-assets.ps1',
     'scripts/crawl-chair-sources.mjs','scripts/crawl-table-sources.mjs',
     'scripts/generate-planner-assets.mjs','scripts/prepare-planner-asset.mjs',
-    'scripts/visual-cloud-preflight.mjs','scripts/visual-dev.mjs',
+    'scripts/visual-dev.mjs',
     'worker/index.ts','serve-local.mjs','sync-client-assets.mjs',
-    'vite.config.ts','vitest.config.ts','playwright.config.ts',
-    'tests/**/*.{ts,tsx,mjs}',
+    'vite.config.ts',
   ],
   project:['app/**/*.{ts,tsx}','worker/**/*.{ts,tsx}','scripts/**/*.{js,mjs}',
-           'tests/**/*.{ts,tsx,mjs}','*.{js,mjs,ts,tsx}'],
+           '*.{js,mjs,ts,tsx}'],
   ignore:['Wohnungsplaner_Generated/**','node_modules/**','dist/**','.next/**','.vinext/**',
           'artifacts/**','.local/**','models/**','public/**'],
 },null,2)+'\n');
@@ -88,7 +89,9 @@ run('eslint',process.execPath,[path.join(dependencyRoot,'eslint/bin/eslint.js'),
     '--import='+pathToFileURL(path.join(projectRoot,'scripts','resolve-dependencies.mjs')).href]
     .filter(Boolean).join(' '),
 });
-results.checks.coverage='Run npm run test:coverage for V8 coverage; browser test via npm run visual:check -- --model=<ID>.';
+results.visualReview='Inspect the changed 2D/3D views in the existing browser; static analysis does not prove visual fidelity.';
 writeFileSync(path.join(output,'summary.json'),JSON.stringify(results,null,2)+'\n');
 if(results.checks.typescript.exitCode!==0||results.checks.eslint.exitCode!==0)process.exitCode=1;
 console.log('RESULT='+path.join(output,'summary.json'));
+
+release();

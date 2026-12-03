@@ -2,7 +2,8 @@
 import { useEffect, useMemo } from 'react';
 import { DoubleSide, Shape } from 'three';
 import { floorTextureRepeat } from '../plan-2d/interior-plan-geometry.ts';
-import { getPlannerMaterial, PLANNER_TEXTURE_READY_EVENT } from './materials.ts';
+import { getPlannerMaterial } from './materials.ts';
+import { clonePlannerTexture, requestPlannerTextureUpload } from './materials/texture-factory.ts';
 import type { SceneFloor } from './scene-model.ts';
 
 /** Floor UVs are metre coordinates; do not multiply by the room size again. */
@@ -19,28 +20,22 @@ export function InteriorFloor({ floor }: { floor: SceneFloor }) {
     result.name = `${source.name}-${floor.id}-metre-uv`;
     const repeat = floorTextureRepeat(floor.materialId);
     if (source.map) {
-      result.map = source.map.clone();
+      result.map = clonePlannerTexture(source.map);
       if (repeat) result.map.repeat.set(...repeat);
-      result.map.needsUpdate = true;
     }
     if (source.bumpMap) {
-      result.bumpMap = source.bumpMap === source.map ? result.map : source.bumpMap.clone();
+      result.bumpMap = source.bumpMap === source.map ? result.map : clonePlannerTexture(source.bumpMap);
       if (result.bumpMap) {
         if (repeat) result.bumpMap.repeat.set(...repeat);
-        result.bumpMap.needsUpdate = true;
       }
     }
     result.side = DoubleSide;
     return result;
   }, [floor.id, floor.materialId]);
   useEffect(() => {
-    const ready = () => {
-      if (material.map) material.map.needsUpdate = true;
-      if (material.bumpMap) material.bumpMap.needsUpdate = true;
-    };
-    window.addEventListener(PLANNER_TEXTURE_READY_EVENT, ready);
+    requestPlannerTextureUpload(material.map);
+    requestPlannerTextureUpload(material.bumpMap);
     return () => {
-      window.removeEventListener(PLANNER_TEXTURE_READY_EVENT, ready);
       material.map?.dispose();
       if (material.bumpMap !== material.map) material.bumpMap?.dispose();
       material.dispose();

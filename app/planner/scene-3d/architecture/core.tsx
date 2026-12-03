@@ -26,7 +26,7 @@ import { getPlannerMaterial } from "../materials";
 import type { SceneModel, SceneObject, SceneWall, SceneWallSegment } from "../scene-model";
 VORRAUM_PLANT_TEXTURE.colorSpace = SRGBColorSpace;
 VORRAUM_PLANT_TEXTURE.flipY = false;
-VORRAUM_PLANT_TEXTURE.needsUpdate = true;
+if (VORRAUM_PLANT_TEXTURE.image) VORRAUM_PLANT_TEXTURE.needsUpdate = true;
 
 export function PlannerArchitecture({
   scene,

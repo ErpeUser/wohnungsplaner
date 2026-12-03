@@ -1,17 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const assetRoot = 'public/planner-assets/';
-const skipPrefixes = ['.github/', 'docs/'];
-const fullPrefixes = [
-  'app/', 'worker/', 'models/', 'scripts/', 'tests/',
-  'package.json', 'package-lock.json', 'serve-local.mjs', 'sync-client-assets.mjs',
-  'vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'tsconfig',
-  'Dockerfile', 'cloudbuild.yaml', '.dockerignore', 'AGENTS.md', 'README.md',
-];
 const runtimeFiles = new Set(['serve-local.mjs', 'scripts/resolve-dependencies.mjs']);
 
 function normalizePath(value) {
@@ -22,72 +14,26 @@ function uniquePaths(changedFiles) {
   return [...new Set((changedFiles ?? []).map(normalizePath).filter(Boolean))];
 }
 
-function canonicalValue(value) {
-  if (Array.isArray(value)) return value.map(canonicalValue);
-  if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value)
-    .filter(([key]) => !['sha256', 'byteLength', 'generatedBy', 'version'].includes(key))
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([key, child]) => [key, canonicalValue(child)]));
-}
-
-function sameAssetIdentity(previousManifest, currentManifest) {
-  if (!previousManifest || !currentManifest) return false;
-  return JSON.stringify(canonicalValue(previousManifest)) === JSON.stringify(canonicalValue(currentManifest));
-}
-
-function isAssetOnlyFile(file) {
-  return file.startsWith(assetRoot) || file === 'app/planner/scene-3d/asset-revisions.json';
-}
-
 function isSkipFile(file) {
-  return skipPrefixes.some((prefix) => file.startsWith(prefix)) ||
-    file === 'README.md' || file === 'AGENTS.md' || file === 'PROJECT_CONTEXT.md' || file.startsWith('tests/');
+  return file.startsWith('.github/') || file.startsWith('docs/') ||
+    file === 'README.md' || file === 'AGENTS.md' || file === 'PROJECT_CONTEXT.md';
 }
 
-function isFullFile(file) {
-  return fullPrefixes.some((prefix) => file === prefix || file.startsWith(prefix));
-}
-
-export function classifyDeployment({
-  changedFiles = [],
-  previousManifest = null,
-  currentManifest = null,
-  previousImageAvailable = true,
-} = {}) {
+export function classifyDeployment({ changedFiles = [], previousImageAvailable = true } = {}) {
   const files = uniquePaths(changedFiles);
-  if (!files.length || files.every(isSkipFile)) {
+  const productionFiles = files.filter(file => !isSkipFile(file));
+  if (!productionFiles.length) {
     return { mode: 'skip', changedFiles: files, reason: 'No production files changed.', requiresAssetCheck: false };
   }
-  if (files.every((file) => runtimeFiles.has(file))) {
-    if (!previousImageAvailable) {
-      return { mode: 'full', changedFiles: files, reason: 'Runtime base image is unavailable.', requiresAssetCheck: true };
-    }
+  if (previousImageAvailable && productionFiles.every(file => runtimeFiles.has(file))) {
     return { mode: 'runtime', changedFiles: files, reason: 'Only the production server runtime changed.', requiresAssetCheck: false };
   }
-  if (files.some(isFullFile)) {
-    return { mode: 'full', changedFiles: files, reason: 'Application, source, configuration, or deployment files changed.', requiresAssetCheck: true };
-  }
-  if (files.every(isAssetOnlyFile) && sameAssetIdentity(previousManifest, currentManifest)) {
-    return { mode: 'asset-live', changedFiles: files, reason: 'Only existing asset bytes or their hashes changed.', requiresAssetCheck: true };
-  }
-  if (files.every(isAssetOnlyFile)) {
-    return { mode: 'asset-live', changedFiles: files, reason: 'Only planner assets or their manifest changed.', requiresAssetCheck: true };
-  }
-  return { mode: 'full', changedFiles: files, reason: 'Asset structure or deployment metadata changed.', requiresAssetCheck: true };
+  return { mode: 'full', changedFiles: files, reason: 'Build application and assets together in the source commit image.', requiresAssetCheck: true };
 }
 
 function git(...args) {
   const executable = process.platform === 'win32' ? 'git.exe' : 'git';
   return execFileSync(executable, args, { cwd: projectRoot, encoding: 'utf8', windowsHide: true }).trim();
-}
-
-function readGitJson(ref, file) {
-  try {
-    const executable = process.platform === 'win32' ? 'git.exe' : 'git';
-    return JSON.parse(execFileSync(executable, ['show', `${ref}:${file}`], { cwd: projectRoot, encoding: 'utf8' }));
-  }
-  catch { return null; }
 }
 
 async function readGithubJson(url) {
@@ -106,25 +52,15 @@ async function classifyFromGithub(commit) {
   const repository = process.env.DEPLOY_REPOSITORY || 'ErpeUser/wohnungsplaner';
   const commitInfo = await readGithubJson(`https://api.github.com/repos/${repository}/commits/${commit}`);
   const parent = commitInfo.parents?.[0]?.sha;
-  const changedFiles = (commitInfo.files ?? []).map((file) => file.filename);
-  if (!parent || !changedFiles.length) throw new Error('GitHub commit history is incomplete');
-  let previousManifest = null;
-  try {
-    const response = await fetch(`https://raw.githubusercontent.com/${repository}/${parent}/public/planner-assets/manifest.json`);
-    if (response.ok) previousManifest = await response.json();
-  } catch {
-    previousManifest = null;
+  if (!parent || !Array.isArray(commitInfo.files) || commitInfo.files.length >= 300) {
+    throw new Error('GitHub commit history is incomplete');
   }
-  const currentManifest = JSON.parse(readFileSync(path.join(projectRoot, 'public', 'planner-assets', 'manifest.json'), 'utf8'));
-  return {
-    parent,
-    plan: classifyDeployment({
-      changedFiles,
-      previousManifest,
-      currentManifest,
-      previousImageAvailable: process.env.BASE_IMAGE_AVAILABLE !== 'false',
-    }),
-  };
+  const changedFiles = commitInfo.files.flatMap(file =>
+    [file.filename, ...(file.previous_filename ? [file.previous_filename] : [])]);
+  return { parent, plan: classifyDeployment({
+    changedFiles,
+    previousImageAvailable: process.env.BASE_IMAGE_AVAILABLE !== 'false',
+  }) };
 }
 
 // Production must compare against the code that is actually serving traffic,
@@ -186,11 +122,9 @@ async function main() {
     plan = await classifyFromLive(commit);
     resolvedParent = plan.baseCommit ?? parent;
   } else try {
-    const changedFiles = git('diff', '--name-only', parent, commit).split(/\r?\n/).filter(Boolean);
+    const changedFiles = git('diff', '--no-renames', '--name-only', parent, commit).split(/\r?\n/).filter(Boolean);
     plan = classifyDeployment({
       changedFiles,
-      previousManifest: readGitJson(parent, 'public/planner-assets/manifest.json'),
-      currentManifest: readGitJson(commit, 'public/planner-assets/manifest.json'),
       previousImageAvailable: process.env.BASE_IMAGE_AVAILABLE !== 'false',
     });
   } catch {

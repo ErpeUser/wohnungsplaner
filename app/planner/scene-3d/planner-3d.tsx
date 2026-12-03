@@ -66,12 +66,14 @@ export function Planner3D({
   const scene = useMemo(() => createSceneModel(document, activeRoomId), [activeRoomId, document]);
   const visibilityKey = useMemo(() => JSON.stringify([...(temporarilyHiddenIds ?? [])].sort()), [temporarilyHiddenIds]);
   const orbitPose = useMemo(() => createOrbitPose(scene, activeRoomId), [activeRoomId, scene]);
-  const initialOrbitCamera = useMemo<Point2>(() => {
-    return {
-      x: orbitPose.position[0],
-      z: orbitPose.position[2],
-    };
-  }, [orbitPose]);
+  const initialOrbitX = orbitPose.position[0];
+  const initialOrbitZ = orbitPose.position[2];
+  // Autosave and object updates rebuild the scene without moving the real
+  // camera. Keep the cutaway camera stable until the start position changes.
+  const initialOrbitCamera = useMemo<Point2>(() => ({
+    x: initialOrbitX,
+    z: initialOrbitZ,
+  }), [initialOrbitX, initialOrbitZ]);
   const [orbitCamera, setOrbitCamera] = useState<Point2>(initialOrbitCamera);
   const [automaticCutaway, setAutomaticCutaway] = useState(true);
   const cutawayAvailable = Boolean(activeRoomId) && activeRoomId !== "balkon" && cameraMode === "orbit";
@@ -119,7 +121,7 @@ export function Planner3D({
       canvas.removeEventListener("webglcontextlost", onContextLost);
       canvas.removeEventListener("webglcontextrestored", onContextRestored);
     };
-  }, [support.supported]);
+  }, [activeRoomId, support.supported]);
 
   const toggleFullscreen = useCallback(() => {
     const element = hostRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> | void }) | null;
@@ -167,6 +169,7 @@ export function Planner3D({
   return (
     <div ref={hostRef} className="planner-3d" data-quality={tier}>
       <Canvas
+        key={activeRoomId ?? "all"}
         id="planner-3d-canvas"
         aria-label="3D-Planungsfläche"
         tabIndex={0}

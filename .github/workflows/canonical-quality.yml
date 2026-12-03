@@ -2,25 +2,20 @@ name: Canonical quality
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '15 2 * * *'
 
 permissions:
   contents: read
 
 concurrency:
-  group: canonical-quality-${{ github.ref }}-${{ github.event_name }}
+  group: canonical-quality-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   fast:
     name: Fast quality gate
-    if: github.event_name == 'push' || github.event_name == 'pull_request'
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,42 +23,11 @@ jobs:
           node-version: '24'
       - name: Prepare dependencies in Generated sibling
         run: npm run workspace:prepare
-      - name: Verify canonical source and Git index
-        run: node scripts/git-guard.mjs --verify
-      - name: Run fast workspace checks
-        run: npm run workspace:test
-      - name: TypeScript
-        run: npm run typecheck
-      - name: Lint
-        run: npm run lint
-      - name: Validate planner assets
-        run: npm run assets:check
+      - name: Validate source, types, lint and assets
+        run: npm run validate
       - name: Build application
         run: npm run build
       - name: Check private references
         run: npm run privacy:check:strict
-      - name: Verify source layout after checks
-        run: node scripts/git-guard.mjs --verify
-
-  full-regression:
-    name: Full regression
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Prepare dependencies in Generated sibling
-        run: npm run workspace:prepare
-      - name: Verify canonical source and Git index
-        run: node scripts/git-guard.mjs --verify
-      - name: Build application
-        run: npm run build
-      - name: Run full security, layout and regression checks
-        run: npm run quality:check
-      - name: Run complete application validation
-        run: npm run validate
-      - name: Verify source layout after checks
-        run: node scripts/git-guard.mjs --verify
+      - name: Verify source layout after build
+        run: npm run git:policy

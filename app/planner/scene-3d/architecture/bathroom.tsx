@@ -1,5 +1,6 @@
 import { useTileBoxGeometry } from "../shared/tile-box-geometry.ts";
-import { RoundedBox } from "@react-three/drei";
+import { MeshReflectorMaterial, RoundedBox } from "@react-three/drei";
+import { WoodPanel } from "../shared/wood-panel.tsx";
 import { DoubleSide } from "three";
 import { useEffect, useMemo } from "react";
 import { createBathTubGeometry, bathTubInterior } from "../bath-tub-geometry.ts";
@@ -7,7 +8,7 @@ import { createWashbasinGeometry, washbasinInterior } from "../washbasin-geometr
 import type { PlannerBuiltIn } from "../../domain/types.ts";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneObject } from "../scene-model.ts";
-import { SHARED_BOX, SHARED_CIRCLE, SHARED_CYLINDER, SHARED_MIRROR_LED, SHARED_PLANE, SHARED_TORUS } from "../shared/architecture-primitives.ts";
+import { SHARED_BOX, SHARED_CIRCLE, SHARED_CYLINDER, SHARED_PLANE, SHARED_TORUS } from "../shared/architecture-primitives.ts";
 import { WaffleMat } from "../interior-models.tsx";
 
 
@@ -242,14 +243,24 @@ export function Washbasin({ item }: { item: SceneObject<PlannerBuiltIn> }) {
 export function BathRoundMirror({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const diameter = item.size[0];
   return (
-    <group>
-      <mesh rotation={[0, Math.PI, 0]} position={[0, 0, 0.02]} scale={[diameter, diameter, 0.018]} geometry={SHARED_CIRCLE} renderOrder={20} castShadow>
-        <primitive object={getPlannerMaterial("mirror-glass")} attach="material" side={DoubleSide} />
+    <group name="bath-round-backlit-mirror">
+      {/* The room is on local -Z. Keep the reflector in front of its backing. */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} scale={[diameter, 0.018, diameter]}
+        geometry={SHARED_CYLINDER} castShadow>
+        <primitive object={getPlannerMaterial("chrome-polished")} attach="material" />
       </mesh>
-      <mesh rotation={[0, Math.PI, 0]} position={[0, 0, 0.027]} scale={[diameter * 0.94, diameter * 0.94, 1]} geometry={SHARED_MIRROR_LED} renderOrder={21}>
-        <meshStandardMaterial color="#fff4da" emissive="#ffe4a3" emissiveIntensity={1.4} roughness={0.3} metalness={0.05} />
+      <mesh rotation={[0, Math.PI, 0]} position={[0, 0, -0.0105]}
+        scale={[diameter * 0.994, diameter * 0.994, 1]} geometry={SHARED_CIRCLE}>
+        <MeshReflectorMaterial resolution={1024} mirror={1} mixStrength={1}
+          roughness={0.025} metalness={0} color="#ffffff" />
       </mesh>
-      <pointLight position={[0, 0, 0.04]} color="#ffe0a0" intensity={0.16} distance={1.2} decay={2} />
+      {/* The reference is backlit: a narrow hidden LED edge, not a tube on the face. */}
+      <mesh position={[0, 0, 0.012]} scale={[diameter, diameter, diameter]}>
+        <torusGeometry args={[0.5, 0.004, 8, 64]} />
+        <meshBasicMaterial color="#fff1d2" toneMapped={false} />
+      </mesh>
+      <pointLight position={[0, 0, 0.016]} color="#ffe4ba" intensity={0.045}
+        distance={diameter * 1.4} decay={2} />
     </group>
   );
 }
@@ -385,43 +396,113 @@ export function BathShowerCurtain({ item }: { item: SceneObject<PlannerBuiltIn> 
 
 
 
-export function ScoutBasinCabinet({ item }: { item: SceneObject<PlannerBuiltIn> }) {
-  const [width, height, depth] = item.size;
-  const cashmere = getPlannerMaterial("cashmere-matte");
-  const oak = getPlannerMaterial("scout-oak");
-  const black = getPlannerMaterial("metal-black");
+/** Two shallow routed lines on each real SCOUT door, not extra drawers. */
+function ScoutDoor({ name, width, height, position, handleAt }: {
+  name: string;
+  width: number;
+  height: number;
+  position: [number, number, number];
+  handleAt: "top" | "bottom";
+}) {
+  const cashmere = getPlannerMaterial("scout-cashmere");
   return (
-    <group>
-      <mesh scale={[width, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow><primitive object={oak} attach="material" /></mesh>
-      {[-0.25, 0.25].map((ratio) => (
-        <mesh key={ratio} position={[ratio * width, 0.015, depth / 2 + 0.014]} scale={[width * 0.49 - 0.012, height - 0.055, 0.028]} geometry={SHARED_BOX} castShadow>
+    <group name={name} position={position}>
+      <mesh scale={[width, height, 0.016]} geometry={SHARED_BOX} castShadow receiveShadow>
+        <primitive object={cashmere} attach="material" />
+      </mesh>
+      {[-1, 0, 1].map((row) => (
+        <RoundedBox key={row} args={[width, height / 3 - 0.002, 0.003]}
+          radius={0.001} smoothness={2} position={[0, row * height / 3, 0.0085]} castShadow receiveShadow>
           <primitive object={cashmere} attach="material" />
-        </mesh>
+        </RoundedBox>
       ))}
-      {[-0.25, 0.25].map((ratio) => <mesh key={`grip-${ratio}`} position={[ratio * width, height * 0.35, depth / 2 + 0.036]} scale={[width * 0.34, 0.018, 0.018]} geometry={SHARED_BOX} castShadow><primitive object={black} attach="material" /></mesh>)}
-      {[-0.43, 0.43].flatMap((x) => [-0.38, 0.38].map((z) => <mesh key={`${x}-${z}`} position={[x * width, -height / 2 - 0.01, z * depth]} scale={[0.035, 0.035, 0.035]} geometry={SHARED_BOX}><primitive object={black} attach="material" /></mesh>))}
+      <mesh position={[0, height * (handleAt === "top" ? 0.37 : -0.37), 0.021]}
+        scale={[width * 0.56, 0.008, 0.014]} geometry={SHARED_BOX} castShadow>
+        <primitive object={getPlannerMaterial("scout-hardware")} attach="material" />
+      </mesh>
     </group>
   );
 }
 
-
+export function ScoutBasinCabinet({ item }: { item: SceneObject<PlannerBuiltIn> }) {
+  const [width, height, depth] = item.size;
+  const panel = 0.015;
+  const feet = 0.02;
+  const bodyBottom = -height / 2 + feet;
+  const bodyHeight = height - feet;
+  const cap = 0.03;
+  const innerWidth = width - panel * 2;
+  const doorHeight = bodyHeight - cap * 2 - 0.006;
+  const doorWidth = (innerWidth - 0.004) / 2;
+  const doorY = bodyBottom + bodyHeight / 2;
+  const notchWidth = Math.min(0.11, width * 0.2);
+  const notchDepth = Math.min(0.15, depth * 0.5);
+  const topWingWidth = (width - notchWidth) / 2;
+  return (
+    <group name="scout-basin-cabinet">
+      {[-1, 1].map((sign) => (
+        <WoodPanel key={sign} name="scout-basin-side" size={[panel, bodyHeight, depth]}
+          position={[sign * (width - panel) / 2, feet / 2, 0]} />
+      ))}
+      <WoodPanel name="scout-basin-back" size={[innerWidth, bodyHeight - cap, 0.005]}
+        position={[0, feet / 2 - cap / 2, -depth / 2 + 0.0025]} />
+      <WoodPanel name="scout-basin-base" size={[innerWidth, cap, depth]}
+        position={[0, bodyBottom + cap / 2, 0]} grain="x" />
+      <WoodPanel name="scout-basin-shelf" size={[innerWidth, panel, depth - 0.025]}
+        position={[0, bodyBottom + bodyHeight * 0.43, -0.005]} grain="x" />
+      {/* Open U-shaped siphon cut-out observed in the product view. */}
+      {[-1, 1].map((sign) => (
+        <WoodPanel key={sign} name="scout-basin-top-wing" size={[topWingWidth, cap, depth]}
+          position={[sign * (notchWidth + topWingWidth) / 2, height / 2 - cap / 2, 0]} grain="x" />
+      ))}
+      <WoodPanel name="scout-basin-top-front" size={[notchWidth, cap, depth - notchDepth]}
+        position={[0, height / 2 - cap / 2, notchDepth / 2]} grain="x" />
+      {[-1, 1].map((sign) => (
+        <ScoutDoor key={sign} name="scout-basin-door" width={doorWidth} height={doorHeight}
+          position={[sign * (doorWidth + 0.004) / 2, doorY, depth / 2 - 0.01]} handleAt="top" />
+      ))}
+      {[-1, 1].flatMap((x) => [-1, 1].map((z) => (
+        <mesh key={`${x}-${z}`} name="scout-basin-foot"
+          position={[x * (width / 2 - 0.04), -height / 2 + feet / 2, z * (depth / 2 - 0.04)]}
+          scale={[0.045, feet, 0.045]} geometry={SHARED_BOX}>
+          <primitive object={getPlannerMaterial("scout-hardware")} attach="material" />
+        </mesh>
+      )))}
+    </group>
+  );
+}
 
 export function ScoutWasherCabinet({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const oak = getPlannerMaterial("scout-oak");
-  const cashmere = getPlannerMaterial("cashmere-matte");
-  const black = getPlannerMaterial("metal-black");
-  const side = 0.045;
-  const lowerOpening = 0.96;
-  const upperHeight = height - lowerOpening;
+  // 15-mm panels preserve a 60-cm opening in the documented 63-cm carcass.
+  const panel = 0.015;
+  const innerWidth = width - panel * 2;
+  const lowerOpening = Math.min(0.96, height * 0.51);
+  const cap = 0.03;
+  const doorHeight = height * 0.29;
+  const doorBottom = height - cap - doorHeight;
+  const openShelfHeight = doorBottom - lowerOpening;
+  const doorWidth = (innerWidth - 0.004) / 2;
   return (
-    <group>
-      {[-1, 1].map((sideSign) => <mesh key={sideSign} position={[sideSign * (width / 2 - side / 2), 0, 0]} scale={[side, height, depth]} geometry={SHARED_BOX} castShadow receiveShadow><primitive object={oak} attach="material" /></mesh>)}
-      <mesh position={[0, height / 2 - side / 2, 0]} scale={[width, side, depth]} geometry={SHARED_BOX} castShadow><primitive object={oak} attach="material" /></mesh>
-      <mesh position={[0, -height / 2 + lowerOpening, 0]} scale={[width - side * 2, side, depth]} geometry={SHARED_BOX} castShadow><primitive object={oak} attach="material" /></mesh>
-      <mesh position={[0, height / 2 - upperHeight / 2, -depth * 0.22]} scale={[width - side * 2, upperHeight - side, depth * 0.55]} geometry={SHARED_BOX} castShadow><primitive object={oak} attach="material" /></mesh>
-      {[-0.25, 0.25].map((ratio) => <mesh key={ratio} position={[ratio * width, height / 2 - upperHeight / 2, depth / 2 + 0.014]} scale={[width * 0.49 - 0.012, upperHeight - 0.055, 0.028]} geometry={SHARED_BOX} castShadow><primitive object={cashmere} attach="material" /></mesh>)}
-      {[-0.25, 0.25].map((ratio) => <mesh key={`grip-${ratio}`} position={[ratio * width, lowerOpening / 2 + 0.04, depth / 2 + 0.038]} scale={[width * 0.31, 0.018, 0.018]} geometry={SHARED_BOX} castShadow><primitive object={black} attach="material" /></mesh>)}
+    <group name="scout-washer-cabinet">
+      {[-1, 1].map((sign) => (
+        <WoodPanel key={sign} name="scout-washer-side" size={[panel, height, depth]}
+          position={[sign * (width - panel) / 2, 0, 0]} />
+      ))}
+      <WoodPanel name="scout-washer-top" size={[width, cap, depth]}
+        position={[0, height / 2 - cap / 2, 0]} grain="x" />
+      <WoodPanel name="scout-washer-back" size={[innerWidth, height - lowerOpening - cap, 0.005]}
+        position={[0, (lowerOpening - cap) / 2, -depth / 2 + 0.0025]} />
+      {/* Two open compartments below the double doors, as in the SCOUT photo. */}
+      {[0, 0.5, 1].map((ratio) => (
+        <WoodPanel key={ratio} name="scout-washer-open-shelf" size={[innerWidth, panel, depth - 0.006]}
+          position={[0, -height / 2 + lowerOpening + openShelfHeight * ratio, -0.003]} grain="x" />
+      ))}
+      {[-1, 1].map((sign) => (
+        <ScoutDoor key={sign} name="scout-washer-door" width={doorWidth} height={doorHeight - 0.006}
+          position={[sign * (doorWidth + 0.004) / 2, -height / 2 + doorBottom + doorHeight / 2, depth / 2 - 0.01]}
+          handleAt="bottom" />
+      ))}
     </group>
   );
 }

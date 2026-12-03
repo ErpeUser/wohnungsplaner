@@ -1,5 +1,6 @@
-import { BoxGeometry, CircleGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TextureLoader, TorusGeometry } from "three";
+import { BoxGeometry, CircleGeometry, CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from "three";
 import { createRomanClockNumeralGeometry } from "../clock-numerals.ts";
+import { loadPlannerTexture } from "../materials/texture-factory.ts";
 
 
 
@@ -33,4 +34,4 @@ export const BALCONY_LOOP = new TorusGeometry(0.075, 0.011, 8, 18, Math.PI);
 export const GLAZED_DOOR_CROSS_RAIL_Y_RATIO = -0.18;
 
 
-export const VORRAUM_PLANT_TEXTURE = new TextureLoader().load("/planner-assets/textures/vorraum-wandpflanzgefaess.svg");
+export const VORRAUM_PLANT_TEXTURE = loadPlannerTexture("/planner-assets/textures/vorraum-wandpflanzgefaess.svg");

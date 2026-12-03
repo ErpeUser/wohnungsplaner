@@ -453,22 +453,34 @@ export function CameraController({
       }
     };
     const up = (event: KeyboardEvent) => activeKeys.delete(event.code);
+    const clear = () => activeKeys.clear();
+    const hidden = () => {
+      if (globalThis.document.visibilityState === "hidden") clear();
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", clear);
+    gl.domElement.addEventListener("blur", clear);
+    globalThis.document.addEventListener("visibilitychange", hidden);
     return () => {
-      activeKeys.clear();
+      clear();
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", clear);
+      gl.domElement.removeEventListener("blur", clear);
+      globalThis.document.removeEventListener("visibilitychange", hidden);
     };
   }, [gl.domElement, invalidate, mode, zoomCamera]);
 
   useFrame((_state, delta) => {
     if (mode !== "walk" || keys.current.size === 0) return;
+    // Demand rendering and background tabs can leave a long gap between frames.
+    const distance = WALK_SPEED * Math.min(delta, 0.05);
     const codes = keys.current;
-    if (codes.has("KeyW") || codes.has("ArrowUp")) nudge("forward", WALK_SPEED * delta);
-    if (codes.has("KeyS") || codes.has("ArrowDown")) nudge("back", WALK_SPEED * delta);
-    if (codes.has("KeyA") || codes.has("ArrowLeft")) nudge("left", WALK_SPEED * delta);
-    if (codes.has("KeyD") || codes.has("ArrowRight")) nudge("right", WALK_SPEED * delta);
+    if (codes.has("KeyW") || codes.has("ArrowUp")) nudge("forward", distance);
+    if (codes.has("KeyS") || codes.has("ArrowDown")) nudge("back", distance);
+    if (codes.has("KeyA") || codes.has("ArrowLeft")) nudge("left", distance);
+    if (codes.has("KeyD") || codes.has("ArrowRight")) nudge("right", distance);
     invalidate();
   });
 

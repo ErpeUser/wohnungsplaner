@@ -11,7 +11,7 @@ npm run workspace:prepare
 npm run dev
 ```
 
-Der Produktionsstand wird mit `npm run build` erstellt. `npm test` prüft Datenmodell, Geometrie, Bearbeitung, Speicherung, Oberfläche, Export, Serverausgabe und Bundle-Aufteilung.
+Der Produktionsstand wird mit `npm run build` erstellt. `npm run validate` prüft Quellen, TypeScript, Lint, Assets und Referenzen. Die Testdateien und Testframeworks wurden auf Nutzerwunsch entfernt; die sichtbare 2D-/3D-Prüfung erfolgt im vorhandenen Browser.
 
 ### Windows: direkt starten, ohne Desktop-Verknüpfung
 
@@ -70,22 +70,22 @@ Die Empfehlungen bleiben mit `status: "placeholder"` und `sourceConfidence: "est
 - `app/planner/store`: Befehle, Verlauf und lokale Persistenz
 - `app/planner/export`: Sicherung, PNG, Druckmodell und Importvorschau
 
-Die Anwendung benötigt keine Datenbank und keine Anmeldung. Der Desktop-Start verwendet kein lokales Git-Repository und führt keine GitHub-Updates aus. Die veraltete Git-/Cloud-/Codex-Automationspipeline und ihre ausschließlich darauf bezogenen Tests wurden aus den aktiven Quellen entfernt. Reproduzierbare Analysewerkzeuge werden über `npm run code:audit` separat im Generated-Ordner installiert.
+Die Anwendung benötigt keine Datenbank. Die veröffentlichte Website ist PIN-geschützt; der lokale Desktop-Start bleibt ohne Anmeldung und führt keine automatischen GitHub-Updates aus. Reproduzierbare Analysewerkzeuge werden über `npm run code:audit` separat im Generated-Ordner installiert.
 
 ## Trennung von Quellcode und erzeugten Arbeitsdaten
 
-Der Projektordner `Wohnung/wohnungsplaner` enthält den dauerhaften Code sowie Original-Modellquellen, Laufzeit-Assets und notwendige Buildkonfigurationen. **Daneben**, als echter Geschwisterordner unter `Wohnung/`, liegt `Wohnungsplaner_Generated` als vollständig reproduzierbarer Arbeitsdatenordner mit:
+Der Projektordner `Wohnung/wohnungsplaner` enthält den dauerhaften Code sowie Original-Modellquellen, Laufzeit-Assets und notwendige Buildkonfigurationen. **Daneben**, als echter Geschwisterordner unter `Wohnung/`, liegt `Wohnungsplaner_Generated` als Ordner für erzeugte Arbeitsdaten mit:
 
 - `dependencies/`: npm-Pakete und Kopien der Paket-Metadaten
 - `build/`: `dist`, `.next` und `.vinext`
 - `cache/`: npm-, TypeScript- und Wrangler-Zwischenergebnisse
 - `logs/`: lokale Desktop- und Laufzeitprotokolle
-- `reports/`: Test-, Playwright-, Coverage- und Analyseergebnisse
+- `reports/`: Build-, Sichtprüfungs- und Analyseergebnisse
 - `agents/`, `docs/`, `downloads/`, `tmp/`, `desktop/` und `tools/`: nur wegwerfbare Arbeitsdaten, Icons und separat installierte Prüfwerkzeuge
 
 **Es gibt keinerlei Windows-Verzeichnisverknüpfungen im Quellordner.** Pakete liegen direkt in `../Wohnungsplaner_Generated/dependencies/node_modules`; der Build in `../Wohnungsplaner_Generated/build/dist`. Temporär von Frameworks erzeugte Quell-Caches werden automatisch geprüft und nach abgeschlossenen Werkzeugläufen entfernt. Für Git existiert nur die standardmäßige `.git`-**Textdatei** als Verweis auf die Git-Metadaten im generierten Geschwisterordner – kein NTFS-Link. Die App selbst braucht Git nicht.
 
-**Wiederherstellbar sind die generierten Build-, Cache- und Paketdaten, nicht zwangsläufig die Git-Metadaten unter `Wohnungsplaner_Generated/git/repository`.** Der nächste Start stellt Paket- und Builddateien automatisch wieder her; Browserdownloads bei `npm run visual:check` ebenso. Vor einer Gesamtlöschung des Generated-Ordners müssen unveröffentlichte Commits, Stashes und Reflogs geprüft und gesichert sein. Neuinstallationen benötigen ggf. Internet. Der Programmcode, `package.json`, `package-lock.json`, `tsconfig.json`, originale Fotos/GLBs, Manifeste, die Startskripte und Tests bleiben absichtlich außerhalb. Eigene, nicht ersetzbare Dateien niemals in `Wohnungsplaner_Generated` speichern. `npm run workspace:prepare` richtet die Ablage ein, `npm run workspace:doctor` prüft das linkfreie Layout. **Nicht `npm ci` direkt im Quellprojekt ausführen.**
+**Wiederherstellbar sind die generierten Build-, Cache- und Paketdaten, nicht zwangsläufig die Git-Metadaten unter `Wohnungsplaner_Generated/git/repository`.** Der nächste Start stellt Paket- und Builddateien automatisch wieder her. Verwendet werden bereits vorhandene Browser; es gibt keinen automatischen Browserdownload. Vor einer Gesamtlöschung des Generated-Ordners müssen unveröffentlichte Commits, Stashes und Reflogs geprüft und gesichert sein. Neuinstallationen benötigen ggf. Internet. Der Programmcode, `package.json`, `package-lock.json`, `tsconfig.json`, originale Fotos/GLBs, Manifeste und die Startskripte bleiben absichtlich außerhalb. Eigene, nicht ersetzbare Dateien niemals in `Wohnungsplaner_Generated` speichern. `npm run workspace:prepare` richtet die Ablage ein, `npm run workspace:doctor` prüft das linkfreie Layout. **Nicht `npm ci` direkt im Quellprojekt ausführen.**
 
 Identische Referenzbilder nutzen NTFS-Hardlinks: Sie belegen nur einmal Speicher, sind aber weiterhin unter allen benötigten Modell- und Produktpfaden erreichbar. Beim **In-place-Ändern** einer solchen Datei verändern sich alle Hardlinks; Bilder deshalb als unveränderliche Quellen behandeln oder durch Umbenennen gezielt ersetzen. Gemeinsame Hinweise stehen zentral in `models/README.md`.
 
@@ -97,19 +97,19 @@ Die Werkzeuge werden nur bei Bedarf in `Wohnungsplaner_Generated/tools/code-audi
 npm run workspace:doctor      # prüft: keine Junctions und keine Quellen-Caches
 npm run workspace:inventory   # listet dauerhafte Dateien und versehentliche temporäre Ausgaben
 npm run code:audit            # Knip, Madge, TypeScript, ESLint
-npm run test:coverage         # Vitest mit V8-Code-Coverage
-npm run visual:check -- --model=chair-dining  # Beispiel: echtes Browser-/WebGL-Rendering
+npm run validate             # Git-Struktur, TypeScript, ESLint, Assets und Referenzen
+npm run dev:review           # lokale Modellansicht; danach vorhandenen Browser öffnen
 ```
 
 - Knip meldet mutmaßlich unbenutzte Dateien, Exports, Typen und Pakete. Dynamische Imports, manuell ausgeführte Skripte, CSS-Plugins und öffentliche APIs können falsch als unbenutzt gelten; daher **keine automatische Löschung nur aufgrund von Knip**.
 - Madge prüft Importgraph und Zyklen der Planner-Dateien.
 - TypeScript und ESLint prüfen mit den vorhandenen Projektregeln.
-- V8-Coverage zeigt Testausführung unter `Wohnungsplaner_Generated/reports/coverage/`; Browser/WebGL-Verhalten wird separat unter `reports/artifacts/visual/` geprüft.
+- 2D-/3D-Darstellung, Bedienung und Modelltreue werden sichtbar im vorhandenen Browser mit Produktreferenzen verglichen; ein erfolgreicher Build ersetzt diese Sichtprüfung nicht.
 - Das Quellinventar liegt unter `../Wohnungsplaner_Generated/reports/layout/` und prüft das Quellprojekt auf **0 Junctions und 0 generierte Artefakte**.
 
 npm-Caches, das temporäre Verzeichnis der über die npm-Skripte gestarteten Werkzeuge, Reports und Builddateien werden mit `scripts/workspace-exec.mjs` auf den internen Generated-Ordner geroutet. Globale Installationen von Node.js/npm, vom Betriebssystem verwaltete Caches und die persönlichen Browserdaten (gespeicherte Wohnungspläne) sind bewusst **nicht** Bestandteil dieses löschbaren Ordners.
 
-Für den abschließenden kombinierten Schnellcheck zusätzlich `npm run quality:check` verwenden (Quelllayout, Knip/Madge, TypeScript, ESLint, **Produktions-npm-Audit**, privater Asset-Schutz). Der separate Befehl `npm run security:prod` schreibt den aktuellen Audit unter `Wohnungsplaner_Generated/reports/security/` ab. `npm run validate` startet nun auch vier Sicherheits- und Pfadtests des Generated-Bootstraps. Alle Analysen sind wiederholbar; die Ergebnisse im Generated-Ordner sind bewusst löschbar.
+Für den abschließenden kombinierten Schnellcheck zusätzlich `npm run quality:check` verwenden (Quelllayout, Knip/Madge, TypeScript, ESLint, **Produktions-npm-Audit**, privater Asset-Schutz). Der separate Befehl `npm run security:prod` schreibt den aktuellen Audit unter `Wohnungsplaner_Generated/reports/security/` ab. `npm run validate` führt Struktur-, Typ-, Lint-, Asset- und Referenzprüfungen aus. Alle Analysen sind wiederholbar; die Ergebnisse im Generated-Ordner sind bewusst löschbar.
 
 ## Git, GitHub und Codex: dauerhafter Arbeitsablauf
 
@@ -133,11 +133,15 @@ git status --short
 
 `npm run github:sync` führt **keine PR-Merges** aus und verwirft keine lokalen Änderungen. Sind lokale Commits voraus, divergiert der Verlauf oder besteht ein Konflikt, wird der Vorgang beendet und muss geprüft werden. `npm run github:reconcile` erstellt ausschließlich eine Übersicht offener PRs. Inhaltliche Prüfung, CI/Reviews und eventuelles Mergen/Schließen bleiben bewusst getrennte Entscheidungen. GitHub hat `delete_branch_on_merge` aktiviert; erfolgreich gemergte PR-Branches werden dort automatisch gelöscht.
 
-Nach einem erfolgreichen Fast-Forward entscheidet `github:sync` anhand der tatsächlich synchronisierten Dateien, ob Build, Browser-Smoke-Test, Desktop-Asset-Refresh oder ein Desktop-Update erforderlich ist. Der Produktionsstand wird bei relevanten Anwendungsänderungen gebaut und über den vorhandenen lokalen Desktop-Server auf Port 3001 gestartet. Desktop-Startdateien regenerieren die drei Tray-Icons ausschließlich unter `../Wohnungsplaner_Generated/desktop`. Extension-Pfade werden im Bericht `../Wohnungsplaner_Generated/reports/github/post-pull.json` erkannt und zur Prüfung markiert, weil dieses Repository derzeit kein separates Extension-Paket besitzt. Es werden keine `.lnk`- oder `.exe`-Dateien erzeugt.
+Nach einem erfolgreichen Fast-Forward entscheidet `github:sync` anhand der tatsächlich synchronisierten Dateien, ob Build, manuelle Sichtprüfung, Desktop-Asset-Refresh oder ein Desktop-Update erforderlich ist. Der Produktionsstand wird bei relevanten Anwendungsänderungen gebaut und über den vorhandenen lokalen Desktop-Server auf Port 3001 gestartet. Desktop-Startdateien regenerieren die drei Tray-Icons ausschließlich unter `../Wohnungsplaner_Generated/desktop`. Extension-Pfade werden im Bericht `../Wohnungsplaner_Generated/reports/github/post-pull.json` erkannt und zur Prüfung markiert, weil dieses Repository derzeit kein separates Extension-Paket besitzt. Es werden keine `.lnk`- oder `.exe`-Dateien erzeugt.
 
 `npm run github:setup` oder `github:status` installiert die **lokalen Git-Hooks** (`scripts/git-hooks/`) in die Git-Konfiguration dieses Repositories und stellt `pull.ff=only` ein. Vor jedem Commit prüft ein Hook den Index auf temporäre Dateien, vertrauliche Umgebungsdateien und Links. Vor jedem Push laufen Strukturprüfung, Build, Validierung und Datenschutzprüfung. Zusätzlich gibt es **genau einen** GitHub-Actions-Workflow: `.github/workflows/canonical-quality.yml`. Er prüft eingehende Integrationen auf GitHub ohne weitere Deployment-Pipeline.
 
 **GitHub-Branch-Protection:** Für `main` gelten lineare Historie, Schutz gegen Force-Push und Löschung sowie Durchsetzung für Administratoren. PR-Pflicht und Required Status Checks sind nicht eingerichtet.
+
+### Parallelbetrieb
+
+Dateizuständigkeiten werden vor paralleler Bearbeitung festgelegt. Genau ein Koordinator führt Git-Integration, Paketinstallation, Build und Synchronisation aus. `scripts/workspace-lock.mjs` sperrt konkurrierende Git-/Werkzeugläufe atomar; gestartete Kindprozesse teilen die Lease mit eigenen Prozessmarkern. Ein abgestürzter Besitzer hinterlässt seine Sperre, bis auch mögliche Kindprozesse geprüft sind. Langlaufende Vorschau-/Entwicklungsserver halten die Sperre nur während der Vorbereitung und bereinigen keine gemeinsam genutzten Ausgaben beim Beenden. Eine Sperre wird nach einem Absturz nicht blind gelöscht: zuerst Besitzer und Kindprozesse prüfen. Der Build hält die Lease bis zur Synchronisierung und Übernahme der generierten Ausgaben.
 
 ## Google Cloud Deployment
 
@@ -145,13 +149,13 @@ Die öffentliche Website wird über Google Cloud Build, Artifact Registry und Cl
 
 Für KI-Änderungen bleibt `main` der einzige Arbeits- und Integrationszweig. Nach den passenden Prüfungen wird direkt nach `main` committed und gepusht. Der Cloud-Build-Trigger übernimmt diesen Push automatisch, danach erscheint die neue Version unter [wohnplaner.web.app](https://wohnplaner.web.app/). Ein lokaler Commit ohne Push löst keine Veröffentlichung aus.
 
-Vor dem Containerbau vergleicht `scripts/cloudbuild-plan.mjs` den aktuellen Commit mit seinem Vorgänger. Dokumentationsänderungen werden übersprungen. Der Austausch eines bestehenden Modells oder einer bestehenden Textur mit unverändertem Pfad, Asset-Typ, Katalogbezug, Maßstab und Render-Metadaten nutzt `Dockerfile.assets` und aktualisiert nur `public/planner-assets`. Neue Modelle, neue Asset-Pfade, neue Katalogeinträge, Maßänderungen und Änderungen an Anwendung, Server oder Paketkonfiguration verwenden `Dockerfile` und den vollständigen Produktionsbuild.
+Vor dem Containerbau vergleicht `scripts/cloudbuild-plan.mjs` den aktuellen Commit mit dem tatsächlich ausgelieferten `sourceCommit` vom Health-Endpunkt. So bleiben auch Änderungen aus zwischenzeitlich fehlgeschlagenen oder abgebrochenen Builds enthalten. Reine Dokumentationsänderungen werden übersprungen. Bei unvollständiger oder abweichender Historie wird sicherheitshalber vollständig gebaut.
 
-Änderungen ausschließlich an `serve-local.mjs` oder `scripts/resolve-dependencies.mjs` verwenden `Dockerfile.runtime` und ersetzen nur die Produktionsserver-Dateien im bestehenden Image. Der lokale Pre-Push-Hook führt dafür gezielte Servertests aus. Dokumentationsänderungen überspringen den lokalen Build. Gemischte Änderungen bleiben im vollständigen Prüfpfad.
+Änderungen ausschließlich an `serve-local.mjs` oder `scripts/resolve-dependencies.mjs` verwenden `Dockerfile.runtime` mit dem unveränderlichen Image des bestätigten Live-Commits. Fehlt dieses Image, folgt ein vollständiger Build. Der lokale Pre-Push-Hook prüft Syntax und Datenschutz. Gemischte Produktionsänderungen bleiben im vollständigen Buildpfad.
 
-Änderungen ausschließlich unter `public/planner-assets/` verwenden die schnelle `asset-live`-Spur. Cloud Build prüft Manifest und Hashes, legt die Dateien versioniert in einem privaten Cloud-Storage-Bucket ab und aktualisiert den aktiven Manifest-Zeiger mit kurzlebigen signierten URLs. Die PIN-geschützte Cloud-Run-Anwendung lädt dieses Manifest zur Laufzeit. Neue oder ersetzte Modelle und Texturen benötigen dadurch keinen Container-Build.
+Anwendung, Asset-Manifest und Texturen werden zusammen im Commit-Image ausgeliefert. Der frühere veränderliche Live-Asset-Zeiger wird weder veröffentlicht noch im Browser oder Server angewendet. Dadurch kann ein paralleler oder älterer Asset-Lauf keine neuere Version überlagern; der Health-Commit beschreibt auch die ausgelieferten Assets.
 
-Die Cloud-Build-Ausgaben liegen bei lokalen Läufen unter `../Wohnungsplaner_Generated/reports/cloudbuild`. Images werden mit dem Commit-SHA und zusätzlich mit `latest` markiert. Ein fehlendes Basis-Image führt automatisch zu einem vollständigen Erstbuild. Für die Einrichtung muss die Google-Cloud-Projekt-ID außerhalb des Repositories konfiguriert werden.
+Die Cloud-Build-Ausgaben liegen bei lokalen Läufen unter `../Wohnungsplaner_Generated/reports/cloudbuild`. Images tragen ausschließlich den vollständigen Commit-SHA; Buildcache und Runtime-Basis verwenden den bestätigten Live-Commit. Ein fehlendes Basis-Image führt automatisch zu einem vollständigen Erstbuild. Für die Einrichtung muss die Google-Cloud-Projekt-ID außerhalb des Repositories konfiguriert werden. Cloud Build wartet maximal zehn Minuten auf den erfolgreichen GitHub-Check `Fast quality gate` desselben Commits; der Gesamtlauf bleibt auf zwanzig Minuten begrenzt. Überholte Commits werden vor Build, vor Kandidatendeployment und unmittelbar vor der Traffic-Umstellung erkannt. Erst Kandidaten-Health, PIN-Schutz, 100-%-Traffic sowie Cloud-Run- und Firebase-Health bestätigen eine Veröffentlichung.
 
 Die einmalige Einrichtung verwendet diese Befehle mit der eigenen Projekt-ID:
 
@@ -166,6 +170,6 @@ Der Cloud-Build-Service-Account benötigt für dieses Projekt Schreibzugriff auf
 
 Die kurze öffentliche Adresse `https://wohnplaner.web.app` wird über Firebase Hosting auf den Cloud-Run-Service weitergeleitet. Firebase Hosting reicht für diese Weiterleitung ausschließlich das speziell zugelassene `__session`-Cookie an Cloud Run weiter. Der Server schützt die Website vor SSR, Client-Dateien und Planner-Assets mit einem signierten 30-Tage-Session-Cookie. Der PIN und der HMAC-Schlüssel liegen ausschließlich in Secret Manager unter `PLANNER_ACCESS_PIN` und `PLANNER_COOKIE_KEY`. Der PIN steht weder im Repository noch im Browsercode.
 
-**Sicherheitsgrenze:** Lokale Git-Hooks sind nicht serverseitig unveränderlich; bei direkten Pushes läuft GitHub-CI erst nach dem Push. Für eine serverseitig *vor* der Integration verpflichtende Testfreigabe wären GitHub Required Status Checks und im Regelfall ein vorab geprüfter PR erforderlich. Eine solche Umstellung würde den ausdrücklich gewünschten Direkt-`main`-Ablauf ändern und darf deshalb nicht stillschweigend erfolgen. Bereits vorhandene Schutzregeln haben immer Vorrang.
+**Sicherheitsgrenze:** Lokale Git-Hooks sind nicht serverseitig unveränderlich; bei direkten Pushes läuft GitHub-CI erst nach dem Push. Für eine serverseitig *vor* der Integration verpflichtende Buildfreigabe wären GitHub Required Status Checks und im Regelfall ein vorab geprüfter PR erforderlich. Eine solche Umstellung würde den ausdrücklich gewünschten Direkt-`main`-Ablauf ändern und darf deshalb nicht stillschweigend erfolgen. Bereits vorhandene Schutzregeln haben immer Vorrang.
 
 **Git-Sicherung:** Die Verzeichnisse unter `Wohnungsplaner_Generated` sind überwiegend regenerierbar, **ausgenommen potenziell unveröffentlichte Informationen unter `git/repository`** (lokale Commits, Stashes, Reflogs). Das gesamte Generated-Verzeichnis niemals löschen, bevor `git status`, `git log`, sämtliche Referenzen und die Synchronisation mit dem Remote geprüft und gegebenenfalls gesichert wurden. Persönliche Browserdaten, Wohnungspläne und Modelloriginale sind ebenfalls niemals als Cache zu behandeln.

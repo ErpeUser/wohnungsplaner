@@ -18,16 +18,6 @@ function woodTexture(base:readonly [number,number,number]=[213,180,132],name='in
     data.set([base[0]+grain+pore,base[1]+grain*.86+pore,base[2]+grain*.7+pore,255],(y*size+x)*4);
   }return pixels(data,size,size,true,name);
 }
-/** RoundedBox UVs are metres: horizontal, periodic detail at one tile per metre.
- * Grain density is a rendering estimate; the shared wood finish stays unchanged. */
-function backsplashWoodTexture(){
-  const size=512,data=new Uint8Array(size*size*4);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=x/size*Math.PI*2,v=y/size*Math.PI*2,bend=Math.sin(u)*.28+Math.sin(u*3)*.1;
-    const grain=Math.sin(v*64+bend)*4.5+Math.sin(v*96+bend*.75)*1.4,pore=Math.sin(v*127+Math.sin(u*2)*.2)*.7;
-    data.set([213+grain+pore,180+grain*.86+pore,132+grain*.7+pore,255],(y*size+x)*4);
-  }return pixels(data,size,size,true,'interior-horizontal-backsplash-wood');
-}
 export function getInteriorMaterial(kind:string):MeshStandardMaterial{
   const cached=cache.get(kind);if(cached)return cached;let material:MeshStandardMaterial;
   switch(kind){
@@ -46,7 +36,7 @@ export function getInteriorMaterial(kind:string):MeshStandardMaterial{
     case 'hall-wheat-print':{
       // TextureLoader is a browser API; retain a neutral material for server/test rendering.
       const map=typeof document==='undefined'?null:loadPlannerTexture(HALL_WHEAT_PRINT_REFERENCE.texturePath);
-      if(map){map.repeat.set(1,1);map.wrapS=map.wrapT=ClampToEdgeWrapping;map.needsUpdate=true;}
+      if(map){map.repeat.set(1,1);map.wrapS=map.wrapT=ClampToEdgeWrapping;if(map.image)map.needsUpdate=true;}
       material=new MeshStandardMaterial({color:'#ffffff',roughness:1,map,side:DoubleSide});break;
     }
     case 'hall-poster-rail':{
@@ -65,7 +55,6 @@ export function getInteriorMaterial(kind:string):MeshStandardMaterial{
       color:'#ffffff',roughness:.82,clearcoat:.025,
       map:createWcPaperHolderWoodTexture(kind==='wc-paper-holder-edge'),
     });break;
-    case 'backsplash-wood':material=getInteriorMaterial('wood').clone();material.map=backsplashWoodTexture();break;
     case 'white-front':material=new MeshPhysicalMaterial({color:'#f5f4ef',roughness:.28,clearcoat:.3,clearcoatRoughness:.35});break;
     case 'carcass':material=new MeshStandardMaterial({color:'#e8e5df',roughness:.72});break;
     case 'black-iron':material=new MeshStandardMaterial({color:'#191a19',roughness:.52,metalness:.5});break;

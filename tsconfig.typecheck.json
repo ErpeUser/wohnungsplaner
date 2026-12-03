@@ -28,12 +28,6 @@
       ],
       "*": [
         "../Wohnungsplaner_Generated/dependencies/node_modules/*"
-      ],
-      "chai": [
-        "../Wohnungsplaner_Generated/dependencies/node_modules/@types/chai/index.d.ts"
-      ],
-      "chai/*": [
-        "../Wohnungsplaner_Generated/dependencies/node_modules/@types/chai/*"
       ]
     },
     "typeRoots": [

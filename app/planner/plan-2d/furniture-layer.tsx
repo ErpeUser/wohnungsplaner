@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Circle, Ellipse, Group, Layer, Line, Path, Rect, Text, Transformer } from "react-konva";
 
 import { getFurnitureCatalogItem } from "../catalog/catalog.ts";
+import { isFloorCovering } from "../domain/collisions.ts";
 import { plannerAssetUrl } from "../catalog/asset-url.ts";
 import type { CommandResult } from "../domain/commands.ts";
 import type { PlannerDocumentV3, PlannerPlacement, Point2 } from "../domain/types.ts";
@@ -25,9 +26,10 @@ type FurnitureLayerProps = {
 };
 
 export function FurnitureLayer(props: FurnitureLayerProps) {
+  // Every rug belongs below furniture, including added or restored placements.
   const placements = props.document.placements.filter(
     (placement) => !props.activeRoomId || placement.roomId === props.activeRoomId,
-  ).sort((a, b) => Number(b.catalogId === ZIMMER1_MARGARETE.catalogId) - Number(a.catalogId === ZIMMER1_MARGARETE.catalogId));
+  ).sort((a, b) => Number(isFloorCovering(b)) - Number(isFloorCovering(a)));
   return (
     <Layer>
       {placements.map((placement) => (
@@ -893,6 +895,7 @@ function TemuVintageRugPlan({ width, depth }: { width: number; depth: number }) 
         height={depth}
         fill="#d8c7ae"
         fillPatternImage={art ?? undefined}
+        fillPriority={art ? "pattern" : "color"}
         fillPatternRepeat="no-repeat"
         fillPatternScaleX={art ? width / art.naturalWidth : 1}
         fillPatternScaleY={art ? depth / art.naturalHeight : 1}

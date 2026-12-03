@@ -51,6 +51,7 @@ export type PlannerActions = {
   setMigrationResult(result: MigrationResult | null): void;
   hydrate(): MigrationResult | null;
   scheduleSave(): void;
+  flushSave(): void;
   importDocument(preview: PlannerImportPreview): PlannerDocumentV3 | null;
   restoreBackup(): MigrationResult | null;
 };
@@ -207,23 +208,26 @@ export function createPlannerStore(options: {
     scheduleSave() {
       if (!options.repository) return;
       cancelPendingAutosave();
-      const generation = autosaveGeneration;
       set({ autosaveStatus: "idle" });
-      autosaveTimer = setTimeout(() => {
-        autosaveTimer = null;
-        const document = get().document;
-        set({ autosaveStatus: "saving" });
-        try {
-          const saved = options.repository!.save(document);
-          if (generation !== autosaveGeneration) return;
-          set({
-            document: get().document === document ? saved : get().document,
-            autosaveStatus: "saved",
-          });
-        } catch {
-          if (generation === autosaveGeneration) set({ autosaveStatus: "error" });
-        }
-      }, autosaveDelayMs);
+      autosaveTimer = setTimeout(() => get().flushSave(), autosaveDelayMs);
+    },
+    flushSave() {
+      if (!options.repository || autosaveTimer === null) return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+      const generation = autosaveGeneration;
+      const document = get().document;
+      set({ autosaveStatus: "saving" });
+      try {
+        const saved = options.repository.save(document);
+        if (generation !== autosaveGeneration) return;
+        set({
+          document: get().document === document ? saved : get().document,
+          autosaveStatus: "saved",
+        });
+      } catch {
+        if (generation === autosaveGeneration) set({ autosaveStatus: "error" });
+      }
     },
     importDocument(preview) {
       if (!options.repository) return null;

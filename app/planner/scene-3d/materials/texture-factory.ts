@@ -7,6 +7,73 @@ import { sampleWaffleReference } from "../waffle-photo-reference.ts";
 
 
 const textureCache = new Map<string, Texture>();
+const pendingTextureClones = new WeakMap<Texture["source"], Map<Texture, () => void>>();
+
+/** Texture.clone() schedules an upload even while TextureLoader has no image. */
+export function clonePlannerTexture(texture: Texture): Texture {
+  if (texture.image) return texture.clone();
+
+  // Copy the image sampler without copy()/clone(): both mark an empty image for upload.
+  const clone = new Texture<unknown>();
+  clone.mapping = texture.mapping;
+  clone.wrapS = texture.wrapS;
+  clone.wrapT = texture.wrapT;
+  clone.magFilter = texture.magFilter;
+  clone.minFilter = texture.minFilter;
+  clone.format = texture.format;
+  clone.type = texture.type;
+  clone.anisotropy = texture.anisotropy;
+  clone.colorSpace = texture.colorSpace;
+  clone.name = texture.name;
+  clone.source = texture.source;
+  clone.channel = texture.channel;
+  clone.offset.copy(texture.offset);
+  clone.repeat.copy(texture.repeat);
+  clone.center.copy(texture.center);
+  clone.rotation = texture.rotation;
+  clone.matrixAutoUpdate = texture.matrixAutoUpdate;
+  clone.matrix.copy(texture.matrix);
+  clone.generateMipmaps = texture.generateMipmaps;
+  clone.premultiplyAlpha = texture.premultiplyAlpha;
+  clone.flipY = texture.flipY;
+  clone.unpackAlignment = texture.unpackAlignment;
+  clone.internalFormat = texture.internalFormat;
+
+  requestPlannerTextureUpload(clone);
+  return clone;
+}
+
+/** Defer image uploads and unregister abandoned room textures while they load. */
+export function requestPlannerTextureUpload(texture: Texture | null) {
+  if (!texture) return;
+  if (texture.image) {
+    texture.needsUpdate = true;
+    return;
+  }
+  let pending = pendingTextureClones.get(texture.source);
+  if (!pending) {
+    pending = new Map();
+    pendingTextureClones.set(texture.source, pending);
+  }
+  if (pending.has(texture)) return;
+  const clones = pending;
+  const forget = () => {
+    clones.delete(texture);
+    texture.removeEventListener("dispose", forget);
+  };
+  clones.set(texture, forget);
+  texture.addEventListener("dispose", forget);
+}
+
+function markTextureClonesReady(texture: Texture) {
+  const pending = pendingTextureClones.get(texture.source);
+  if (!pending) return;
+  for (const [clone, forget] of pending) {
+    clone.needsUpdate = true;
+    forget();
+  }
+  pendingTextureClones.delete(texture.source);
+}
 
 
 export const PLANNER_TEXTURE_READY_EVENT = "planner:texture-ready";
@@ -17,9 +84,9 @@ export function asBumpMap(texture: Texture | null) {
   if (!texture) return null;
   // Color maps stay in sRGB; normal/height sampling must remain linear.  A
   // clone keeps both sampling contracts without mutating the shared color map.
-  const bump = texture.clone();
+  const bump = clonePlannerTexture(texture);
   bump.colorSpace = NoColorSpace;
-  bump.needsUpdate = true;
+  if (bump.image) bump.needsUpdate = true;
   return bump;
 }
 
@@ -397,46 +464,63 @@ export function loadKitchenWorktopTexture() {
 
 
 
-export function loadKitchenWalnutBacksplashTexture() {
-  const key = "generated:kitchen-walnut-backsplash";
-  const cached = textureCache.get(key);
-  if (cached) return cached;
+/** Periodic, elongated grain; no painted board joints on a single veneer sheet. */
+function veneerNoise(u: number, v: number, columns: number, rows: number) {
+  const x = u * columns, y = v * rows;
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const sx = x - ix, sy = y - iy;
+  const tx = sx * sx * (3 - 2 * sx), ty = sy * sy * (3 - 2 * sy);
+  const sample = (a: number, b: number) => {
+    const wrappedX = ((a % columns) + columns) % columns;
+    const wrappedY = ((b % rows) + rows) % rows;
+    let hash = Math.imul(wrappedX + 17, 374761393) ^ Math.imul(wrappedY + 31, 668265263);
+    hash = Math.imul(hash ^ (hash >>> 13), 1274126177);
+    return ((hash ^ (hash >>> 16)) >>> 0) / 0xffffffff;
+  };
+  const lower = sample(ix, iy) * (1 - tx) + sample(ix + 1, iy) * tx;
+  const upper = sample(ix, iy + 1) * (1 - tx) + sample(ix + 1, iy + 1) * tx;
+  return lower * (1 - ty) + upper * ty;
+}
 
-  const width = 256;
-  const height = 256;
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      // Light natural oak veneer from the kitchen photo: horizontal grain,
-      // soft plank joints and a warm honey-beige value (not dark walnut).
-      const plank = Math.floor(y / 64);
-      const withinPlank = y % 64;
-      const grain = Math.sin(x * 0.072 + plank * 0.9) * 7.5
-        + Math.sin(x * 0.021 + y * 0.012) * 4.2
-        + Math.sin((x + y * 0.2) * 0.18) * 2.2;
-      const pore = ((x * 17 + y * 31 + x * y * 3) % 17) - 8;
-      const seam = withinPlank === 0 || withinPlank === 63;
-      const shade = seam ? -18 : grain * 0.72 + pore * 0.26;
-      const offset = (y * width + x) * 4;
-      data[offset] = Math.max(0, Math.min(255, 211 + shade));
-      data[offset + 1] = Math.max(0, Math.min(255, 176 + shade * 0.86));
-      data[offset + 2] = Math.max(0, Math.min(255, 126 + shade * 0.7));
-      data[offset + 3] = 255;
+function loadVeneerTexture(key: string, base: [number, number, number], knots: boolean) {
+  const size = 512;
+  const texture = createProductDataTexture(key, size, (x, y) => {
+    const u = x / size, v = y / size;
+    const tau = Math.PI * 2;
+    const bend = (veneerNoise(u, v, 4, 3) - 0.5) * 0.044
+      + Math.sin(v * tau) * 0.008 + Math.sin(v * tau * 3 + u * tau * 2) * 0.004;
+    const warped = u + bend;
+    const growth = Math.sin(warped * tau * 39 + Math.sin(v * tau) * 0.6);
+    const fine = Math.sin(warped * tau * 109 + Math.sin(v * tau * 2) * 0.8);
+    const pore = Math.pow(Math.max(0, fine), 12) * (4 + veneerNoise(u, v, 97, 13) * 9);
+    const cloud = (veneerNoise(u, v, 7, 2) - 0.5) * 12
+      + (veneerNoise(u, v, 31, 4) - 0.5) * 5;
+    let knot = 0;
+    if (knots) {
+      for (const [cx, cy] of [[0.23, 0.31], [0.71, 0.76]]) {
+        const dx = (u - cx - Math.round(u - cx)) / 0.028;
+        const dy = (v - cy - Math.round(v - cy)) / 0.065;
+        const distance = Math.hypot(dx, dy);
+        knot += Math.exp(-distance * distance * 0.45) * -20
+          + Math.sin(distance * 9) * Math.exp(-distance * 1.2) * 9;
+      }
     }
-  }
-
-  const texture = new DataTexture(data, width, height, RGBAFormat, UnsignedByteType);
-  texture.name = "planner-texture-kitchen-walnut-backsplash";
-  texture.colorSpace = SRGBColorSpace;
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.repeat.set(1.15, 1);
-  texture.magFilter = LinearFilter;
-  texture.minFilter = LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  textureCache.set(key, texture);
+    const shade = growth * 3 + cloud - pore + knot;
+    return [base[0] + shade, base[1] + shade * 0.88, base[2] + shade * 0.71];
+  });
+  // WoodPanel supplies metric UVs: a 60 × 160-cm sheet, grain along V.
+  texture.repeat.set(1 / 0.6, 1 / 1.6);
+  texture.anisotropy = 8;
   return texture;
+}
+
+/** Evoak oak appearance estimated from the SCOUT product photos. */
+export function loadScoutOakTexture() {
+  return loadVeneerTexture("generated:scout-evoak-oak", [184, 150, 112], true);
+}
+
+export function loadKitchenWalnutBacksplashTexture() {
+  return loadVeneerTexture("generated:kitchen-oak-veneer", [208, 175, 129], false);
 }
 
 
@@ -703,7 +787,7 @@ export function loadPlannerTexture(path: string) {
   const cached = textureCache.get(url);
   if (cached) return cached;
   const texture = new TextureLoader().load(url, (loadedTexture) => {
-    loadedTexture.needsUpdate = true;
+    markTextureClonesReady(loadedTexture);
     window.dispatchEvent(new CustomEvent(PLANNER_TEXTURE_READY_EVENT, { detail: path }));
   });
   texture.name = `planner-texture-${path.split("/").at(-1)}`;
@@ -714,6 +798,7 @@ export function loadPlannerTexture(path: string) {
     texture.anisotropy = 8;
   } else if (path.includes("temu-easy-line-colorblock-rug") || path.includes("hall-rug-") || path.includes("temu-bath-rug-") || path.includes("temu-vintage-rug-")) {
     texture.repeat.set(1, 1);
+    texture.anisotropy = 8;
   } else {
     texture.repeat.set(path.includes("oak-blonde") ? 3.6 : 2.4, path.includes("oak-blonde") ? 1.45 : 2.4);
   }

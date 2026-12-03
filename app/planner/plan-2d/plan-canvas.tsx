@@ -38,7 +38,8 @@ type PlanCanvasProps = {
 };
 
 const INITIAL_SIZE = { width: 960, height: 640 };
-const PLAN_CONTROL_INSET = 82;
+// The stage already excludes the app header/status; only its top controls need an inset.
+const PLAN_VIEWPORT_INSETS = { topInset: 82, bottomInset: 0, padding: 20 };
 const subscribeToClientReady = () => () => {};
 const getClientReadySnapshot = () => true;
 const getServerReadySnapshot = () => false;
@@ -46,8 +47,7 @@ const getServerReadySnapshot = () => false;
 function fitCanvasViewport(scene: Pick<ReturnType<typeof createPlanScene>, "bounds">, size: typeof INITIAL_SIZE) {
   return fitPlanViewport(scene, {
     ...size,
-    topInset: PLAN_CONTROL_INSET,
-    bottomInset: PLAN_CONTROL_INSET,
+    ...PLAN_VIEWPORT_INSETS,
   });
 }
 
@@ -95,10 +95,7 @@ export function PlanCanvas({
       const previousSize = sizeRef.current;
       if (previousSize.width === width && previousSize.height === height) return;
       sizeRef.current = nextSize;
-      setViewport((current) => resizePlanViewport(current, previousSize, nextSize, sceneRef.current, {
-        topInset: PLAN_CONTROL_INSET,
-        bottomInset: PLAN_CONTROL_INSET,
-      }));
+      setViewport((current) => resizePlanViewport(current, previousSize, nextSize, sceneRef.current, PLAN_VIEWPORT_INSETS));
       setSize(nextSize);
     });
     observer.observe(container);

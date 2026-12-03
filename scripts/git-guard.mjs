@@ -14,7 +14,7 @@ const forbiddenRootDirs = new Set(['build', 'cache', 'logs', 'downloads', 'tmp',
 const required = [
   'AGENTS.md', 'README.md', 'package.json', 'package-lock.json',
   'scripts/github-workflow.mjs', 'scripts/git-guard.mjs',
-  'scripts/workspace-setup.mjs', 'tests/workspace-layout.test.mjs',
+  'scripts/workspace-setup.mjs', 'scripts/workspace-lock.mjs',
 ];
 
 export function isForbiddenTrackedPath(value) {
@@ -68,7 +68,7 @@ function inspectDirectories() {
       issues.push('Generated folder in source root: ' + name);
     }
   }
-  const queue = ['app', 'models', 'public', 'scripts', 'tests', 'worker'];
+  const queue = ['app', 'models', 'public', 'scripts', 'worker'];
   while (queue.length) {
     const rel = queue.pop();
     const full = path.join(projectRoot, rel);

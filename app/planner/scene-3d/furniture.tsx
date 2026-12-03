@@ -99,7 +99,7 @@ function FurnitureInstance({
     useAssetDimensions: importedGlb || catalogGlb,
   });
   const content = importedGlb ? (
-    <FurnitureAssetBoundary fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
+    <FurnitureAssetBoundary key={importedResolution.url} fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
       <Suspense fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
         <GltfFurniture path={importedResolution.url} />
       </Suspense>
@@ -111,7 +111,7 @@ function FurnitureInstance({
       size={item.size}
     />
   ) : catalogGlb ? (
-    <FurnitureAssetBoundary fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
+    <FurnitureAssetBoundary key={plannerAssetUrl(resolution.asset.path)} fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
       <Suspense fallback={<ParametricFurniture fallback={fallback} materialId={materialId} catalogId={item.catalogId} size={item.size} />}>
         <GltfFurniture
           path={plannerAssetUrl(resolution.asset.path)}
@@ -171,9 +171,8 @@ function GltfFurniture({ path, normalizeToUnitBounds = false, catalogAssetId, ma
     return normalizeToUnitBounds ? normalizeCatalogGltf(clone) : clone;
   }, [gltf.scene, gltf.parser.associations, normalizeToUnitBounds, catalogAssetId, materialId]);
   useEffect(() => {
-    if (!catalogAssetId) return;
-    // R3F leaves primitives undisposed. These are only the private material
-    // clones created above; geometry, textures and loader/recipe caches are shared.
+    // Both imported and catalog meshes own these material clones. R3F leaves
+    // primitives undisposed; shared geometry, textures and loader caches stay alive.
     const materials = new Set<Material>();
     object.traverse((child) => {
       if (!(child instanceof Mesh)) return;
@@ -182,7 +181,7 @@ function GltfFurniture({ path, normalizeToUnitBounds = false, catalogAssetId, ma
     return () => {
       for (const material of materials) material.dispose();
     };
-  }, [catalogAssetId, object]);
+  }, [object]);
   return <primitive object={object} />;
 }
 
@@ -225,11 +224,11 @@ function ParametricFurniture({ fallback, materialId, catalogId, size }: { fallba
   if (catalogId === "desk-standard") return <PhotoDesk />;
   if (catalogId === "chair-office") return <PhotoOfficeChair />;
   if (catalogId === "sofa-sectional-photo") return <PhotoSectionalSofa />;
-  if (catalogId === "rug-200") return <StandardWovenRug />;
+  if (catalogId === "rug-200") return <StandardWovenRug materialId={materialId} />;
   if (catalogId === "floor-lamp") return <DetailedFloorLamp />;
   if (catalogId === "plant-medium") return <StandardPlant />;
   if (fallback === "rug") {
-    return <mesh position={[0, 0.01, 0]} scale={[1, 0.02, 1]} geometry={SHARED_BOX} receiveShadow><primitive object={getPlannerMaterial("rug-woven")} attach="material" /></mesh>;
+    return <mesh position={[0, 0.5, 0]} geometry={SHARED_BOX} receiveShadow><primitive object={material} attach="material" /></mesh>;
   }
   if (fallback === "lamp") {
     return (

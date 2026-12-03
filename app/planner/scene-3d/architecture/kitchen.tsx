@@ -1,4 +1,5 @@
 import { RoundedBox } from "@react-three/drei";
+import { WoodPanel } from "../shared/wood-panel.tsx";
 import { TILE_SIZE_METRES } from "../../domain/tile-dimensions.ts";
 import { useTileBoxGeometry } from "../shared/tile-box-geometry.ts";
 import type { PlannerBuiltIn } from "../../domain/types.ts";
@@ -10,28 +11,17 @@ import { SHARED_BOX, SHARED_CYLINDER, SHARED_SPHERE, SHARED_TORUS } from "../sha
 
 export function KitchenBacksplash({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  const wood = getPlannerMaterial(item.materialId);
-  const edge = getPlannerMaterial("oak-artisan-edge");
   return (
     <group name={`kitchen-backsplash-${item.source.id}`}>
-      <mesh scale={[width, height, depth]} geometry={SHARED_BOX} renderOrder={12} castShadow receiveShadow>
-        <primitive object={wood} attach="material" />
-      </mesh>
-      {/* A slim lower and side reveal keeps the veneer legible where it meets
-          the worktop and makes the panel read as a mounted wall finish. */}
-      <mesh position={[0, -height / 2 + 0.012, depth / 2 + 0.006]} scale={[Math.max(0.04, width - 0.018), 0.024, 0.012]} geometry={SHARED_BOX} renderOrder={13} castShadow>
-        <primitive object={edge} attach="material" />
-      </mesh>
-      <mesh position={[-width / 2 + 0.008, 0, depth / 2 + 0.006]} scale={[0.016, height, 0.012]} geometry={SHARED_BOX} renderOrder={13} castShadow>
-        <primitive object={edge} attach="material" />
-      </mesh>
-      <mesh position={[width / 2 - 0.008, 0, depth / 2 + 0.006]} scale={[0.016, height, 0.012]} geometry={SHARED_BOX} renderOrder={13} castShadow>
-        <primitive object={edge} attach="material" />
+      <WoodPanel name="continuous-oak-veneer" size={item.size} grain="x" materialId={item.materialId} />
+      {/* A 2-mm worktop joint, without the former raised wooden picture frame. */}
+      <mesh position={[0, -height / 2 + 0.001, depth / 2 + 0.0005]}
+        scale={[width, 0.002, 0.001]} geometry={SHARED_BOX}>
+        <meshStandardMaterial color="#817362" roughness={0.85} />
       </mesh>
     </group>
   );
 }
-
 
 
 export function KitchenFloorZone({ item }: { item: SceneObject<PlannerBuiltIn> }) {
