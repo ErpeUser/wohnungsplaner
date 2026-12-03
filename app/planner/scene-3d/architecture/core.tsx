@@ -13,7 +13,7 @@ import { DoorAssembly, DoorFrame } from "./doors";
 import { FixtureMarker } from "./fixtures";
 import { Floor } from "./floors";
 import { KitchenBacksplash, KitchenBase, KitchenCornerBase, KitchenCornerUpper, KitchenFloorZone, KitchenFridge, KitchenHob, KitchenHood, KitchenMicrowave, KitchenOven, KitchenSink, KitchenUpper, KitchenWorktop } from "./kitchen";
-import { LivingFloatingCabinet, LivingTelevision, MossPanel, VorraumWallDecor, WallClock, WallLight } from "./living";
+import { FlowerWall, LivingFloatingCabinet, LivingTelevision, VorraumWallDecor, WallClock, WallLight } from "./living";
 import { WindowAssembly } from "./windows";
 import { SHARED_BOX, SHARED_CYLINDER, VORRAUM_PLANT_TEXTURE } from "../shared/architecture-primitives";
 
@@ -225,7 +225,7 @@ function ParametricBuiltIn({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   if (item.catalogId === "kitchen-microwave") return <KitchenMicrowave item={item} />;
   if (item.catalogId === "living-tv") return <LivingTelevision item={item} />;
   if (item.catalogId === "living-floating-cabinet") return <LivingFloatingCabinet item={item} />;
-  if (item.catalogId === "living-moss-panel") return <MossPanel item={item} />;
+  if (item.catalogId === "living-moss-panel") return <FlowerWall item={item} />;
   if (item.catalogId === "living-clock") return <WallClock item={item} />;
   if (item.catalogId === "living-wall-light") return <WallLight item={item} />;
   if (item.catalogId === "sanitary-washbasin") return <Washbasin item={item} />;

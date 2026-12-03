@@ -170,6 +170,9 @@ test("the living feature wall is densely floral while preserving the original sl
     const slatGroup = model.scene.getObjectByName(livingSlatWall.id);
     expect(slatGroup).toBeDefined();
     expect(model.scene.getObjectByName(flowerPanel.id)).toBeDefined();
+    const backing = model.scene.getObjectByName("floral-wall-backing-" + flowerPanel.id);
+    expect(backing).toBeInstanceOf(Mesh);
+    expect(((backing as Mesh).material as MeshStandardMaterial).name).toBe("planner-material-flower-wall-foliage");
     const slatMeshes: Mesh[] = [];
     slatGroup!.traverse((object) => {
       if (object instanceof Mesh && !(object instanceof InstancedMesh)) slatMeshes.push(object);
@@ -183,11 +186,11 @@ test("the living feature wall is densely floral while preserving the original sl
       if (object.name.startsWith("floral-wall-petals-")) petalCounts.push(object.count);
       if (object.name.startsWith("floral-wall-leaves-")) leafCounts.push(object.count);
     });
-    expect(petalCounts.reduce((total, count) => total + count, 0)).toBe(1260);
-    expect(leafCounts.reduce((total, count) => total + count, 0)).toBe(756);
+    expect(petalCounts.reduce((total, count) => total + count, 0)).toBe(4608);
+    expect(leafCounts.reduce((total, count) => total + count, 0)).toBe(3072);
     const centers = model.scene.getObjectByName("floral-wall-centers-" + flowerPanel.id);
     expect(centers).toBeInstanceOf(InstancedMesh);
-    expect((centers as InstancedMesh).count).toBe(252);
+    expect((centers as InstancedMesh).count).toBe(768);
     expect(JSON.stringify([livingSlatWall, flowerPanel])).toBe(before);
   } finally { await model.dispose(); }
 });

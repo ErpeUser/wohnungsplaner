@@ -440,7 +440,7 @@ function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "hall-tejo-bronze-pillow") return "#96734e";
   if (catalogId === "floor-zone-kitchen") return "#e8e7e2";
   if (catalogId === "living-slat-wall" || catalogId === "kitchen-backsplash-oak") return "#98613a";
-  if (catalogId === "living-moss-panel") return "#405539";
+  if (catalogId === "living-moss-panel") return "#9a8668";
   if (catalogId === "bath-basin-cabinet-scout" || catalogId === "bath-washer-cabinet-scout") return "#cfc3b2";
   if (catalogId === "zimmer1-desk-mirror") return "#cbdadd";
   if (catalogId === "wc-paper-holder") return "#bd9268";

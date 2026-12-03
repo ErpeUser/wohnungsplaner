@@ -1,10 +1,21 @@
 {
   "id": "builtin-living-moss",
-  "displayName": "Moosfeld an Lamellenwand",
+  "displayName": "Blumenwand an Lamellenwand",
   "category": "fixed-interior",
   "status": "reference-only",
   "sourceUrls": [],
-  "materials": [],
+  "materials": [
+    "flower-wall-foliage",
+    "leaf-green",
+    "leaf-olive",
+    "planner-flower-ivory",
+    "planner-flower-butter",
+    "planner-flower-lilac",
+    "planner-flower-plum",
+    "planner-flower-blush",
+    "planner-flower-center",
+    "planner-flower-bud"
+  ],
   "variants": [
     "default"
   ],

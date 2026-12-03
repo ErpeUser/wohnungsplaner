@@ -104,22 +104,23 @@ function flowerMaterial(name: string, color: string) {
   return material;
 }
 const FLOWER_PETAL_MATERIALS = [
-  flowerMaterial("planner-flower-ivory", "#f1e8d9"),
-  flowerMaterial("planner-flower-butter", "#e4c66d"),
-  flowerMaterial("planner-flower-lilac", "#a18aa8"),
-  flowerMaterial("planner-flower-plum", "#725a79"),
-  flowerMaterial("planner-flower-blush", "#c5a1a8"),
+  flowerMaterial("planner-flower-ivory", "#f0e7d7"),
+  flowerMaterial("planner-flower-butter", "#e7c64f"),
+  flowerMaterial("planner-flower-lilac", "#a48bb3"),
+  flowerMaterial("planner-flower-plum", "#72527c"),
+  flowerMaterial("planner-flower-blush", "#c5a0ad"),
 ];
 const FLOWER_CENTER_MATERIAL = flowerMaterial("planner-flower-center", "#c6a45e");
 const FLOWER_BUD_MATERIAL = flowerMaterial("planner-flower-bud", "#e7dcc8");
-const FLOWER_LEAF_MATERIALS = [getPlannerMaterial("leaf-green"), getPlannerMaterial("moss-green")] as const;
+const FLOWER_LEAF_MATERIALS = [getPlannerMaterial("leaf-green"), getPlannerMaterial("leaf-olive")] as const;
 function floralNoise(seed: number) {
   const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
   return value - Math.floor(value);
 }
 function createFloralLayout(width: number, height: number, depth: number): FloralWallLayout {
-  const columns = 18;
-  const rows = 14;
+  // 32 x 24 compact flower heads reproduce the densely planted reference panel.
+  const columns = 32;
+  const rows = 24;
   const petals = FLOWER_PETAL_MATERIALS.map(() => [] as FloralInstance[]);
   const leaves: [FloralInstance[], FloralInstance[]] = [[], []];
   const centers: FloralInstance[] = [];
@@ -128,50 +129,52 @@ function createFloralLayout(width: number, height: number, depth: number): Flora
     for (let column = 0; column < columns; column += 1) {
       const index = row * columns + column;
       const noise = (offset: number) => floralNoise(index * 23 + offset);
-      const x = -width / 2 + 0.05 + column * ((width - 0.1) / (columns - 1)) + (noise(1) - 0.5) * 0.008;
-      const y = -height / 2 + 0.05 + row * ((height - 0.1) / (rows - 1)) + (noise(2) - 0.5) * 0.008;
-      const flowerScale = 0.82 + noise(3) * 0.36;
+      const x = -width / 2 + 0.035 + column * ((width - 0.07) / (columns - 1)) + (noise(1) - 0.5) * 0.012;
+      const y = -height / 2 + 0.035 + row * ((height - 0.07) / (rows - 1)) + (noise(2) - 0.5) * 0.01;
+      const flowerScale = 0.78 + noise(3) * 0.42;
       const rotation = noise(4) * Math.PI * 2;
-      const flowerZ = depth / 2 + 0.036 + noise(5) * 0.008;
+      const flowerZ = depth / 2 + 0.039 + noise(5) * 0.008;
       const colorRoll = noise(6);
-      const colorIndex = colorRoll < 0.31 ? 0 : colorRoll < 0.54 ? 1 : colorRoll < 0.78 ? 2 : colorRoll < 0.93 ? 3 : 4;
-      for (let petal = 0; petal < 5; petal += 1) {
-        const angle = rotation + (petal / 5) * Math.PI * 2;
-        const radius = 0.012 * flowerScale;
+      const colorIndex = colorRoll < 0.25 ? 0 : colorRoll < 0.61 ? 1 : colorRoll < 0.79 ? 2 : colorRoll < 0.95 ? 3 : 4;
+      for (let petal = 0; petal < 6; petal += 1) {
+        const angle = rotation + (petal / 6) * Math.PI * 2;
+        const radius = 0.0075 * flowerScale;
         petals[colorIndex]!.push({
           position: [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, flowerZ],
           rotation: [0, 0, angle],
-          scale: [0.016 * flowerScale, 0.009 * flowerScale, 0.0045 * flowerScale],
+          scale: [0.012 * flowerScale, 0.007 * flowerScale, 0.0038 * flowerScale],
         });
       }
       centers.push({
-        position: [x, y, flowerZ + 0.006],
+        position: [x, y, flowerZ + 0.005],
         rotation: [0, 0, rotation],
-        scale: [0.008 * flowerScale, 0.008 * flowerScale, 0.007 * flowerScale],
+        scale: [0.0055 * flowerScale, 0.0055 * flowerScale, 0.005 * flowerScale],
       });
-      for (let leaf = 0; leaf < 3; leaf += 1) {
-        const angle = rotation + 0.48 + leaf * (Math.PI * 2 / 3);
-        const leafScale = 0.82 + noise(7 + leaf) * 0.36;
+      // Four overlapping oval leaves per flower give the panel a leafy,
+      // planted backing rather than the flat appearance of a moss mat.
+      for (let leaf = 0; leaf < 4; leaf += 1) {
+        const angle = rotation + 0.38 + leaf * (Math.PI / 2) + (noise(7 + leaf) - 0.5) * 0.4;
+        const leafScale = 0.78 + noise(11 + leaf) * 0.42;
         leaves[(row + column + leaf) % 2]!.push({
           position: [
-            x + Math.cos(angle) * 0.026 * flowerScale,
-            y + Math.sin(angle) * 0.026 * flowerScale,
-            depth / 2 + 0.018 + noise(10 + leaf) * 0.006,
+            x + Math.cos(angle) * 0.018 * flowerScale,
+            y + Math.sin(angle) * 0.018 * flowerScale,
+            depth / 2 + 0.018 + noise(15 + leaf) * 0.006,
           ],
           rotation: [0, 0, angle],
-          scale: [0.027 * leafScale, 0.009 * leafScale, 0.005 * leafScale],
+          scale: [0.022 * leafScale, 0.0075 * leafScale, 0.004 * leafScale],
         });
       }
-      if (noise(13) > 0.48) {
-        const budAngle = rotation + 0.8 + noise(14) * Math.PI * 2;
+      if (noise(17) > 0.42) {
+        const budAngle = rotation + noise(18) * Math.PI * 2;
         buds.push({
           position: [
-            x + Math.cos(budAngle) * 0.041 * flowerScale,
-            y + Math.sin(budAngle) * 0.038 * flowerScale,
-            depth / 2 + 0.029 + noise(15) * 0.006,
+            x + Math.cos(budAngle) * 0.028 * flowerScale,
+            y + Math.sin(budAngle) * 0.028 * flowerScale,
+            depth / 2 + 0.03 + noise(19) * 0.006,
           ],
           rotation: [0, 0, budAngle],
-          scale: [0.006 * flowerScale, 0.006 * flowerScale, 0.005 * flowerScale],
+          scale: [0.0048 * flowerScale, 0.0048 * flowerScale, 0.004 * flowerScale],
         });
       }
     }
@@ -208,13 +211,13 @@ function InstancedParts({
       castShadow receiveShadow dispose={null} />
   );
 }
-export function MossPanel({ item }: { item: SceneObject<PlannerBuiltIn> }) {
+export function FlowerWall({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
   const layout = useMemo(() => createFloralLayout(width, height, depth), [width, height, depth]);
   return (
     <group name={"living-floral-wall-" + item.id}>
       <mesh name={"floral-wall-backing-" + item.id} scale={item.size} geometry={SHARED_BOX} castShadow receiveShadow>
-        <primitive object={getPlannerMaterial("moss-green")} attach="material" />
+        <primitive object={getPlannerMaterial("flower-wall-foliage")} attach="material" />
       </mesh>
       {layout.leaves.map((instances, index) => (
         <InstancedParts key={"leaf-" + index} name={"floral-wall-leaves-" + index + "-" + item.id}

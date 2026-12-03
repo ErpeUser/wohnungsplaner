@@ -67,6 +67,7 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   "kitchen-plinth-grey": { color: "#a7a8a4", roughness: 0.46, metalness: 0.18 },
   "slat-oak-dark": { color: "#c08a5b", roughness: 0.7 },
   "moss-green": { color: "#405539", roughness: 0.98 },
+  "flower-wall-foliage": { color: "#2f412f", roughness: 0.98 },
   "metal-satin": { color: "#b6b7b3", roughness: 0.34, metalness: 0.55 },
   "chrome-polished": { color: "#d9dcdb", roughness: 0.16, metalness: 0.92, clearcoat: 0.72, clearcoatRoughness: 0.12 },
   "screen-black": { color: "#090c0d", roughness: 0.16, clearcoat: 0.5, clearcoatRoughness: 0.18 },
