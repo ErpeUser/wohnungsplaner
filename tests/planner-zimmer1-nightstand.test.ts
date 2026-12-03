@@ -1,21 +1,46 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { DataTexture } from "three";
 
 import { getFurnitureCatalogItem } from "../app/planner/catalog/catalog.ts";
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
 import { inspectPlacement } from "../app/planner/domain/collisions.ts";
 import { upgradeZimmer1NightstandPlacement } from "../app/planner/domain/room-refinement.ts";
+import { getPlannerMaterial } from "../app/planner/scene-3d/materials.ts";
 
-test("uses warm taupe only on the wall directly behind the Zimmer 1 bed", () => {
-  const accent = DEFAULT_APARTMENT_DOCUMENT.builtIns.find((item) => item.id === "builtin-z1-bed-accent-wall");
+test("keeps the selected sand-beige wallpaper on all three Zimmer 1 wall sections", () => {
+  const wallpaperWalls = DEFAULT_APARTMENT_DOCUMENT.builtIns.filter((item) => (
+    item.roomId === "zimmer1" && item.catalogId === "wall-finish-vintage-fabric-wallpaper"
+  ));
+  assert.equal(wallpaperWalls.length, 3);
+  assert.ok(wallpaperWalls.every((item) => item.materialVariants?.main === "wallpaper-vintage-brown-fabric"));
 
+  const accent = wallpaperWalls.find((item) => item.id === "builtin-z1-bed-accent-wall");
   assert.ok(accent);
-  assert.equal(accent.roomId, "zimmer1");
-  assert.equal(accent.catalogId, "wall-finish-vintage-fabric-wallpaper");
-  assert.equal(accent.materialVariants?.main, "wallpaper-vintage-brown-fabric");
   assert.deepEqual(accent.position, { x: 0.068, z: 1.665 });
   assert.deepEqual(accent.size, { width: 3.33, depth: 0.008, height: 2.54 });
   assert.equal(accent.rotation, 90);
+});
+
+test("keeps the Zimmer 1 wallpaper light sand-beige without a second brown tint", () => {
+  const wallpaper = getPlannerMaterial("wallpaper-vintage-brown-fabric");
+  assert.equal(wallpaper.color.getHexString(), "ffffff");
+
+  const texture = wallpaper.map;
+  assert.ok(texture instanceof DataTexture);
+  const pixels = texture.image.data as Uint8Array;
+  const sums = [0, 0, 0];
+  let pixelCount = 0;
+  for (let offset = 0; offset < pixels.length; offset += 4) {
+    sums[0] += pixels[offset] ?? 0;
+    sums[1] += pixels[offset + 1] ?? 0;
+    sums[2] += pixels[offset + 2] ?? 0;
+    pixelCount += 1;
+  }
+  const average = sums.map((sum) => sum / pixelCount);
+  assert.ok(average[0] > 210 && average[0] < 222, `Unexpected wallpaper red channel: ${average[0]}`);
+  assert.ok(average[1] > 193 && average[1] < 205, `Unexpected wallpaper green channel: ${average[1]}`);
+  assert.ok(average[2] > 168 && average[2] < 180, `Unexpected wallpaper blue channel: ${average[2]}`);
 });
 
 test("places the verified Anajqaqia model while retaining both former catalogue models", () => {

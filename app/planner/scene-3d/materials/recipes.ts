@@ -47,9 +47,9 @@ export const RECIPES: Record<string, MaterialRecipe> = {
   // materials.  Their finish is matte, lightly fibrous and removable rather
   // than glossy paint or a flat RGB swatch.
   "wallpaper-milk-coffee-macaron": { color: "#d6bea6", roughness: 0.97 },
-  // Zimmer 1 uses the supplied textile pattern in a sand-beige tint; the
-  // historical ID remains an alias so saved plans do not lose their surface.
-  "wallpaper-vintage-brown-fabric": { color: "#d8c7ae", roughness: 0.98 },
+  // The generated weave already contains the complete sand-beige colour.
+  // Keep the material white to prevent a second brown tint; retain the legacy ID.
+  "wallpaper-vintage-brown-fabric": { color: "#ffffff", roughness: 0.98 },
   "paint-white": { color: "#f7f6f2", roughness: 0.9 },
   "tile-white-rect": { color: "#f0efeb", roughness: 0.58 },
   "tile-white-square": { color: "#efeeea", roughness: 0.6 },

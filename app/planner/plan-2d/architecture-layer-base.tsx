@@ -465,7 +465,7 @@ function planObjectColor(catalogId: string | undefined, kind: string) {
   if (catalogId === "zimmer1-desk-accessories" || catalogId === "zimmer1-nightstand-decor") return "#d7c8b4";
   if (catalogId === "vorraum-wall-decor") return "#c6ae8e";
   if (catalogId === "wall-finish-taupe") return "#B4A495";
-  if (catalogId === "wall-finish-vintage-fabric-wallpaper") return "#a8876b";
+  if (catalogId === "wall-finish-vintage-fabric-wallpaper") return "#d8c7ae";
   if (catalogId === "bath-towel-hooks-wood-black") return "#d7b68c";
   if (catalogId === "living-tv" || catalogId === "living-floating-cabinet" || catalogId === "kitchen-worktop") return "#171919";
   if (kind === "kitchen") return "#ebe7de";
