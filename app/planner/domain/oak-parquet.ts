@@ -5,7 +5,7 @@
  *
  * The 52.5 mm stave pitch is the previous planner estimate, not a measured
  * dimension. The photos show irregular short strips, fine longitudinal
- * pores, occasional medullary rays and a subdued warm oak palette.
+ * pores, occasional medullary rays and a medium warm brown oak palette with natural honey and chestnut variation.
  * The room photographs show the long direction towards the east window
  * walls (world X); the short stave pitch is therefore along world Z.
  */
@@ -16,16 +16,16 @@ export const OAK_PARQUET = {
   atlasDepth: 1.68,
   width: 2048,
   height: 1024,
-  planColor: "#97816e",
+  planColor: "#805638",
 } as const;
 
 const STAVES = 32;
 const PIXELS_PER_STAVE = OAK_PARQUET.height / STAVES;
 const PALETTE: readonly [number, number, number][] = [
-  [157, 135, 113], [164, 144, 123], [151, 129, 110],
-  [138, 116, 97], [176, 155, 133], [164, 141, 117],
-  [152, 131, 114], [145, 120, 100], [183, 165, 144],
-  [159, 136, 118], [149, 128, 109], [161, 139, 119],
+  [126, 84, 55], [137, 95, 64], [120, 78, 51],
+  [108, 68, 43], [151, 108, 75], [135, 90, 56],
+  [127, 86, 59], [115, 73, 47], [158, 116, 81],
+  [131, 87, 60], [121, 80, 52], [137, 94, 63],
 ];
 
 function random(seed: number) {
