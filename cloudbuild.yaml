@@ -31,13 +31,13 @@ steps:
           echo "No production files changed; GitHub deployment gate is not required"
           exit 0
         fi
-        if ! [[ "\${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+        if ! [[ "${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
           echo "A full Git commit SHA is required for production deployment" >&2
           exit 1
         fi
         sdk_root=$(gcloud info --format='value(installation.sdk_root)')
         python_bin="$sdk_root/platform/bundledpythonunix/bin/python3"
-        check_url="https://api.github.com/repos/ErpeUser/wohnungsplaner/commits/\${COMMIT_SHA}/check-runs"
+        check_url="https://api.github.com/repos/ErpeUser/wohnungsplaner/commits/${COMMIT_SHA}/check-runs"
         gate_state="missing"
         for attempt in $(seq 1 20); do
           check_json=$(curl --fail --silent --show-error -H 'Accept: application/vnd.github+json' "$check_url")
@@ -156,26 +156,26 @@ with open(path, "w", encoding="utf-8") as handle:
           echo "Cloud Run deployment skipped for mode: $mode"
           exit 0
         fi
-        if ! [[ "\${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
+        if ! [[ "${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
           echo "A full Git commit SHA is required for Cloud Run deployment" >&2
           exit 1
         fi
         sdk_root=$(gcloud info --format='value(installation.sdk_root)')
         python_bin="$sdk_root/platform/bundledpythonunix/bin/python3"
-        candidate_tag="candidate-\${BUILD_ID}"
-        image="\${_REGION}-docker.pkg.dev/\${PROJECT_ID}/\${_REPOSITORY}/\${_SERVICE}:\${COMMIT_SHA}"
+        candidate_tag="candidate-${BUILD_ID}"
+        image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${COMMIT_SHA}"
         cleanup_candidate() {
-          gcloud run services update-traffic "\${_SERVICE}" --region "\${_REGION}" --remove-tags "$candidate_tag" >/dev/null 2>&1 || true
+          gcloud run services update-traffic "${_SERVICE}" --region "${_REGION}" --remove-tags "$candidate_tag" >/dev/null 2>&1 || true
         }
         trap cleanup_candidate EXIT
-        gcloud run deploy "\${_SERVICE}" \
-          --image "$image" --region "\${_REGION}" --platform managed \
+        gcloud run deploy "${_SERVICE}" \
+          --image "$image" --region "${_REGION}" --platform managed \
           --allow-unauthenticated --port 8080 --cpu 1 --memory 1Gi \
           --concurrency 40 --min 0 --max 2 --cpu-boost --no-traffic --tag "$candidate_tag" \
-          --set-env-vars HOST=0.0.0.0,PLANNER_PIN_REQUIRED=1,PLANNER_LIVE_ASSET_MANIFEST_URL=https://storage.googleapis.com/\${PROJECT_ID}-wohnungsplaner-assets/current.json,CODEX_SOURCE_COMMIT=\${COMMIT_SHA} \
+          --set-env-vars HOST=0.0.0.0,PLANNER_PIN_REQUIRED=1,PLANNER_LIVE_ASSET_MANIFEST_URL=https://storage.googleapis.com/${PROJECT_ID}-wohnungsplaner-assets/current.json,CODEX_SOURCE_COMMIT=${COMMIT_SHA} \
           --set-secrets PLANNER_ACCESS_PIN=PLANNER_ACCESS_PIN:latest,PLANNER_COOKIE_KEY=PLANNER_COOKIE_KEY:latest
 
-        service_json=$(gcloud run services describe "\${_SERVICE}" --region "\${_REGION}" --format=json)
+        service_json=$(gcloud run services describe "${_SERVICE}" --region "${_REGION}" --format=json)
         candidate_info=$(printf '%s' "$service_json" | CANDIDATE_TAG="$candidate_tag" "$python_bin" -c '
 import json, os, sys
 data = json.load(sys.stdin)
@@ -185,8 +185,8 @@ url, revision = target.get("url", ""), target.get("revisionName", "")
 if not url or not revision: raise SystemExit("Candidate URL or revision missing")
 print(url + "\t" + revision)
 ')
-        candidate_url="\${candidate_info%%$'\t'*}"
-        revision="\${candidate_info#*$'\t'}"
+        candidate_url="${candidate_info%%$'\t'*}"
+        revision="${candidate_info#*$'\t'}"
         if [ -z "$candidate_url" ] || [ -z "$revision" ] || [ "$revision" = "$candidate_info" ]; then
           echo "Could not resolve candidate URL and revision" >&2; exit 1
         fi
@@ -194,7 +194,7 @@ print(url + "\t" + revision)
           local label="$1"; local payload="$2"
           printf '%s health: %s\n' "$label" "$payload"
           printf '%s' "$payload" | grep -F '"status":"ok"' >/dev/null || { echo "$label health failed" >&2; return 1; }
-          printf '%s' "$payload" | grep -F "\"sourceCommit\":\"\${COMMIT_SHA}\"" >/dev/null || { echo "$label source commit mismatch" >&2; return 1; }
+          printf '%s' "$payload" | grep -F "\"sourceCommit\":\"${COMMIT_SHA}\"" >/dev/null || { echo "$label source commit mismatch" >&2; return 1; }
           printf '%s' "$payload" | grep -F "\"revision\":\"$revision\"" >/dev/null || { echo "$label revision mismatch" >&2; return 1; }
         }
         candidate_health=$(curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused "$candidate_url/__codex/health")
@@ -207,9 +207,9 @@ print(url + "\t" + revision)
           echo "Candidate stale; main advanced to $latest_main_sha. Production traffic unchanged."
           exit 0
         fi
-        gcloud run services update-traffic "\${_SERVICE}" --region "\${_REGION}" --to-revisions "\${revision}=100"
-        gcloud run services update-traffic "\${_SERVICE}" --region "\${_REGION}" --remove-tags "$candidate_tag" >/dev/null
-        service_json=$(gcloud run services describe "\${_SERVICE}" --region "\${_REGION}" --format=json)
+        gcloud run services update-traffic "${_SERVICE}" --region "${_REGION}" --to-revisions "${revision}=100"
+        gcloud run services update-traffic "${_SERVICE}" --region "${_REGION}" --remove-tags "$candidate_tag" >/dev/null
+        service_json=$(gcloud run services describe "${_SERVICE}" --region "${_REGION}" --format=json)
         active_revision=$(printf '%s' "$service_json" | "$python_bin" -c '
 import json, sys
 data=json.load(sys.stdin)
