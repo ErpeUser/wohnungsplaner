@@ -1,0 +1,41 @@
+# Projektkontext – Wohnplaner
+
+Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnahmen. Vor visuellen Änderungen lesen und nach bestätigten Änderungen aktualisieren. `AGENTS.md` bleibt auf allgemeine Arbeitsregeln beschränkt.
+
+## Status richtig lesen
+
+- **Im Code:** Änderung ist in `main`; das beweist weder Deployment noch visuelle Abnahme.
+- **Live bestätigt:** Commit/Revision und öffentliche Auslieferung wurden geprüft.
+- **Visuell abgenommen:** Der Nutzer hat das sichtbare Ergebnis bestätigt.
+- Unbekannte oder nicht belegte Zustände ausdrücklich offen lassen. Alte Commits nicht automatisch als erledigte Aufgaben behandeln.
+
+## 1. Armlehnstuhl Kaleo Chenille Beige
+
+- Produkt: [Möbelix – Livetastic Armlehnstuhl Kaleo Chenille Beige](https://www.moebelix.at/p/livetastic-armlehnstuhl-kaleo-chenille-beige-b-63-cm-001634004202)
+- Katalog-ID: `chair-kaleo-chenille-beige`; Modell: `CHAIR_MODELS` in `app/planner/chairs/chair-models.ts`.
+- Produktmaße: 63 × 64 × 87 cm; Sitz 46 × 46 cm, Sitzhöhe 50 cm; Armlehnenhöhe 66 cm; Chenille beige; 360° drehbar; schwarzer runder Tellerfuß.
+- Weitere Modellparameter: Armlehnenbreite 5,5 cm; Fußspanne 50 cm; Fußhöhe 39 cm.
+- Gestaltungsziel: Die echte Produkt-Silhouette nach Produktfotos treffen – breite, weich gerundete Polsterschale mit integrierten Armlehnen, breiter Rückenlehne und leicht abgesenkter Mitte der oberen Kontur. Die Form ist wichtiger als zusätzliche Ziernähte. Chenille-Farbton, Maße, Sitzhöhe und schwarzer Tellerfuß nicht ohne Auftrag verändern.
+- Relevanter 3D-Code: `app/planner/scene-3d/furniture/chairs.tsx` (`KaleoArmchair`, Kaleo-Zweig von `ChairUpholstery`, `KaleoDiscBase`).
+- Relevanter 2D-Code: Kaleo-Symbol in `app/planner/plan-2d/furniture-layer.tsx`.
+- Vorhandene Prüfungen: `tests/planner-chair-chenille.test.tsx`, `tests/planner-model-fidelity.test.tsx`, `tests/planner-chair-comparison.test.ts` und `tests/planner-workspace.test.tsx`.
+- Verlauf: Commit `6d54dda` verfeinerte zuerst Polsterung/Nähte; danach meldete der Nutzer, dass die Stühle weiterhin gleich aussahen. Commit `70ccc68` verbreiterte daraufhin die Kaleo-Schale/obere Rückenlehne und änderte zusätzlich das 2D-Symbol.
+- **Status:** Die gezielte Formüberarbeitung ist im Code vorhanden und wurde laut damaligem Verlauf deployed. Eine ausdrückliche visuelle Abnahme durch den Nutzer nach der zweiten Formänderung ist nicht dokumentiert. Bei Wiederaufnahme zuerst aktuelle Live-Ansicht und Referenz vergleichen; nicht bloß Nähte nacharbeiten.
+
+## 2. Eichenparkett / Boden
+
+- Gemeinsame Implementierung für 2D und 3D: `app/planner/domain/oak-parquet.ts`.
+- Aktuelle Codebasis: `OAK_PARQUET.planColor = "#967b66"`; die deterministische Palette liegt in `PALETTE`.
+- Gestaltungsziel laut letzter Nutzerkorrektur: heller, natürlicher Eicheton mit **nur leicht mehr Eichenorange/Honigwärme**. Nicht wieder zu dunkelbraun/rotbraun; auch nicht zu graubeige. Kleine, kontrollierte Farbschritte statt starker Sprünge.
+- Dielenaufteilung, Stabbreite, Maserung, Verlegerichtung und Geometrie unverändert lassen, sofern nicht ausdrücklich beauftragt.
+- Verlauf: `39517bf` hellte den zuvor zu braunen Boden ab; `ffcdbb0` fügte anschließend eine leichte Eichenorange-/Honignuance hinzu. Der zweite Commit trug `[skip ci]`; später wurde ein Cloud Build manuell angestoßen.
+- **Status:** Die gewünschte Farbpalette ist in `main` vorhanden. Ob genau dieser Stand mit 100 % Traffic live ausgeliefert wird und optisch der Referenz entspricht, ist nicht abschließend belegt. Bei Wiederaufnahme zuerst Commit, aktive Cloud-Run-Revision und sichtbare 2D-/3D-Farbe prüfen, bevor erneut geändert wird.
+
+## 3. Weitere bekannte visuelle Anforderungen
+
+- **Tapetenwände Zimmer 1:** warmes, helles Sandbeige mit feiner sichtbarer Leinenstruktur; keine braune/graue Abdunklung. 2D- und 3D-Darstellung gemeinsam prüfen. Wandposition und -größe nicht verändern. Historischer Commit: `74e1db9`.
+- **Blumenwand:** klar erkennbare, dichte Blüten statt Moosfläche oder bloßer Farbpunkte. Holzlamellen erhalten; 2D/3D und gespeicherte Pläne/Datenmigration gemeinsam berücksichtigen. Historische Arbeiten: `618da52`, `4fec75a`, `9ca0b04`. Visuelle Abnahme nicht allein aus Commit oder Test ableiten.
+
+## Pflege
+
+Neue konkrete Nutzerwünsche, Korrekturen und noch offene visuelle Abnahmen hier knapp ergänzen. Nach bestätigter Live- und Nutzerabnahme Status aktualisieren; erledigte Punkte nicht löschen, sondern als abgeschlossen kennzeichnen, wenn sie für spätere Regressionen relevant bleiben.
