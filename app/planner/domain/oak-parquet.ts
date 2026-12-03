@@ -6,6 +6,7 @@
  * The 52.5 mm stave pitch is the previous planner estimate, not a measured
  * dimension. The photos show irregular short strips, fine longitudinal
  * pores, occasional medullary rays and a light natural-oak palette with a subtle extra honey-orange warmth.
+ * This shared atlas is used by both the 2D plan and the 3D room renderer.
  * The room photographs show the long direction towards the east window
  * walls (world X); the short stave pitch is therefore along world Z.
  */
