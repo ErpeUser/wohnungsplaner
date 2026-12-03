@@ -230,6 +230,17 @@ describe("target-only fine chenille", () => {
     } finally { await model.dispose(); }
   });
 
+  test("Kaleo shell reproduces the two front panel seams and the rear centre seam", async () => {
+    const model = await renderedModel("chair-kaleo-chenille-beige");
+    try {
+      const names = meshes(model.scene).map((mesh) => mesh.name);
+      expect(names).toContain("kaleo-front-horizontal-stitch");
+      expect(names.filter((name) => name.startsWith("kaleo-front-panel-stitch-")).sort())
+        .toEqual(["kaleo-front-panel-stitch-0.40", "kaleo-front-panel-stitch-0.60"]);
+      expect(names).toContain("kaleo-back-centre-stitch");
+    } finally { await model.dispose(); }
+  });
+
   test.each(PROTECTED)("$id keeps its existing material bytes", ({ fabric, pixels: expected, roughness, bump }) => {
     const material = getPlannerMaterial(fabric);
     expect(bytesHash(pixels(material.map!).data)).toBe(expected);

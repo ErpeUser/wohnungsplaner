@@ -101,7 +101,7 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
   width: number; depth: number; height: number; seatHeight: number; seatWidth: number; seatDepth: number;
   armHeight: number; materialId: string; channels: boolean; softSeat?: boolean; metricFabric?: boolean; woltu?: boolean; kaleo?: boolean; armWidth?: number; baseHeight?: number; cushionThickness?: number; backrestHeight?: number;
 }) {
-  const { shell, rim } = useMemo(() => {
+  const { shell, rim, seams } = useMemo(() => {
     // A continuous padded U shell gives the back and arms one smooth outline.
     // Its lower rim tapers toward the seat, while the upper back leans outward.
     const curve = new CatmullRomCurve3(kaleo ? [
@@ -175,10 +175,10 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
             const back = Math.exp(-Math.pow((u01 - 0.5) / 0.26, 8));
             // Recessed tailoring follows the curved inner back instead of floating straight tubes.
             const horizontal = Math.exp(-Math.pow((v01 - 0.53 - 0.25 * Math.abs(u01 - 0.5)) / 0.018, 2));
-            const vertical = (Math.exp(-Math.pow((u01 - 0.40) / 0.009, 2)) + Math.exp(-Math.pow((u01 - 0.60) / 0.009, 2))) * Math.min(1, Math.max(0, (v01 - 0.53) / 0.08));
-            const lower = Math.exp(-Math.pow((u01 - 0.5) / 0.009, 2)) * (1 - Math.min(1, v01 / 0.53));
-            const padding = Math.sin(v01 * Math.PI) * 0.005;
-            const offset = (side === 0 ? 1 : -1) * (armWidth / 2 + padding) + (side === 1 ? back * (horizontal + vertical + lower) * 0.003 : 0);
+            const vertical = (Math.exp(-Math.pow((u01 - 0.40) / 0.014, 2)) + Math.exp(-Math.pow((u01 - 0.60) / 0.014, 2))) * Math.min(1, Math.max(0, v01 / 0.05));
+
+            const padding = Math.sin(v01 * Math.PI) * 0.012;
+            const offset = (side === 0 ? 1 : -1) * (armWidth / 2 + padding) + (side === 1 ? back * (horizontal + vertical) * 0.005 : 0);
             point.addScaledVector(normal, offset);
             point.x = Math.max(-width / 2, Math.min(width / 2, point.x));
             point.z = Math.max(-depth / 2, Math.min(depth / 2, point.z));
@@ -214,19 +214,61 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
     shell.setAttribute("uv", new Float32BufferAttribute(uv, 2));
     shell.setIndex(indices);
     shell.computeVertexNormals();
-    const rim = new TubeGeometry(curve, 72, 0.0016, 6, false);
-    if (!metricFabric) return { shell, rim };
-    const mapped = { shell: createMetricChairFabricGeometry(shell), rim: createMetricChairFabricGeometry(rim) };
+    const seams: BufferGeometry[] = [];
+    if (kaleo) {
+      const surfacePoint = (u: number, v: number, side: 0 | 1) => {
+        const top = curve.getPoint(u);
+        const tangent = curve.getTangent(u);
+        const normal = new Vector3(tangent.z, 0, -tangent.x).normalize();
+        const bottom = new Vector3(top.x * 0.86, baseHeight + 0.035, top.z * 0.76 + 0.025);
+        const point = bottom.lerp(top, v);
+        const back = Math.exp(-Math.pow((u - 0.5) / 0.26, 8));
+        const horizontal = Math.exp(-Math.pow((v - 0.53 - 0.25 * Math.abs(u - 0.5)) / 0.018, 2));
+        const vertical = (Math.exp(-Math.pow((u - 0.40) / 0.014, 2)) + Math.exp(-Math.pow((u - 0.60) / 0.014, 2))) * Math.min(1, Math.max(0, v / 0.05));
+        const padding = Math.sin(v * Math.PI) * 0.012;
+        const offset = (side === 0 ? 1 : -1) * (armWidth / 2 + padding) + (side === 1 ? back * (horizontal + vertical) * 0.005 : 0);
+        point.addScaledVector(normal, offset + (side === 0 ? 0.0015 : -0.0015));
+        point.x = Math.max(-width / 2, Math.min(width / 2, point.x));
+        point.z = Math.max(-depth / 2, Math.min(depth / 2, point.z));
+        point.y = Math.min(height - 0.0016, point.y);
+        return point;
+      };
+      const samples = (from: number, to: number, count: number) =>
+        Array.from({ length: count }, (_, index) => from + (to - from) * index / (count - 1));
+      const addSeam = (name: string, values: [number, number][], side: 0 | 1) => {
+        const line = new CatmullRomCurve3(values.map(([u, v]) => surfacePoint(u, v, side)));
+        const source = new TubeGeometry(line, Math.max(32, values.length * 2), 0.00125, 6, false);
+        const geometry = metricFabric ? createMetricChairFabricGeometry(source) : source;
+        if (metricFabric) source.dispose();
+        geometry.name = name;
+        seams.push(geometry);
+      };
+      const seamHeight = (u: number) => 0.53 + 0.25 * Math.abs(u - 0.5);
+      addSeam("kaleo-front-horizontal-stitch", samples(0.36, 0.64, 32).map(u => [u, seamHeight(u)]), 1);
+      for (const u of [0.40, 0.60]) {
+        addSeam(`kaleo-front-panel-stitch-${u.toFixed(2)}`, samples(0.05, 0.98, 36).map(v => [u, v]), 1);
+      }
+      addSeam("kaleo-back-centre-stitch", samples(0.05, 0.98, 36).map(v => [0.5, v]), 0);
+    }
+
+    const rim = new TubeGeometry(curve, 72, kaleo ? 0.0035 : 0.0016, kaleo ? 8 : 6, false);
+    if (!metricFabric) return { shell, rim, seams };
+    const mapped = { shell: createMetricChairFabricGeometry(shell), rim: createMetricChairFabricGeometry(rim), seams };
     shell.dispose(); rim.dispose();
     return mapped;
   }, [width, depth, height, seatHeight, armHeight, metricFabric, woltu, kaleo, armWidth, baseHeight, cushionThickness, backrestHeight]);
   useEffect(() => {
-    if (metricFabric) return () => { shell.dispose(); rim.dispose(); };
-  }, [shell, rim, metricFabric]);
+    if (metricFabric) return () => { shell.dispose(); rim.dispose(); seams.forEach((geometry) => geometry.dispose()); };
+  }, [shell, rim, seams, metricFabric]);
   const fabric = getPlannerMaterial(materialId);
+  const seamMaterial = useMemo(() => kaleo ? fabric.clone() : null, [fabric, kaleo]);
+  useEffect(() => () => seamMaterial?.dispose(), [seamMaterial]);
   return <group>
     <mesh name={woltu ? "woltu-upholstered-shell" : kaleo ? "kaleo-upholstered-shell" : undefined} geometry={shell} castShadow receiveShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
     <mesh geometry={rim} castShadow dispose={metricFabric ? null : undefined}><primitive object={fabric} attach="material" /></mesh>
+    {seams.map((geometry) => <mesh key={geometry.name} name={geometry.name} geometry={geometry} material={seamMaterial!} castShadow receiveShadow dispose={metricFabric ? null : undefined} />)}
+
+
     {softSeat ? <SoftChairSeat width={seatWidth} depth={seatDepth} seatHeight={seatHeight} material={fabric} thickness={cushionThickness} name={woltu ? "woltu-seat-cushion" : undefined} /> :
       <RoundedBox args={[seatWidth, 0.055, seatDepth]} radius={0.025} smoothness={6} position={[0, seatHeight - 0.0275, 0.025]} castShadow receiveShadow><primitive object={fabric} attach="material" /></RoundedBox>}
     {kaleo ? <SoftChairSeat width={width - 0.03} depth={depth - 0.05} seatHeight={seatHeight - cushionThickness} material={fabric} thickness={seatHeight - cushionThickness - baseHeight} name="kaleo-lower-upholstery" /> : null}
