@@ -118,9 +118,9 @@ function floralNoise(seed: number) {
   return value - Math.floor(value);
 }
 function createFloralLayout(width: number, height: number, depth: number): FloralWallLayout {
-  // 32 x 24 compact flower heads reproduce the densely planted reference panel.
-  const columns = 32;
-  const rows = 24;
+  // 22 x 17 larger, clearly separated flower heads remain recognizable in the room overview.
+  const columns = 22;
+  const rows = 17;
   const petals = FLOWER_PETAL_MATERIALS.map(() => [] as FloralInstance[]);
   const leaves: [FloralInstance[], FloralInstance[]] = [[], []];
   const centers: FloralInstance[] = [];
@@ -129,52 +129,51 @@ function createFloralLayout(width: number, height: number, depth: number): Flora
     for (let column = 0; column < columns; column += 1) {
       const index = row * columns + column;
       const noise = (offset: number) => floralNoise(index * 23 + offset);
-      const x = -width / 2 + 0.035 + column * ((width - 0.07) / (columns - 1)) + (noise(1) - 0.5) * 0.012;
-      const y = -height / 2 + 0.035 + row * ((height - 0.07) / (rows - 1)) + (noise(2) - 0.5) * 0.01;
+      const x = -width / 2 + 0.04 + column * ((width - 0.08) / (columns - 1)) + (noise(1) - 0.5) * 0.014;
+      const y = -height / 2 + 0.04 + row * ((height - 0.08) / (rows - 1)) + (noise(2) - 0.5) * 0.012;
       const flowerScale = 0.78 + noise(3) * 0.42;
       const rotation = noise(4) * Math.PI * 2;
-      const flowerZ = depth / 2 + 0.039 + noise(5) * 0.008;
+      const flowerZ = depth / 2 + 0.042 + noise(5) * 0.008;
       const colorRoll = noise(6);
-      const colorIndex = colorRoll < 0.25 ? 0 : colorRoll < 0.61 ? 1 : colorRoll < 0.79 ? 2 : colorRoll < 0.95 ? 3 : 4;
+      const colorIndex = colorRoll < 0.23 ? 0 : colorRoll < 0.55 ? 1 : colorRoll < 0.78 ? 2 : colorRoll < 0.96 ? 3 : 4;
       for (let petal = 0; petal < 6; petal += 1) {
         const angle = rotation + (petal / 6) * Math.PI * 2;
-        const radius = 0.0075 * flowerScale;
+        const radius = 0.012 * flowerScale;
         petals[colorIndex]!.push({
           position: [x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, flowerZ],
           rotation: [0, 0, angle],
-          scale: [0.012 * flowerScale, 0.007 * flowerScale, 0.0038 * flowerScale],
+          scale: [0.02 * flowerScale, 0.0115 * flowerScale, 0.0045 * flowerScale],
         });
       }
       centers.push({
         position: [x, y, flowerZ + 0.005],
         rotation: [0, 0, rotation],
-        scale: [0.0055 * flowerScale, 0.0055 * flowerScale, 0.005 * flowerScale],
+        scale: [0.0075 * flowerScale, 0.0075 * flowerScale, 0.0065 * flowerScale],
       });
-      // Four overlapping oval leaves per flower give the panel a leafy,
-      // planted backing rather than the flat appearance of a moss mat.
+      // Four larger oval leaves per flower make the green foliage clearly visible between blossoms.
       for (let leaf = 0; leaf < 4; leaf += 1) {
         const angle = rotation + 0.38 + leaf * (Math.PI / 2) + (noise(7 + leaf) - 0.5) * 0.4;
         const leafScale = 0.78 + noise(11 + leaf) * 0.42;
         leaves[(row + column + leaf) % 2]!.push({
           position: [
-            x + Math.cos(angle) * 0.018 * flowerScale,
-            y + Math.sin(angle) * 0.018 * flowerScale,
+            x + Math.cos(angle) * 0.022 * flowerScale,
+            y + Math.sin(angle) * 0.022 * flowerScale,
             depth / 2 + 0.018 + noise(15 + leaf) * 0.006,
           ],
           rotation: [0, 0, angle],
-          scale: [0.022 * leafScale, 0.0075 * leafScale, 0.004 * leafScale],
+          scale: [0.028 * leafScale, 0.0085 * leafScale, 0.0045 * leafScale],
         });
       }
-      if (noise(17) > 0.42) {
+      if (noise(17) > 0.38) {
         const budAngle = rotation + noise(18) * Math.PI * 2;
         buds.push({
           position: [
-            x + Math.cos(budAngle) * 0.028 * flowerScale,
-            y + Math.sin(budAngle) * 0.028 * flowerScale,
+            x + Math.cos(budAngle) * 0.033 * flowerScale,
+            y + Math.sin(budAngle) * 0.033 * flowerScale,
             depth / 2 + 0.03 + noise(19) * 0.006,
           ],
           rotation: [0, 0, budAngle],
-          scale: [0.0048 * flowerScale, 0.0048 * flowerScale, 0.004 * flowerScale],
+          scale: [0.0055 * flowerScale, 0.0055 * flowerScale, 0.0045 * flowerScale],
         });
       }
     }

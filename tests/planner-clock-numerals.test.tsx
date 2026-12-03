@@ -186,11 +186,11 @@ test("the living feature wall is densely floral while preserving the original sl
       if (object.name.startsWith("floral-wall-petals-")) petalCounts.push(object.count);
       if (object.name.startsWith("floral-wall-leaves-")) leafCounts.push(object.count);
     });
-    expect(petalCounts.reduce((total, count) => total + count, 0)).toBe(4608);
-    expect(leafCounts.reduce((total, count) => total + count, 0)).toBe(3072);
+    expect(petalCounts.reduce((total, count) => total + count, 0)).toBe(2244);
+    expect(leafCounts.reduce((total, count) => total + count, 0)).toBe(1496);
     const centers = model.scene.getObjectByName("floral-wall-centers-" + flowerPanel.id);
     expect(centers).toBeInstanceOf(InstancedMesh);
-    expect((centers as InstancedMesh).count).toBe(768);
+    expect((centers as InstancedMesh).count).toBe(374);
     expect(JSON.stringify([livingSlatWall, flowerPanel])).toBe(before);
   } finally { await model.dispose(); }
 });
