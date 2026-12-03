@@ -1,6 +1,6 @@
 import { upgradeLivingDiningTable } from "../domain/livetastic-cashmere-table.ts";
 import { upgradeZimmer1Margarete } from "../domain/zimmer1-margarete.ts";
-import { DEFAULT_APARTMENT_DOCUMENT, upgradeZimmer1WallLights } from "../domain/apartment-v3.ts";
+import { DEFAULT_APARTMENT_DOCUMENT, LIVING_SOFA_POSITION_NOTE, upgradeZimmer1WallLights } from "../domain/apartment-v3.ts";
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from "../domain/zimmer1-entry-gold.ts";
 import { upgradeZimmer1WardrobeBoxes } from "../domain/zimmer1-wardrobe-boxes.ts";
 import { ensureHallTejoPillow } from "../domain/hall-tejo-pillow.ts";
@@ -136,8 +136,7 @@ const BASELINE_VISUAL_PLACEMENT_REFRESH_IDS = new Set([
   // The chair has its own one-time product migration so locally moved chairs
   // are not reset to default coordinates during a visual baseline rebase.
   "zimmer1-led-nightstand",
-  // The Ficus has its own targeted product migration; keep its saved position.
-  "living-chicago-sofa",
+  // The sofa has its own one-time position migration. Never reset it during a baseline rebase.
   "living-bozan-table",
   "living-kaleo-chair-west",
   "living-kaleo-chair-east",
@@ -214,7 +213,6 @@ export function upgradeLivingSofaRugGroup(document: PlannerDocumentV3): PlannerD
   const rug = document.placements.find((item) => item.id === "living-rug-concept");
   const sofa = document.placements.find((item) => item.id === "living-chicago-sofa");
   if (!rug || !sofa) return document;
-  const targetRug = DEFAULT_APARTMENT_DOCUMENT.placements.find((item) => item.id === "living-rug-concept") ?? rug;
 
   const legacyDefault = Math.abs(rug.position.x - 1.55) < 0.001
     && Math.abs(rug.position.z - 7.75) < 0.001
@@ -246,10 +244,8 @@ export function upgradeLivingSofaRugGroup(document: PlannerDocumentV3): PlannerD
           metadata: currentSofa.metadata,
         } : {}),
         groupId: undefined,
-        // Only the recognized legacy default is re-centered. A moved
-        // sofa keeps its saved position, even while the old product model is
-        // being upgraded to the sourced replacement.
-        position: legacyDefault ? { x: targetRug.position.x, z: targetRug.position.z } : item.position,
+        // The old coupled stock layout uses the selected sofa position, not the rug centre.
+        position: legacyDefault && currentSofa ? { ...currentSofa.position } : item.position,
       };
     }
     return item;
@@ -1125,7 +1121,20 @@ export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): P
     "living-kaleo-chair-north": { x: 2.2, z: 6.32, rotation: 180 },
   };
   let changed = false;
+  const sofa = DEFAULT_APARTMENT_DOCUMENT.placements.find(item => item.id === "living-chicago-sofa");
   const placements = next.placements.map(item => {
+    // Apply the requested pose once to the existing sofa, then respect later
+    // saved moves. The note survives schema parsing and ordinary save/reload.
+    if (sofa && item.id === sofa.id && item.roomId === sofa.roomId
+      && (item.catalogId === "sofa-aliexpress-142" || item.catalogId === "sofa-aliexpress-142-open")
+      && !item.metadata?.notes?.includes(LIVING_SOFA_POSITION_NOTE)) {
+      changed = true;
+      return { ...item, position: { ...sofa.position }, rotation: sofa.rotation,
+        metadata: { ...item.metadata, notes: [
+          ...(item.metadata?.notes ?? []).filter(note => !note.startsWith("Sofa-Mittelpunkt ist auf den Teppich-Mittelpunkt")),
+          LIVING_SOFA_POSITION_NOTE,
+        ] } };
+    }
     const target = chairs.get(item.id);
     if (target && item.roomId === "wohnkueche" && (item.catalogId !== target.catalogId
       || item.materialVariants?.main !== "fabric-kaleo-beige"

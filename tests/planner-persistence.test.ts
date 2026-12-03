@@ -234,6 +234,20 @@ test("preserves a moved sofa while unlinking it from the living rug group", () =
   assert.equal(upgradedRug.groupId, undefined);
 });
 
+test("a baseline rebase never overwrites a saved sofa position", () => {
+  const saved = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  const sofa = saved.placements.find(item => item.id === "living-chicago-sofa")!;
+  sofa.position = { x: 2.3, z: 7.8 };
+  // Force the legacy architecture refresh path.
+  saved.builtIns = saved.builtIns.filter(item => item.catalogId !== "living-tv");
+  const storage = new MemoryStorage({ [PLANNER_STORAGE_KEY]: JSON.stringify(saved) });
+  const repository = createLocalStoragePlannerRepository(storage, fixedClock);
+  const loaded = repository.load().document;
+  assert.deepEqual(loaded.placements.find(item => item.id === sofa.id)?.position, sofa.position);
+  repository.save(loaded);
+  assert.deepEqual(repository.load().document.placements.find(item => item.id === sofa.id)?.position, sofa.position);
+});
+
 test("rebases an older Wohnung save onto corrected architecture without losing user furniture", () => {
   const old = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
   old.builtIns = old.builtIns.filter((item) => item.catalogId !== "living-tv" && item.catalogId !== "living-floating-cabinet");

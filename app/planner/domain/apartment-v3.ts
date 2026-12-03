@@ -18,6 +18,8 @@ import type {
 } from "./types.ts";
 import { buildWallGraph, deriveWallLength, type RoomOutlineInput } from "./wall-graph.ts";
 
+export const LIVING_SOFA_POSITION_NOTE = "Gewählte Sofa-Standardposition X 220 cm / Z 799 cm, Drehung 90°.";
+
 const roomOutlines: RoomOutlineInput[] = [
   room("wohnkueche", "Wohnküche", 21.82, true, "parquet-oak-narrow", [
     point(0, 3.47), point(2.5, 3.47), point(2.5, 4.08), point(3.56, 4.08),
@@ -557,7 +559,7 @@ const placements: PlannerPlacement[] = [
         "Gewählter Vintage-Samtteppich 180 × 250 cm. Die lange Seite 250 cm bleibt entlang der bisherigen Wohnzimmerachse.",
         "Cremefarbenes Grundfeld, stark verblasste florale Ranken in warmen Taupe- und Sandtönen.",
         "Mehrlagige ornamentale Randbordüre mit feinen Innen- und Außenlinien gemäß Referenzfotos.",
-        "Position X 155 cm / Z 799 cm; die Südseite liegt an der inneren Kante der 358-cm-Wand und bleibt mit dem Sofa gekoppelt.",
+        "Position X 155 cm / Z 799 cm; die Südseite liegt an der inneren Kante der 358-cm-Wand; der Teppich bleibt unabhängig vom Sofa.",
         "Kurzer Samtflor und 850 g/m² sind Produktangaben; die 2 cm im 3D-Modell sind nur eine Visualisierungsdicke.",
         "Muster ist aus Nutzerfotos rekonstruiert, nicht die originalen Texturdateien des Herstellers.",
       ],
@@ -567,7 +569,7 @@ const placements: PlannerPlacement[] = [
     "living-chicago-sofa",
     "wohnkueche",
     "sofa-aliexpress-142",
-    1.55,
+    2.2,
     7.99,
     1.42,
     0.9,
@@ -582,7 +584,7 @@ const placements: PlannerPlacement[] = [
         "Ausgezogen: 172 cm Gesamttiefe, 82 cm zusätzliche Freifläche vor dem Sofa.",
         "Sitzhöhe 42 cm, Belastbarkeit 150 kg pro Sitz laut Maßgrafik.",
         "Beigefarbenes Sofa mit zwei getrennten Sitzen, zwei Lendenkissen, breiten Armlehnen, Seitentasche und zwei ausziehbaren Fußteilen.",
-        "Sofa-Mittelpunkt ist auf den Teppich-Mittelpunkt X 155 cm / Z 799 cm zentriert; die Teppichposition bleibt unverändert.",
+        LIVING_SOFA_POSITION_NOTE,
       ],
     },
   ),

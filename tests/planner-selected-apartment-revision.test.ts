@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DEFAULT_APARTMENT_DOCUMENT as doc } from "../app/planner/domain/apartment-v3.ts";
+import { DEFAULT_APARTMENT_DOCUMENT as doc, LIVING_SOFA_POSITION_NOTE } from "../app/planner/domain/apartment-v3.ts";
 import { LIVETASTIC_CASHMERE_TABLE as table } from "../app/planner/domain/livetastic-cashmere-table.ts";
 import { ZIMMER1_MARGARETE as rug } from "../app/planner/domain/zimmer1-margarete.ts";
 import { getFurnitureCatalogItem } from "../app/planner/catalog/catalog.ts";
@@ -26,6 +26,24 @@ test("the selected apartment has the new dining table and Kaleo seats, original 
   assert.equal(shopping.find(item => item.id === table.articleId)?.price, 160.65);
   assert.equal(shopping.find(item => item.id === "1634004202")?.quantity, 4);
   for (const id of ["2858001801", "1005013095870024", "601100207687761", "601099584128261", "z1-deko-licht"]) assert.ok(!shopping.some(item => item.id === id), id);
+});
+
+test("browser reload migrates the old sofa pose once without moving the rug or changing dimensions", () => {
+  const saved = structuredClone(doc);
+  const sofa = saved.placements.find(item => item.id === "living-chicago-sofa")!;
+  const carpet = saved.placements.find(item => item.id === "living-rug-concept")!;
+  sofa.position = { x: 1.55, z: 7.99 };
+  sofa.metadata!.notes = sofa.metadata!.notes!.filter(note => note !== LIVING_SOFA_POSITION_NOTE);
+  const loaded = prepareSavedPlannerDocument(saved);
+  const updated = loaded.placements.find(item => item.id === sofa.id)!;
+  assert.deepEqual(updated.position, { x: 2.2, z: 7.99 });
+  assert.equal(updated.rotation, 90);
+  assert.deepEqual(updated.size, sofa.size);
+  assert.deepEqual(loaded.placements.find(item => item.id === carpet.id)?.position, carpet.position);
+  const reloaded = prepareSavedPlannerDocument(JSON.parse(JSON.stringify(loaded)));
+  assert.deepEqual(reloaded.placements.find(item => item.id === sofa.id)?.position, updated.position);
+  updated.position = { x: 2.3, z: 7.8 };
+  assert.deepEqual(prepareSavedPlannerDocument(loaded).placements.find(item => item.id === sofa.id)?.position, updated.position);
 });
 
 test("saved plans upgrade both product models without resetting user transforms", () => {
