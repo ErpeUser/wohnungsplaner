@@ -106,7 +106,7 @@ test("does not infer attachments for unrelated elevated decoration", () => {
 
 test("automatic cutaway never hides the tub or its integrated tiled front from any viewing direction", () => {
   const scene = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
-  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"];
+  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-tub-end-ledge"];
   assert.ok(ids.every(id => scene.builtIns.some(item => item.id === id)));
   for (let step = 0; step < 16; step++) {
     const angle = step * Math.PI / 8;

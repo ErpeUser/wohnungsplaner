@@ -326,7 +326,7 @@ export function derivePerspectiveCutaway(
   // A thin apron is not wall-mounted decoration; cutting a wall must not
   // expose the underside of an otherwise visible bathtub.
   if (roomId === "bad") {
-    const tubAssembly = new Set(["sanitary-bathtub", "bath-tub-apron", "bath-tub-side-apron"]);
+    const tubAssembly = new Set(["sanitary-bathtub", "bath-tub-apron", "bath-tub-side-apron", "bath-tub-end-ledge"]);
     for (const item of scene.builtIns) {
       if (item.roomId === roomId && tubAssembly.has(item.catalogId)) protectedObjectIds.add(item.id);
     }

@@ -40,7 +40,7 @@ export function BathTub({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   </group>;
 }
 
-/** One continuous tiled face under the rim, without a duplicate horizontal cap. */
+/** Continuous tiled cladding and its independent, flush horizontal ledge. */
 export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
   const tile = getPlannerMaterial(item.materialId);
@@ -51,7 +51,7 @@ export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> })
   const hasAccessHatch = item.catalogId === "bath-tub-apron";
   return (
     <group name={"bath-tiled-finish-" + item.source.id}>
-      <mesh name={item.catalogId === "bath-tub-side-apron" ? "bath-foot-tiled-face" : "bath-apron-tiled-face"}
+      <mesh name={item.catalogId === "bath-tub-end-ledge" ? "bath-tub-end-ledge-top" : item.catalogId === "bath-tub-side-apron" ? "bath-foot-tiled-face" : "bath-apron-tiled-face"}
         scale={[width, height, depth]} geometry={tileGeometry} castShadow receiveShadow>
         <primitive object={tile} attach="material" />
       </mesh>

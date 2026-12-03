@@ -15,9 +15,14 @@ test("tiled bath apron closes the lower and side seams with the tub", () => {
   const apron = findBuiltIn(doc, "builtin-bath-tub-apron");
   const side = findBuiltIn(doc, "builtin-bath-tub-side-apron");
   const top = (item: typeof tub) => (item.elevation ?? 0) + item.size.height;
-  assert.equal(doc.builtIns.some(item => item.catalogId === "bath-tub-end-ledge"), false);
+  const ledge = findBuiltIn(doc, "builtin-bath-tub-end-ledge");
+  assert.ok(ledge);
+  assert.deepEqual(ledge.position, side.position);
+  assert.deepEqual(ledge.size, { width: 0.715, depth: 0.135, height: 0.025 });
+  assert.equal(ledge.elevation, top(side));
+  assert.ok(Math.abs(top(ledge) - top(tub)) < 1e-8);
   assert.ok(Math.abs(top(tub) - top(apron) - 0.025) < 1e-8);
-  assert.ok(Math.abs(top(tub) - top(side) - 0.003) < 1e-8);
+  assert.equal(top(side), top(apron));
   assert.equal(apron.elevation, 0);
   assert.equal(side.elevation, 0);
   assert.equal(side.size.depth, 0.135);
@@ -77,9 +82,8 @@ test("existing browser saves get the bath seam and shower repair without losing 
   oldApron.size = {width:1.6,depth:0.035,height:0.53};
   oldApron.elevation = 0.015;
   oldApron.rotation = 90;
-  doc.builtIns.push({...structuredClone(oldApron), id:"builtin-bath-tub-end-ledge", catalogId:"bath-tub-end-ledge",
-    label:"Gefliester Wannenkopf mit Ablage", position:{x:-2.06,z:9.99}, rotation:0,
-    size:{width:0.74,depth:0.14,height:0.54}, elevation:0.01});
+  Object.assign(findBuiltIn(doc, "builtin-bath-tub-end-ledge"), {
+    position:{x:-2.06,z:9.99}, rotation:0, size:{width:0.74,depth:0.14,height:0.54}, elevation:0.01 });
   const oldSide = findBuiltIn(doc, "builtin-bath-tub-side-apron");
   oldSide.position = {x:-2.06,z:8.305};
   oldSide.size = {width:0.74,depth:0.19,height:0.55};
@@ -94,8 +98,8 @@ test("existing browser saves get the bath seam and shower repair without losing 
   const bedBefore = structuredClone(movedBed);
   doc.placements = doc.placements.filter((item) => item.id !== "zimmer1-chair");
   const refreshed = prepareSavedPlannerDocument(doc);
-  assert.equal(refreshed.builtIns.some(item => item.id === "builtin-bath-tub-end-ledge"), false);
-  for (const id of ["builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-shower-set"]) {
+  assert.equal(refreshed.builtIns.filter(item => item.id === "builtin-bath-tub-end-ledge").length, 1);
+  for (const id of ["builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-tub-end-ledge", "builtin-bath-shower-set"]) {
     const current = findBuiltIn(refreshed, id);
     const target = findBuiltIn(DEFAULT_APARTMENT_DOCUMENT, id);
     assert.deepEqual(current.position, target.position);
@@ -180,7 +184,7 @@ test("the bathroom vent is above the washer and the stock basin faces the room w
 
 test("a saved bathroom with missing fixed tub parts receives the complete stock installation once", () => {
   const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
-  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"];
+  const ids = ["builtin-bath-tub", "builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-tub-end-ledge"];
   doc.builtIns = doc.builtIns.filter(item => !ids.includes(item.id));
   const updated = upgradeBathTubReference(doc);
   for (const id of ids) {
@@ -201,6 +205,22 @@ test("the previously thin apron is migrated even if already rotated toward the r
   side.size = { width: 0.715, depth: 0.035, height: 0.535 };
   side.rotation = 180;
   const updated = upgradeBathTubReference(doc);
-  assert.deepEqual(findBuiltIn(updated, side.id).size, { width: 0.715, depth: 0.135, height: 0.557 });
+  assert.deepEqual(findBuiltIn(updated, side.id).size, { width: 0.715, depth: 0.135, height: 0.535 });
   assert.equal(upgradeBathTubReference(updated), updated);
+});
+
+
+test("the prior solid wall closure is split into the base and independently selectable ledge exactly once", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  doc.builtIns = doc.builtIns.filter(item => item.id !== "builtin-bath-tub-end-ledge");
+  const side = findBuiltIn(doc, "builtin-bath-tub-side-apron");
+  side.size.height = 0.557;
+  const migrated = upgradeBathTubReference(doc);
+  const base = findBuiltIn(migrated, side.id);
+  const ledge = findBuiltIn(migrated, "builtin-bath-tub-end-ledge");
+  assert.equal(base.size.height, 0.535);
+  assert.equal(ledge.elevation, base.size.height);
+  assert.ok(Math.abs(ledge.elevation! + ledge.size.height - 0.56) < 1e-8);
+  assert.equal(migrated.builtIns.filter(item => item.id === ledge.id).length, 1);
+  assert.equal(upgradeBathTubReference(migrated), migrated);
 });

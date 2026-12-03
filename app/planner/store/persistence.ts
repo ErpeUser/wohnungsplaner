@@ -48,6 +48,7 @@ const BASELINE_VISUAL_REFRESH_IDS = new Set([
   "builtin-bath-shower-set",
   "builtin-bath-tub-apron",
   "builtin-bath-tub-side-apron",
+  "builtin-bath-tub-end-ledge",
   "builtin-bath-round-mirror",
   "builtin-bath-mat",
   "builtin-wc-mat",
@@ -67,7 +68,6 @@ const BASELINE_VISUAL_REFRESH_IDS = new Set([
 ]);
 
 const RETIRED_BASELINE_BUILT_IN_IDS = new Set([
-  "builtin-bath-tub-end-ledge",
   "builtin-z1-headboard-led",
   ZIMMER1_ENTRY_ART_ID,
   "builtin-z1-entry-mirror-console",
@@ -1010,18 +1010,14 @@ function restoreValue(
 }
 
 
-/** Match the known original bath apron geometry only; never move unrelated built-ins.
- * The explicitly retired stock ledge is removed from this apartment on every load. */
+/** Restore the photographed ledge and split the previously solid stock wall closure.
+ * Match only known legacy transforms; leave unrelated or custom items intact. */
 export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id || !document.rooms.some(room => room.id === "bad")) return document;
   const targets = new Map(DEFAULT_APARTMENT_DOCUMENT.builtIns.map(item => [item.id, item]));
   const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
   let changed = false;
   const builtIns = document.builtIns.flatMap(item => {
-    if (item.id === "builtin-bath-tub-end-ledge" && item.roomId === "bad" && item.catalogId === "bath-tub-end-ledge") {
-      changed = true;
-      return [];
-    }
     const target = targets.get(item.id);
     if (!target || item.roomId !== "bad" || item.catalogId !== target.catalogId) return [item];
     const legacyLong = item.id === "builtin-bath-tub-apron" && item.rotation === 90 && (
@@ -1040,13 +1036,21 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
       || (close(item.position.x, -2.0625) && close(item.position.z, 8.4125)
         && close(item.size.width, 0.715) && close(item.size.depth, 0.035)
         && close(item.size.height, 0.535) && close(item.elevation ?? 0, 0))
+      || (close(item.position.x, -2.0625) && close(item.position.z, 8.3275)
+        && close(item.size.width, 0.715) && close(item.size.depth, 0.135)
+        && close(item.size.height, 0.557) && close(item.elevation ?? 0, 0))
     );
-    if (!legacyLong && !legacyFoot) return [item];
+    const legacyLedge = item.id === "builtin-bath-tub-end-ledge" && item.rotation === 0
+      && close(item.position.x, -2.06) && close(item.position.z, 9.99)
+      && close(item.size.width, 0.74) && close(item.size.depth, 0.14)
+      && [0.54, 0.548].some(value => close(item.size.height, value))
+      && [0.01, 0.012].some(value => close(item.elevation ?? 0, value));
+    if (!legacyLong && !legacyFoot && !legacyLedge) return [item];
     changed = true;
     return [{
       ...item, position: { ...target.position }, size: { ...target.size }, elevation: target.elevation, rotation: target.rotation,
       label: target.label, metadata: { ...item.metadata, ...target.metadata,
-        notes: [...new Set([...(target.metadata?.notes ?? []), ...(item.metadata?.notes ?? []).filter(note => !/Position plan- bzw\. bildgerecht/.test(note))])] },
+        notes: [...new Set([...(target.metadata?.notes ?? []), ...(item.metadata?.notes ?? []).filter(note => !/Position plan- bzw\. bildgerecht|Kein separates Ablageobjekt|Keine separate obere Ablage/.test(note))])] },
     }];
   });
   // Permanent, missing stock sanitary elements may be restored in the
@@ -1066,7 +1070,7 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
     && close(tub.size.width, stockTub.size.width) && close(tub.size.depth, stockTub.size.depth)
     && close(tub.size.height, stockTub.size.height) && close(tub.elevation ?? 0, stockTub.elevation ?? 0));
   if (sameRoom && originalTub) {
-    for (const id of [tubId, "builtin-bath-tub-apron", "builtin-bath-tub-side-apron"]) {
+    for (const id of [tubId, "builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-tub-end-ledge"]) {
       const target = targets.get(id)!;
       if (!builtIns.some(item => item.id === id || (item.roomId === "bad" && item.catalogId === target.catalogId))) {
         builtIns.push(structuredClone(target));
@@ -1148,7 +1152,7 @@ export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): P
     changed = true;
     return { ...room, surfaces: { ...room.surfaces, walls: "tile-white-square" } };
   });
-  const tileIds = new Set(["bath-tub-apron", "bath-tub-side-apron"]);
+  const tileIds = new Set(["bath-tub-apron", "bath-tub-side-apron", "bath-tub-end-ledge"]);
   const builtIns = next.builtIns.filter(item => item.id !== "builtin-z1-headboard-led" && item.catalogId !== "zimmer1-headboard-led").map(item => {
     const material = item.id === "builtin-z1-entry-gold-strips" ? "gold-acrylic-mirror"
       : item.catalogId && tileIds.has(item.catalogId) && ["bad", "wc"].includes(item.roomId) ? "tile-white-square" : null;

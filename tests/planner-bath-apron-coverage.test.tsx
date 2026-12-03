@@ -10,13 +10,14 @@ import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
 extend({ Group, Mesh, BufferAttribute, BufferGeometry, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-test("the production tub is an open bowl, with two tiled faces beneath the rim and no rear ledge", async () => {
+test("the production tub has an open bowl, continuous tiled front and a separate end ledge", async () => {
   const source = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
   const tub = source.builtIns.find(item => item.catalogId === "sanitary-bathtub")!;
   const apron = source.builtIns.find(item => item.catalogId === "bath-tub-apron")!;
   const side = source.builtIns.find(item => item.catalogId === "bath-tub-side-apron")!;
-  expect(source.builtIns.some(item => item.catalogId === "bath-tub-end-ledge")).toBe(false);
-  const scene = { ...source, floors: [], walls: [], doors: [], windows: [], placements: [], fixtures: [], builtIns: [tub, apron, side] };
+  const ledge = source.builtIns.find(item => item.catalogId === "bath-tub-end-ledge")!;
+  expect(ledge).toBeDefined();
+  const scene = { ...source, floors: [], walls: [], doors: [], windows: [], placements: [], fixtures: [], builtIns: [tub, apron, side, ledge] };
   const canvas = document.createElement("canvas");
   const gpu = { render() {}, setSize() {}, setPixelRatio() {}, domElement: canvas, shadowMap: { enabled: false } } as unknown as WebGLRenderer;
   const root = createRoot(canvas);
@@ -42,7 +43,7 @@ test("the production tub is an open bowl, with two tiled faces beneath the rim a
       expect(mesh).toBeDefined();
       const box = new Box3().setFromObject(mesh);
       expect(box.min.y).toBeCloseTo(0, 5);
-      expect(box.max.y).toBeCloseTo(item.catalogId === "bath-tub-side-apron" ? 0.557 : 0.535, 5);
+      expect(box.max.y).toBeCloseTo(0.535, 5);
       expect((mesh.material as MeshStandardMaterial).name).toBe("planner-material-tile-white-square");
       expect((mesh.material as MeshStandardMaterial).map).toBeDefined();
       expect(mesh.geometry.getAttribute("uv")).toBeDefined();
@@ -55,9 +56,13 @@ test("the production tub is an open bowl, with two tiled faces beneath the rim a
     expect(longFront, "long tiled face must be visible from the room (+X)").toBeDefined();
     expect(shortFront, "the wall closure must continue the front from +X").toBeDefined();
     expect(shortFront.point.x).toBeCloseTo(longFront.point.x, 5);
-    const cap = new Raycaster(new Vector3(-2.06, 1, 8.32), down).intersectObject(sideFace)[0];
-    expect(cap.point.y).toBeCloseTo(0.557, 5);
-    const capBounds = new Box3().setFromObject(sideFace);
+    const ledgeMesh = state!.scene.getObjectByName("bath-tub-end-ledge-top") as Mesh;
+    expect(ledgeMesh).toBeDefined();
+    const cap = new Raycaster(new Vector3(-2.06, 1, 8.32), down).intersectObject(ledgeMesh)[0];
+    expect(cap.point.y).toBeCloseTo(0.56, 5);
+    const capBounds = new Box3().setFromObject(ledgeMesh);
+    expect(capBounds.min.y).toBeCloseTo(new Box3().setFromObject(sideFace).max.y, 5);
+    expect((ledgeMesh.material as MeshStandardMaterial).name).toBe("planner-material-tile-white-square");
     expect(capBounds.min.z).toBeCloseTo(8.26, 5);
     expect(capBounds.max.z).toBeCloseTo(new Box3().setFromObject(apronFace).min.z, 5);
     const hatch = state!.scene.getObjectByName("bath-apron-access-hatch-door") as Mesh;

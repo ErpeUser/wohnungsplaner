@@ -4,7 +4,7 @@
   "category": "fixed-interior",
   "status": "reference-only",
   "sourceUrls": [],
-  "materials": [],
+  "materials": ["tile-white-square"],
   "variants": [
     "default"
   ],
