@@ -1,5 +1,5 @@
 import { TILE_SIZE_METRES } from '../domain/tile-dimensions.ts';
-import { Arc, Circle, Group, Line, Text } from "react-konva";
+import { Arc, Circle, Group, Line, Rect, Text } from "react-konva";
 
 import type { PlanObjectDescriptor, PlanOpeningDescriptor, PlanScene } from "./plan-scene.ts";
 
@@ -240,8 +240,21 @@ function BuiltInDetail({ item }: { item: PlanObjectDescriptor }) {
   if (id === "bath-washer-cabinet-scout") {
     return <Group listening={false}><Line points={[box.minX + width * 0.12, box.minZ, box.minX + width * 0.12, box.maxZ]} stroke="#817568" strokeWidth={0.025} /><Line points={[box.maxX - width * 0.12, box.minZ, box.maxX - width * 0.12, box.maxZ]} stroke="#817568" strokeWidth={0.025} /></Group>;
   }
-  if (id === "sanitary-bathtub") {
-    return <Line points={[box.minX + width * 0.1, box.minZ + depth * 0.08, box.maxX - width * 0.1, box.minZ + depth * 0.08, box.maxX - width * 0.1, box.maxZ - depth * 0.08, box.minX + width * 0.1, box.maxZ - depth * 0.08]} closed stroke="#7f9699" strokeWidth={0.025} listening={false} />;
+  if (id === "sanitary-bathtub" && item.points.length >= 4) {
+    // Match the actual oriented footprint rather than a square axis-aligned icon.
+    const [a, b, d] = [item.points[0], item.points[1], item.points[3]];
+    const w = Math.hypot(b.x - a.x, b.z - a.z);
+    const l = Math.hypot(d.x - a.x, d.z - a.z);
+    const rotation = Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
+    const edge = Math.min(0.055, w * 0.10, l * 0.10);
+    return <Group x={a.x} y={a.z} rotation={rotation} listening={false}>
+      <Rect width={w} height={l} cornerRadius={Math.min(0.035, w * 0.08)} fill="#f5f4ef" stroke="#a9adaa" strokeWidth={0.008} />
+      <Rect x={edge} y={edge} width={w - 2 * edge} height={l - 2 * edge}
+        cornerRadius={Math.min(0.14, w * 0.24)} fill="#e1e4e1" stroke="#a2aaa8" strokeWidth={0.008} />
+      <Rect x={w * 0.20} y={l * 0.26} width={w * 0.60} height={l * 0.62}
+        cornerRadius={Math.min(0.09, w * 0.18)} fill="#f0f1ee" stroke="#cbd0cc" strokeWidth={0.006} />
+      <Circle x={w / 2} y={l * 0.77} radius={0.021} fill="#b4b8b5" stroke="#747b79" strokeWidth={0.005} />
+    </Group>;
   }
   if (id === "bath-round-mirror") {
     const centerX = (box.minX + box.maxX) / 2;

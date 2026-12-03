@@ -130,12 +130,11 @@ test("keeps the photographed black fridge beside rather than inside the sink run
   );
 });
 
-test("closes the photographed tub end with a tiled ledge", () => {
-  const ledge = DEFAULT_APARTMENT_DOCUMENT.builtIns.find((item) => item.catalogId === "bath-tub-end-ledge");
-  assert.ok(ledge);
-  assert.equal(ledge.materialVariants?.main, "tile-white-square");
-  assert.ok(ledge.size.depth >= 0.12);
-  assert.ok(ledge.size.width >= 0.7);
+test("the bath rim starts directly at the rear wall with no separate ledge", () => {
+  assert.equal(DEFAULT_APARTMENT_DOCUMENT.builtIns.some(item => item.catalogId === "bath-tub-end-ledge"), false);
+  const tub = DEFAULT_APARTMENT_DOCUMENT.builtIns.find(item => item.catalogId === "sanitary-bathtub")!;
+  assert.deepEqual(tub.size, { width: 0.72, depth: 1.6, height: 0.56 });
+  assert.ok(Math.abs(tub.position.z + tub.size.depth / 2 - 9.99) < 1e-8);
 });
 
 test("keeps the hall intercom and entry-side switch on the same wall axis", () => {

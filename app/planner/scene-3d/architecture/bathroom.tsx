@@ -1,6 +1,8 @@
 import { useTileBoxGeometry } from "../shared/tile-box-geometry.ts";
 import { RoundedBox } from "@react-three/drei";
 import { DoubleSide } from "three";
+import { useEffect, useMemo } from "react";
+import { createBathTubGeometry, bathTubInterior } from "../bath-tub-geometry.ts";
 import type { PlannerBuiltIn } from "../../domain/types.ts";
 import { getPlannerMaterial } from "../materials.ts";
 import type { SceneObject } from "../scene-model.ts";
@@ -10,26 +12,47 @@ import { WaffleMat } from "../interior-models.tsx";
 
 
 
+/** Open ceramic tub with a real concave interior, not an opaque box. */
+export function BathTub({ item }: { item: SceneObject<PlannerBuiltIn> }) {
+  const [width, height, depth] = item.size;
+  const shell = useMemo(() => createBathTubGeometry(width, height, depth), [width, height, depth]);
+  useEffect(() => () => shell.dispose(), [shell]);
+  const interior = bathTubInterior(width, height, depth);
+  const ceramic = getPlannerMaterial("ceramic-white");
+  const steel = getPlannerMaterial("metal-satin");
+  return <group name="bath-tub-open-basin">
+    <mesh name="bath-tub-ceramic-shell" geometry={shell} castShadow receiveShadow dispose={null}>
+      <primitive object={ceramic} attach="material" />
+    </mesh>
+    <mesh name="bath-tub-drain-ring" position={[0, interior.floorY + 0.0015, interior.drainZ]}
+      scale={[0.042, 0.003, 0.042]} geometry={SHARED_CYLINDER}>
+      <primitive object={steel} attach="material" />
+    </mesh>
+    <mesh name="bath-tub-drain-center" position={[0, interior.floorY + 0.003, interior.drainZ]}
+      scale={[0.024, 0.001, 0.024]} geometry={SHARED_CYLINDER}>
+      <primitive object={getPlannerMaterial("#777873")} attach="material" />
+    </mesh>
+    <mesh name="bath-tub-overflow" position={[0, interior.overflowY, interior.overflowZ]}
+      rotation={[interior.overflowRotation, 0, 0]} scale={[0.044, 0.005, 0.044]} geometry={SHARED_CYLINDER}>
+      <primitive object={steel} attach="material" />
+    </mesh>
+  </group>;
+}
+
+/** One continuous tiled face under the rim, without a duplicate horizontal cap. */
 export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
   const tile = getPlannerMaterial(item.materialId);
   const tileGeometry = useTileBoxGeometry(item.size);
-  const joint = height > 0.06 ? Math.min(0.012, depth * 0.12) : Math.min(0.006, width * 0.02);
-  const topSize: [number, number, number] = [Math.max(0.04, width - joint), 0.004, Math.max(0.04, depth - joint)];
-  const topGeometry = useTileBoxGeometry(topSize);
-  // The existing tile material provides the metric joints on every face.
   return (
     <group name={"bath-tiled-finish-" + item.source.id}>
-      <mesh scale={[width, height, depth]} geometry={tileGeometry} castShadow receiveShadow>
-        <primitive object={tile} attach="material" />
-      </mesh>
-      <mesh position={[0, height / 2 + 0.002, 0]} scale={topSize} geometry={topGeometry} receiveShadow>
+      <mesh name={item.catalogId === "bath-tub-side-apron" ? "bath-foot-tiled-face" : "bath-apron-tiled-face"}
+        scale={[width, height, depth]} geometry={tileGeometry} castShadow receiveShadow>
         <primitive object={tile} attach="material" />
       </mesh>
     </group>
   );
 }
-
 
 
 export function WcFlushPlate({ item }: { item: SceneObject<PlannerBuiltIn> }) {

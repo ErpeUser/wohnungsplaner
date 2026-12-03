@@ -3,6 +3,7 @@ import test from "node:test";
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
 import { prepareSavedPlannerDocument } from "../app/planner/store/prepare-saved-planner-document.ts";
 import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
+import { upgradeBathTubReference } from "../app/planner/store/persistence.ts";
 
 const findBuiltIn = (document: typeof DEFAULT_APARTMENT_DOCUMENT, id: string) =>
   document.builtIns.find((item) => item.id === id)!;
@@ -12,15 +13,16 @@ test("tiled bath apron closes the lower and side seams with the tub", () => {
   const tub = findBuiltIn(doc, "builtin-bath-tub");
   const apron = findBuiltIn(doc, "builtin-bath-tub-apron");
   const side = findBuiltIn(doc, "builtin-bath-tub-side-apron");
-  const end = findBuiltIn(doc, "builtin-bath-tub-end-ledge");
   const top = (item: typeof tub) => (item.elevation ?? 0) + item.size.height;
-  assert.equal(top(apron), top(tub), "front ceramic reaches the rim without a slit");
-  assert.equal(top(side), top(tub), "side ceramic reaches the rim without a slit");
-  assert.equal(top(end), top(tub), "rear tiled ledge reaches the rim");
-  assert.ok(side.position.z + side.size.depth / 2 > apron.position.z - apron.size.width / 2 + 0.01,
-    "the side tile intersects the front edge rather than merely touching it");
-  assert.ok(side.position.z - side.size.depth / 2 >= 8.2 - 0.0001,
-    "the new tile does not protrude into the hallway");
+  assert.equal(doc.builtIns.some(item => item.catalogId === "bath-tub-end-ledge"), false);
+  assert.ok(Math.abs(top(tub) - top(apron) - 0.025) < 1e-8);
+  assert.equal(top(apron), top(side));
+  assert.equal(apron.elevation, 0);
+  assert.equal(side.elevation, 0);
+  assert.equal(side.size.depth, 0.035);
+  assert.ok(Math.abs(apron.position.z + apron.size.width / 2 - 9.99) < 1e-8);
+  assert.ok(Math.abs(side.position.z - side.size.depth / 2 - (tub.position.z - tub.size.depth / 2) - 0.005) < 1e-8);
+  assert.ok(Math.abs(apron.position.x + apron.size.depth / 2 - (tub.position.x + tub.size.width / 2) + 0.005) < 1e-8);
 });
 
 test("the chrome shower is centered on the bathtub by the mirror wall", () => {
@@ -42,14 +44,16 @@ test("the original beige curtain keeps full purchased fabric dimensions but reco
 test("existing browser saves get the bath seam and shower repair without losing customized furniture", () => {
   const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
   const oldApron = findBuiltIn(doc, "builtin-bath-tub-apron");
-  oldApron.size.height = 0.53;
+  oldApron.position = {x:-1.685,z:9.19};
+  oldApron.size = {width:1.6,depth:0.035,height:0.53};
   oldApron.elevation = 0.015;
-  const oldEnd = findBuiltIn(doc, "builtin-bath-tub-end-ledge");
-  oldEnd.size.height = 0.54;
-  oldEnd.elevation = 0.01;
+  doc.builtIns.push({...structuredClone(oldApron), id:"builtin-bath-tub-end-ledge", catalogId:"bath-tub-end-ledge",
+    label:"Gefliester Wannenkopf mit Ablage", position:{x:-2.06,z:9.99}, rotation:0,
+    size:{width:0.74,depth:0.14,height:0.54}, elevation:0.01});
   const oldSide = findBuiltIn(doc, "builtin-bath-tub-side-apron");
-  oldSide.position.z = 8.295;
-  oldSide.size.depth = 0.19;
+  oldSide.position = {x:-2.06,z:8.305};
+  oldSide.size = {width:0.74,depth:0.19,height:0.55};
+  oldSide.elevation = 0.01;
   const shower = findBuiltIn(doc, "builtin-bath-shower-set");
   shower.position = { x: -2.34, z: 9.62 };
   shower.rotation = 90;
@@ -59,7 +63,8 @@ test("existing browser saves get the bath seam and shower repair without losing 
   const bedBefore = structuredClone(movedBed);
   doc.placements = doc.placements.filter((item) => item.id !== "zimmer1-chair");
   const refreshed = prepareSavedPlannerDocument(doc);
-  for (const id of ["builtin-bath-tub-apron", "builtin-bath-tub-end-ledge", "builtin-bath-tub-side-apron", "builtin-bath-shower-set"]) {
+  assert.equal(refreshed.builtIns.some(item => item.id === "builtin-bath-tub-end-ledge"), false);
+  for (const id of ["builtin-bath-tub-apron", "builtin-bath-tub-side-apron", "builtin-bath-shower-set"]) {
     const current = findBuiltIn(refreshed, id);
     const target = findBuiltIn(DEFAULT_APARTMENT_DOCUMENT, id);
     assert.deepEqual(current.position, target.position);
@@ -82,4 +87,16 @@ test("deliberately changed shower position and chair model remain untouched", ()
   const next = prepareSavedPlannerDocument(doc);
   assert.equal(findBuiltIn(next, "builtin-bath-shower-set").position.x, -2.20);
   assert.equal(next.placements.find((item) => item.id === "zimmer1-chair")?.catalogId, "chair-office");
+});
+
+
+test("a customized apron is not overwritten by the targeted bath migration", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  const apron = findBuiltIn(doc, "builtin-bath-tub-apron");
+  apron.position.x += 0.04;
+  const before = structuredClone(apron);
+  const updated = upgradeBathTubReference(doc);
+  assert.equal(updated, doc);
+  assert.deepEqual(findBuiltIn(updated, apron.id), before);
+  assert.equal(upgradeBathTubReference(updated), updated);
 });

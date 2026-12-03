@@ -2,7 +2,7 @@
 
 import { isTileMaterial, useTileBoxGeometry } from "../shared/tile-box-geometry.ts";
 import { BalconyArchitecture, isBalconyExteriorWall } from "./balcony";
-import { BathMat, BathRoundMirror, BathShowerCurtain, BathShowerRod, BathShowerSet, BathTiledFinish, BathTowelHookRail, ScoutBasinCabinet, ScoutWasherCabinet, Washbasin, WcBrush, WcFlushPlate, WcPaperHolder, WcRevisionPanel } from "./bathroom";
+import { BathTub, BathMat, BathRoundMirror, BathShowerCurtain, BathShowerRod, BathShowerSet, BathTiledFinish, BathTowelHookRail, ScoutBasinCabinet, ScoutWasherCabinet, Washbasin, WcBrush, WcFlushPlate, WcPaperHolder, WcRevisionPanel } from "./bathroom";
 import { WcArtisanWallboard, WcWallVent, WcShelfStyling, WcWallHungPan } from "./wc-reference";
 import { isWcWallboardCatalogId } from "../../domain/wc-wallboards.ts";
 import { Zimmer1EntryGoldStrips } from "./zimmer1-entry-gold";
@@ -175,15 +175,7 @@ function ObjectBox({
 }
 
 function ParametricBuiltIn({ item }: { item: SceneObject<PlannerBuiltIn> }) {
-  if (item.renderProfile === "bathtub") {
-    const [width, height, depth] = item.size;
-    return (
-      <group>
-        <RoundedBox args={[width, height, depth]} radius={0.075} smoothness={4} castShadow receiveShadow><primitive object={getPlannerMaterial("ceramic-white")} attach="material" /></RoundedBox>
-        <RoundedBox args={[width * 0.72, height * 0.42, depth * 0.8]} radius={0.11} smoothness={4} position={[0, height * 0.34, 0]} receiveShadow><primitive object={getPlannerMaterial("glass-clear")} attach="material" /></RoundedBox>
-      </group>
-    );
-  }
+  if (item.renderProfile === "bathtub") return <BathTub item={item} />;
   if (item.renderProfile === "washer") {
     const [width, height, depth] = item.size;
     return (

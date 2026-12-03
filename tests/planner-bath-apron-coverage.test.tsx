@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { createRoot, extend, type RootState } from "@react-three/fiber";
-import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, type WebGLRenderer } from "three";
+import { Box3, BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry, Raycaster, Vector3, type WebGLRenderer } from "three";
 import { expect, test } from "vitest";
 
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
@@ -10,34 +10,45 @@ import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
 extend({ Group, Mesh, BufferAttribute, BufferGeometry, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, PlaneGeometry });
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-test("bath marble apron continues across the tiled side cap to the wall end", async () => {
+test("the production tub is an open bowl, with two tiled faces beneath the rim and no rear ledge", async () => {
   const source = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
+  const tub = source.builtIns.find(item => item.catalogId === "sanitary-bathtub")!;
   const apron = source.builtIns.find(item => item.catalogId === "bath-tub-apron")!;
   const side = source.builtIns.find(item => item.catalogId === "bath-tub-side-apron")!;
-  const scene = {
-    ...source,
-    floors: [], walls: [], doors: [], windows: [], placements: [], fixtures: [],
-    builtIns: [apron, side],
-  };
+  expect(source.builtIns.some(item => item.catalogId === "bath-tub-end-ledge")).toBe(false);
+  const scene = { ...source, floors: [], walls: [], doors: [], windows: [], placements: [], fixtures: [], builtIns: [tub, apron, side] };
   const canvas = document.createElement("canvas");
   const gpu = { render() {}, setSize() {}, setPixelRatio() {}, domElement: canvas, shadowMap: { enabled: false } } as unknown as WebGLRenderer;
   const root = createRoot(canvas);
   await root.configure({ gl: gpu, frameloop: "never", size: { width: 800, height: 600, top: 0, left: 0 } });
   let state: RootState | undefined;
   try {
-    await act(async () => {
-      state = root.render(<PlannerArchitecture scene={scene} selectionId={null} onSelect={() => {}} />).getState();
-    });
+    await act(async () => { state = root.render(<PlannerArchitecture scene={scene} selectionId={null} onSelect={() => {}} />).getState(); });
     state!.scene.updateMatrixWorld(true);
-    const front = state!.scene.getObjectByName("bath-white-gold-marble");
-    expect(front).toBeDefined();
-    const bounds = new Box3().setFromObject(front!);
-    const wallEnd = side.position[2] - side.size[2] / 2;
-    const farEnd = apron.position[2] + apron.size[0] / 2;
-    expect(bounds.min.z).toBeCloseTo(wallEnd, 3);
-    expect(bounds.max.z).toBeCloseTo(farEnd, 3);
-    expect(bounds.max.y).toBeCloseTo(apron.position[1] + apron.size[1] / 2, 3);
-  } finally {
-    await act(async () => root.unmount());
-  }
+    const shell = state!.scene.getObjectByName("bath-tub-ceramic-shell") as Mesh;
+    expect(shell).toBeDefined();
+    const bounds = new Box3().setFromObject(shell);
+    expect(bounds.getSize(new Vector3()).x).toBeCloseTo(0.72, 5);
+    expect(bounds.getSize(new Vector3()).z).toBeCloseTo(1.6, 5);
+    expect(bounds.max.y).toBeCloseTo(0.56, 5);
+    const down = new Vector3(0, -1, 0);
+    const floor = new Raycaster(new Vector3(tub.position[0], 1, tub.position[2]), down).intersectObject(shell)[0];
+    expect(floor).toBeDefined();
+    expect(floor.point.y).toBeLessThan(0.2);
+    const lip = new Raycaster(new Vector3(tub.position[0] + 0.32, 1, tub.position[2]), down).intersectObject(shell)[0];
+    expect(lip.point.y).toBeGreaterThan(0.53);
+    for (const [name, item] of [["bath-apron-tiled-face", apron], ["bath-foot-tiled-face", side]] as const) {
+      const mesh = state!.scene.getObjectByName(name) as Mesh;
+      expect(mesh).toBeDefined();
+      const box = new Box3().setFromObject(mesh);
+      expect(box.min.y).toBeCloseTo(0, 5);
+      expect(box.max.y).toBeCloseTo(0.535, 5);
+      expect((mesh.material as MeshStandardMaterial).name).toBe("planner-material-tile-white-square");
+      expect((mesh.material as MeshStandardMaterial).map).toBeDefined();
+      expect(mesh.geometry.getAttribute("uv")).toBeDefined();
+      expect(item.size[2]).toBeCloseTo(0.035, 5);
+    }
+    expect(state!.scene.getObjectByName("bath-tub-drain-ring")).toBeDefined();
+    expect(state!.scene.getObjectByName("bath-tub-overflow")).toBeDefined();
+  } finally { await act(async () => root.unmount()); }
 });

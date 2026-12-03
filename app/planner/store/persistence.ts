@@ -47,7 +47,6 @@ const BASELINE_VISUAL_REFRESH_IDS = new Set([
   "builtin-bath-washer-cabinet-scout",
   "builtin-bath-shower-set",
   "builtin-bath-tub-apron",
-  "builtin-bath-tub-end-ledge",
   "builtin-bath-tub-side-apron",
   "builtin-bath-round-mirror",
   "builtin-bath-mat",
@@ -68,6 +67,7 @@ const BASELINE_VISUAL_REFRESH_IDS = new Set([
 ]);
 
 const RETIRED_BASELINE_BUILT_IN_IDS = new Set([
+  "builtin-bath-tub-end-ledge",
   "builtin-z1-headboard-led",
   ZIMMER1_ENTRY_ART_ID,
   "builtin-z1-entry-mirror-console",
@@ -1010,10 +1010,44 @@ function restoreValue(
 }
 
 
+/** Match the known original bath apron geometry only; never move unrelated built-ins.
+ * The explicitly retired stock ledge is removed from this apartment on every load. */
+export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
+  const targets = new Map(DEFAULT_APARTMENT_DOCUMENT.builtIns.map(item => [item.id, item]));
+  const close = (a: number, b: number) => Math.abs(a - b) < 0.00001;
+  let changed = false;
+  const builtIns = document.builtIns.flatMap(item => {
+    if (item.id === "builtin-bath-tub-end-ledge" && item.roomId === "bad" && item.catalogId === "bath-tub-end-ledge") {
+      changed = true;
+      return [];
+    }
+    const target = targets.get(item.id);
+    if (!target || item.roomId !== "bad" || item.catalogId !== target.catalogId) return [item];
+    const oldLong = item.id === "builtin-bath-tub-apron" && item.rotation === 90
+      && close(item.position.x, -1.685) && close(item.position.z, 9.19)
+      && close(item.size.width, 1.6) && close(item.size.depth, 0.035)
+      && [0.53, 0.548].some(value => close(item.size.height, value))
+      && [0.012, 0.015].some(value => close(item.elevation ?? 0, value));
+    const oldFoot = item.id === "builtin-bath-tub-side-apron" && item.rotation === 0
+      && close(item.position.x, -2.06) && close(item.position.z, 8.305)
+      && close(item.size.width, 0.74) && [0.19, 0.21].some(value => close(item.size.depth, value))
+      && close(item.size.height, 0.55) && close(item.elevation ?? 0, 0.01);
+    if (!oldLong && !oldFoot) return [item];
+    changed = true;
+    return [{
+      ...item, position: { ...target.position }, size: { ...target.size }, elevation: target.elevation,
+      label: target.label, metadata: { ...item.metadata, ...target.metadata,
+        notes: [...new Set([...(target.metadata?.notes ?? []), ...(item.metadata?.notes ?? []).filter(note => !/Position plan- bzw\. bildgerecht/.test(note))])] },
+    }];
+  });
+  return changed ? { ...document, builtIns } : document;
+}
+
 /** Selected apartment revisions. Preserve custom placement transforms and unrelated catalogue objects. */
 export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): PlannerDocumentV3 {
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
-  const next = upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document)));
+  const next = upgradeBathTubReference(upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document))));
   const chairs = new Map(DEFAULT_APARTMENT_DOCUMENT.placements.filter(item => item.id.startsWith("living-kaleo-chair-")).map(item => [item.id, item]));
   const stockWoltu: Record<string, { x: number; z: number; rotation: number }> = {
     "living-kaleo-chair-west": { x: 2.2, z: 5.08, rotation: 0 },
@@ -1049,7 +1083,7 @@ export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): P
     changed = true;
     return { ...room, surfaces: { ...room.surfaces, walls: "tile-white-square" } };
   });
-  const tileIds = new Set(["bath-tub-apron", "bath-tub-end-ledge", "bath-tub-side-apron"]);
+  const tileIds = new Set(["bath-tub-apron", "bath-tub-side-apron"]);
   const builtIns = next.builtIns.filter(item => item.id !== "builtin-z1-headboard-led" && item.catalogId !== "zimmer1-headboard-led").map(item => {
     const material = item.id === "builtin-z1-entry-gold-strips" ? "gold-acrylic-mirror"
       : item.catalogId && tileIds.has(item.catalogId) && ["bad", "wc"].includes(item.roomId) ? "tile-white-square" : null;

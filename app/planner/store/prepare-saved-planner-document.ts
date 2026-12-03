@@ -52,15 +52,9 @@ function refreshLegacyBathroomDetails(document: PlannerDocumentV3): PlannerDocum
   const builtIns = document.builtIns.map((item) => {
     const original = canonical.get(item.id);
     if (!original) return item;
-    const oldApron = item.id === "builtin-bath-tub-apron" && item.size.height === 0.53 && item.elevation === 0.015
-      && item.position.x === -1.685 && item.position.z === 9.19;
-    const oldEnd = item.id === "builtin-bath-tub-end-ledge" && item.size.height === 0.54 && item.elevation === 0.01
-      && item.position.x === -2.06 && item.position.z === 9.99;
-    const oldSide = item.id === "builtin-bath-tub-side-apron" && item.size.depth === 0.19
-      && item.position.x === -2.06 && item.position.z === 8.295;
     const oldShower = item.id === "builtin-bath-shower-set" && item.position.x === -2.34
       && item.position.z === 9.62 && item.rotation === 90;
-    if (!(oldApron || oldEnd || oldSide || oldShower)) return item;
+    if (!oldShower) return item;
     changed = true;
     return {
       ...item,
