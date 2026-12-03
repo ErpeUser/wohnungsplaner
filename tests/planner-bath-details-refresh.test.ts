@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { BoxGeometry, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from "three";
 import { DEFAULT_APARTMENT_DOCUMENT } from "../app/planner/domain/apartment-v3.ts";
 import { prepareSavedPlannerDocument } from "../app/planner/store/prepare-saved-planner-document.ts";
 import { createSceneModel } from "../app/planner/scene-3d/scene-model.ts";
@@ -25,6 +26,29 @@ test("tiled bath apron closes the lower and side seams with the tub", () => {
   assert.ok(Math.abs(apron.position.z + apron.size.width / 2 - 9.99) < 1e-8);
   assert.ok(Math.abs(side.position.z - side.size.depth / 2 - (tub.position.z - tub.size.depth / 2) - 0.005) < 1e-8);
   assert.ok(Math.abs(apron.position.x + apron.size.depth / 2 - (tub.position.x + tub.size.width / 2) + 0.005) < 1e-8);
+});
+
+test("both tiled bathtub apron faces are ray-visible from the bathroom side", () => {
+  const scene = createSceneModel(DEFAULT_APARTMENT_DOCUMENT, "bad");
+  const apron = scene.builtIns.find(item => item.catalogId === "bath-tub-apron")!;
+  const side = scene.builtIns.find(item => item.catalogId === "bath-tub-side-apron")!;
+  const visibleFromRoom = (item: typeof apron, origin: [number, number, number], direction: [number, number, number]) => {
+    const mesh = new Mesh(new BoxGeometry(1, 1, 1), new MeshBasicMaterial());
+    mesh.position.set(...item.position);
+    mesh.rotation.y = item.rotationY;
+    mesh.scale.set(...item.size);
+    mesh.updateMatrixWorld(true);
+    try {
+      return new Raycaster(new Vector3(...origin), new Vector3(...direction)).intersectObject(mesh).length > 0;
+    } finally {
+      mesh.geometry.dispose();
+      (mesh.material as MeshBasicMaterial).dispose();
+    }
+  };
+  assert.equal(visibleFromRoom(apron, [-1.60, 0.25, 9.19], [-1, 0, 0]), true,
+    "the long apron must face into the room from +X");
+  assert.equal(visibleFromRoom(side, [-2.06, 0.25, 8.30], [0, 0, 1]), true,
+    "the short apron must face into the room from -Z");
 });
 
 test("the chrome shower is centered on the bathtub by the mirror wall", () => {
