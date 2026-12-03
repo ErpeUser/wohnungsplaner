@@ -205,11 +205,24 @@ describe("target-only fine chenille", () => {
         expect(footSize.x).toBeCloseTo(0.50, 4);
         expect(footSize.z).toBeCloseTo(0.50, 4);
         expect(footSize.y).toBeCloseTo(0.39, 4);
-        const shell = model.scene.getObjectByName("kaleo-upholstered-shell")!;
+        const shell = model.scene.getObjectByName("kaleo-upholstered-shell") as THREE.Mesh;
         expect(shell).toBeDefined();
         const bounds = new THREE.Box3().setFromObject(shell);
         expect(bounds.max.y).toBeCloseTo(0.87, 2);
         expect(bounds.getSize(new THREE.Vector3()).x).toBeCloseTo(0.63, 2);
+        const vertices = shell.geometry.getAttribute("position");
+        let backMinX = Infinity, backMaxX = -Infinity, centreTop = -Infinity, shoulderTop = -Infinity;
+        for (let index = 0; index < vertices.count; index += 1) {
+          const x = vertices.getX(index), y = vertices.getY(index), z = vertices.getZ(index);
+          if (z < -0.25 && y > 0.84) {
+            backMinX = Math.min(backMinX, x);
+            backMaxX = Math.max(backMaxX, x);
+            if (Math.abs(x) < 0.02) centreTop = Math.max(centreTop, y);
+            if (Math.abs(x) > 0.20) shoulderTop = Math.max(shoulderTop, y);
+          }
+        }
+        expect(backMaxX - backMinX).toBeGreaterThan(0.44);
+        expect(shoulderTop - centreTop).toBeGreaterThan(0.003);
       }
       const hit = new THREE.Raycaster(new THREE.Vector3(0, 2, 0.025), new THREE.Vector3(0, -1, 0)).intersectObjects(model.scene.children, true)[0];
       expect(jsonHash(geometrySignature((hit.object as THREE.Mesh).geometry, false))).toBe(seat);

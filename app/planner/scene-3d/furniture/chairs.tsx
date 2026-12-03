@@ -107,15 +107,18 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
     const curve = new CatmullRomCurve3(kaleo ? [
       // Photo-derived contour; measured arm height and thickness remain explicit.
       new Vector3(-width * 0.39, seatHeight + 0.045, depth * 0.45),
-      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, depth * 0.20),
-      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, -depth * 0.05),
-      new Vector3(-width * 0.43, height - 0.11, -depth * 0.30),
-      new Vector3(-width * 0.31, height - 0.009, -depth / 2 + armWidth / 2),
-      new Vector3(0, height - 0.0016, -depth / 2 + armWidth / 2),
-      new Vector3(width * 0.31, height - 0.009, -depth / 2 + armWidth / 2),
-      new Vector3(width * 0.43, height - 0.11, -depth * 0.30),
-      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, -depth * 0.05),
-      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, depth * 0.20),
+      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, depth * 0.23),
+      new Vector3(-width / 2 + armWidth / 2, armHeight - 0.0016, -depth * 0.04),
+      new Vector3(-width * 0.46, height - 0.11, -depth * 0.31),
+      // The reference chair has a broad back, rounded shoulders and a shallow
+      // dip at the centre of its top edge; the old 0.31-width shoulders were
+      // visibly too narrow and made the chair read like a generic tub.
+      new Vector3(-width * 0.37, height - 0.0025, -depth / 2 + armWidth / 2),
+      new Vector3(0, height - 0.010, -depth / 2 + armWidth / 2),
+      new Vector3(width * 0.37, height - 0.0025, -depth / 2 + armWidth / 2),
+      new Vector3(width * 0.46, height - 0.11, -depth * 0.31),
+      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, -depth * 0.04),
+      new Vector3(width / 2 - armWidth / 2, armHeight - 0.0016, depth * 0.23),
       new Vector3(width * 0.39, seatHeight + 0.045, depth * 0.45),
     ] : woltu ? [
       new Vector3(-width * 0.407, seatHeight + 0.018, depth * 0.368),
@@ -251,7 +254,7 @@ function ChairUpholstery({ width, depth, height, seatHeight, seatWidth, seatDept
       addSeam("kaleo-back-centre-stitch", samples(0.05, 0.98, 36).map(v => [0.5, v]), 0);
     }
 
-    const rim = new TubeGeometry(curve, 72, kaleo ? 0.0035 : 0.0016, kaleo ? 8 : 6, false);
+    const rim = new TubeGeometry(curve, 72, kaleo ? 0.0065 : 0.0016, kaleo ? 8 : 6, false);
     if (!metricFabric) return { shell, rim, seams };
     const mapped = { shell: createMetricChairFabricGeometry(shell), rim: createMetricChairFabricGeometry(rim), seams };
     shell.dispose(); rim.dispose();

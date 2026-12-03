@@ -472,9 +472,12 @@ function FurnitureSymbol({
   if (placement.catalogId === "chair-kaleo-chenille-beige") {
     return <Group data-testid="plan-graphic-chair-kaleo">
       <Circle radius={0.25} fill="#222222" />
-      <Path data="M -0.315 0.14 Q -0.315 -0.32 -0.16 -0.32 L 0.16 -0.32 Q 0.315 -0.32 0.315 0.14 Q 0.315 0.32 0.14 0.32 L -0.14 0.32 Q -0.315 0.32 -0.315 0.14 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#c9bcaa" stroke="#a99a86" strokeWidth={0.009} />
-      <Rect x={-0.23} y={-0.205} width={0.46} height={0.46} cornerRadius={0.12} fill="#d4c8b7" stroke="#ad9e8a" strokeWidth={0.006} />
-      <Line points={[-0.26, 0.18, -0.26, -0.14, -0.19, -0.26, 0, -0.28, 0.19, -0.26, 0.26, -0.14, 0.26, 0.18]} tension={0.45} stroke="#a99a86" strokeWidth={0.009} />
+      <Path data="M -0.315 0.15 C -0.34 0.08 -0.34 -0.14 -0.30 -0.24 C -0.27 -0.31 -0.18 -0.35 -0.08 -0.35 L 0.08 -0.35 C 0.18 -0.35 0.27 -0.31 0.30 -0.24 C 0.34 -0.14 0.34 0.08 0.315 0.15 C 0.29 0.27 0.18 0.34 0 0.34 C -0.18 0.34 -0.29 0.27 -0.315 0.15 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#c9bcaa" stroke="#a99a86" strokeWidth={0.009} />
+      <Path data="M -0.295 0.14 C -0.325 0.07 -0.32 -0.13 -0.275 -0.205 C -0.255 -0.25 -0.215 -0.245 -0.19 -0.21 C -0.225 -0.12 -0.225 0.05 -0.19 0.15 C -0.215 0.205 -0.275 0.205 -0.295 0.14 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#d4c8b7" stroke="#ad9e8a" strokeWidth={0.006} />
+      <Path data="M 0.295 0.14 C 0.325 0.07 0.32 -0.13 0.275 -0.205 C 0.255 -0.25 0.215 -0.245 0.19 -0.21 C 0.225 -0.12 0.225 0.05 0.19 0.15 C 0.215 0.205 0.275 0.205 0.295 0.14 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#d4c8b7" stroke="#ad9e8a" strokeWidth={0.006} />
+      <Path data="M -0.205 0.17 C -0.24 0.07 -0.235 -0.10 -0.17 -0.18 C -0.11 -0.25 0.11 -0.25 0.17 -0.18 C 0.235 -0.10 0.24 0.07 0.205 0.17 C 0.17 0.24 0.10 0.275 0 0.275 C -0.10 0.275 -0.17 0.24 -0.205 0.17 Z" scaleX={width / 0.63} scaleY={depth / 0.64} fill="#d4c8b7" stroke="#ad9e8a" strokeWidth={0.006} />
+      <Line points={[-0.075, -0.29, -0.075, -0.205]} stroke="#a99a86" strokeWidth={0.009} />
+      <Line points={[0.075, -0.29, 0.075, -0.205]} stroke="#a99a86" strokeWidth={0.009} />
     </Group>;
   }
 
