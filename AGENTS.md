@@ -3,6 +3,7 @@
 ## Projektregeln
 
 - **Quelle:** Dieses Repository ist die einzige bearbeitbare Projektquelle. Arbeite ausschließlich auf `main`; keine Klone, Nebenbranches, Worktrees oder Pull Requests.
+- **Projektkontext:** Vor visuellen Änderungen `PROJECT_CONTEXT.md` lesen. Nutzerentscheidungen, offene Abnahmen und den Status nach bestätigten Änderungen dort aktuell halten; allgemeine Arbeitsregeln bleiben in dieser Datei.
 - **Generated:** `../Wohnungsplaner_Generated` ist nur für regenerierbare Abhängigkeiten, Builds, Tests, Browser-Artefakte, Caches, Logs und Reports. Keine Quelldateien dorthin kopieren. Keine Symlinks, Junctions oder generierten Output-Ordner im Quellprojekt.
 - **Setup:** Node.js 24+. Vor npm-Arbeiten `npm run workspace:prepare`; kein `npm install` oder `npm ci` im Quellordner. Die vorhandenen npm-Skripte und Resolver verwenden.
 - **Daten schützen:** Browserprofile und gespeicherte Wohnungspläne sind Nutzerdaten. Originalmodelle, Assets, Quellen und Lizenzen nicht ungeprüft löschen oder überschreiben. Die versionierte Startdatei `Wohnungsplaner starten.cmd` erhalten.
