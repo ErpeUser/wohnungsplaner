@@ -46,6 +46,11 @@ test('cloud build config constrains main deployment and instance cost', () => {
   assert.match(yaml, /scripts\/cloudbuild-release\.sh.*"deploy"/);
   assert.doesNotMatch(yaml, /^import\s/m);
   assert.match(release, /--no-traffic/);
+  assert.match(release, /platform\/bundledpythonunix\/bin\/python3/);
+  assert.equal((release.match(/python_bin=\$\(resolve_python\)/g) ?? []).length, 2);
+  assert.match(yaml, /tag="\$\{COMMIT_SHA\}"/);
+  assert.match(yaml, /PLANNER_LIVE_ASSET_RELEASE="\$\{COMMIT_SHA\}"/);
+  assert.doesNotMatch(yaml, /\$\{COMMIT_SHA:-/);
   assert.match(release, /CODEX_SOURCE_COMMIT/);
   assert.match(release, /--to-revisions/);
   const config = yaml + '\n' + release;

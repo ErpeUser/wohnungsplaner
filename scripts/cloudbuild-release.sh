@@ -9,6 +9,23 @@ _REGION="$5"
 _REPOSITORY="$6"
 _SERVICE="$7"
 
+resolve_python() {
+  local sdk_root bundled
+  if command -v python3 >/dev/null 2>&1; then
+    command -v python3
+    return
+  fi
+  # The Google Cloud CLI Debian images ship bundled Python, not system python3.
+  sdk_root=$(gcloud info --format='value(installation.sdk_root)')
+  bundled="$sdk_root/platform/bundledpythonunix/bin/python3"
+  if [ -x "$bundled" ]; then
+    printf '%s\n' "$bundled"
+    return
+  fi
+  echo "No executable Python found in the Google Cloud CLI image" >&2
+  return 1
+}
+
 case "$action" in
 gate)
 mode=$(sed -n 's/.*"mode"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /workspace/deploy-plan.json)
@@ -20,7 +37,7 @@ if ! [[ "${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
   echo "A full Git commit SHA is required for production deployment" >&2
   exit 1
 fi
-python_bin=python3
+python_bin=$(resolve_python)
 check_url="https://api.github.com/repos/ErpeUser/wohnungsplaner/commits/${COMMIT_SHA}/check-runs"
 gate_state="missing"
 for attempt in $(seq 1 20); do
@@ -73,7 +90,7 @@ if ! [[ "${COMMIT_SHA:-}" =~ ^[0-9a-f]{40}$ ]]; then
   echo "A full Git commit SHA is required for Cloud Run deployment" >&2
   exit 1
 fi
-python_bin=python3
+python_bin=$(resolve_python)
 candidate_tag="candidate-${BUILD_ID:0:12}"
 image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPOSITORY}/${_SERVICE}:${COMMIT_SHA}"
 cleanup_candidate() {
