@@ -1024,19 +1024,27 @@ export function upgradeBathTubReference(document: PlannerDocumentV3): PlannerDoc
     }
     const target = targets.get(item.id);
     if (!target || item.roomId !== "bad" || item.catalogId !== target.catalogId) return [item];
-    const oldLong = item.id === "builtin-bath-tub-apron" && item.rotation === 90
-      && close(item.position.x, -1.685) && close(item.position.z, 9.19)
-      && close(item.size.width, 1.6) && close(item.size.depth, 0.035)
-      && [0.53, 0.548].some(value => close(item.size.height, value))
-      && [0.012, 0.015].some(value => close(item.elevation ?? 0, value));
-    const oldFoot = item.id === "builtin-bath-tub-side-apron" && item.rotation === 0
-      && close(item.position.x, -2.06) && close(item.position.z, 8.305)
-      && close(item.size.width, 0.74) && [0.19, 0.21].some(value => close(item.size.depth, value))
-      && close(item.size.height, 0.55) && close(item.elevation ?? 0, 0.01);
-    if (!oldLong && !oldFoot) return [item];
+    const legacyLong = item.id === "builtin-bath-tub-apron" && item.rotation === 90 && (
+      (close(item.position.x, -1.685) && close(item.position.z, 9.19)
+        && close(item.size.width, 1.6) && close(item.size.depth, 0.035)
+        && [0.53, 0.548].some(value => close(item.size.height, value))
+        && [0.012, 0.015].some(value => close(item.elevation ?? 0, value)))
+      || (close(item.position.x, -1.7225) && close(item.position.z, 9.1925)
+        && close(item.size.width, 1.595) && close(item.size.depth, 0.035)
+        && close(item.size.height, 0.535) && close(item.elevation ?? 0, 0))
+    );
+    const legacyFoot = item.id === "builtin-bath-tub-side-apron" && item.rotation === 0 && (
+      (close(item.position.x, -2.06) && close(item.position.z, 8.305)
+        && close(item.size.width, 0.74) && [0.19, 0.21].some(value => close(item.size.depth, value))
+        && close(item.size.height, 0.55) && close(item.elevation ?? 0, 0.01))
+      || (close(item.position.x, -2.0625) && close(item.position.z, 8.4125)
+        && close(item.size.width, 0.715) && close(item.size.depth, 0.035)
+        && close(item.size.height, 0.535) && close(item.elevation ?? 0, 0))
+    );
+    if (!legacyLong && !legacyFoot) return [item];
     changed = true;
     return [{
-      ...item, position: { ...target.position }, size: { ...target.size }, elevation: target.elevation,
+      ...item, position: { ...target.position }, size: { ...target.size }, elevation: target.elevation, rotation: target.rotation,
       label: target.label, metadata: { ...item.metadata, ...target.metadata,
         notes: [...new Set([...(target.metadata?.notes ?? []), ...(item.metadata?.notes ?? []).filter(note => !/Position plan- bzw\. bildgerecht/.test(note))])] },
     }];

@@ -149,15 +149,15 @@ const builtIns: PlannerBuiltIn[] = [
     confidence: "estimated",
     notes: ["Vorhandenes Außenmaß 160 × 72 × 56 cm beibehalten; längliche offene Einbauwanne mit gerundetem Rand, geneigter Rückenpartie und Ablauf am Armaturenende.", "Wanne schließt direkt an die Rückwand bei Z 9,99 m an. Innenkontur, Randstärke und Ablaufdetails sind Modellannahmen; keine zusätzliche Ablage."],
   }),
-  builtIn("bath-tub-apron", "Geflieste Wannenverkleidung", "bad", "sanitary", "bath-tub-apron", -1.7225, 9.1925, 1.595, 0.035, 0.535, 90, "tile-white-square", 0, {
-    source: "Nutzerbild · Wannenverkleidung bündig unter dem Wannenrand",
+  builtIn("bath-tub-apron", "Geflieste Wannenverkleidung · raumseitige Front", "bad", "sanitary", "bath-tub-apron", -1.7225, 9.1925, 1.595, 0.035, 0.535, -90, "tile-white-square", 0, {
+    source: "Nutzerfoto · Wannenfront auf der Raumseite",
     confidence: "estimated",
-    notes: ["Längsverkleidung bis direkt zur gefliesten Rückwand; 5 mm hinter der äußeren Wannenlippe, 53,5 cm hoch, ohne separate obere Ablage.", "Bestehendes 20-cm-Fliesenraster; Stärke und Randüberstand visuell angenähert."],
+    notes: ["Die sichtbare Fliesenfläche zeigt in den Raum (+X), nicht zur Wanne oder in die Wand. Längsverkleidung läuft bis an die geflieste Rückwand; Oberkante 2,5 cm unter dem Wannenrand.", "20-cm-Fliesenraster; Revisionsöffnung ca. 24 × 18 cm im vorderen Drittel nach Foto angenähert. Keine separate obere Ablage."],
   }),
-  builtIn("bath-tub-side-apron", "Geflieste Stirnverkleidung unter dem Wannenrand", "bad", "sanitary", "bath-tub-side-apron", -2.0625, 8.4125, 0.715, 0.035, 0.535, 0, "tile-white-square", 0, {
-    source: "Nutzerbild · kurze geflieste Stirnseite der Wanne",
+  builtIn("bath-tub-side-apron", "Geflieste Stirnverkleidung · raumseitig", "bad", "sanitary", "bath-tub-side-apron", -2.0625, 8.4125, 0.715, 0.035, 0.535, 180, "tile-white-square", 0, {
+    source: "Nutzerfoto · kurze geflieste Wannenstirnseite",
     confidence: "estimated",
-    notes: ["Schmale senkrechte Stirnverkleidung direkt unter dem Wannenrand; keine 21 cm tiefe gemauerte Ablage. Fliesenraster 20 cm, Bodenfläche vor der Wanne bleibt frei."],
+    notes: ["Die sichtbare Fliesenfläche zeigt nach vorne zur Raummitte (-Z); bündig unter dem Wannenrand und mit 5 mm Überdeckung an der Längsfront.", "Schmale senkrechte Stirnverkleidung ohne tiefe gemauerte Ablage; Bodenfläche vor der Wanne bleibt frei."],
   }),
   builtIn("bath-basin", "Wandwaschbecken", "bad", "sanitary", "sanitary-washbasin", -1.22, 9.79, 0.6, 0.42, 0.18, 0, "#f5f4f0", 0.77),
   builtIn("bath-basin-cabinet-scout", "Scout Waschbeckenunterschrank · 60 × 56 × 34 cm", "bad", "storage", "bath-basin-cabinet-scout", -1.22, 9.88, 0.6, 0.34, 0.56, 180, "cashmere-matte", 0.02),

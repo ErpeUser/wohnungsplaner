@@ -44,12 +44,31 @@ export function BathTiledFinish({ item }: { item: SceneObject<PlannerBuiltIn> })
   const [width, height, depth] = item.size;
   const tile = getPlannerMaterial(item.materialId);
   const tileGeometry = useTileBoxGeometry(item.size);
+  const hatchSeam = getPlannerMaterial("#b9b1a6");
+  const hatchFace = getPlannerMaterial("#f0ede7");
+  const hatchLatch = getPlannerMaterial("#a49b8e");
+  const hasAccessHatch = item.catalogId === "bath-tub-apron";
   return (
     <group name={"bath-tiled-finish-" + item.source.id}>
       <mesh name={item.catalogId === "bath-tub-side-apron" ? "bath-foot-tiled-face" : "bath-apron-tiled-face"}
         scale={[width, height, depth]} geometry={tileGeometry} castShadow receiveShadow>
         <primitive object={tile} attach="material" />
       </mesh>
+      {hasAccessHatch ? (
+        <group name="bath-apron-access-hatch" position={[width * 0.30, -0.05, depth / 2 + 0.0015]}>
+          <mesh name="bath-apron-access-hatch-seam" scale={[0.24, 0.18, 0.0015]} geometry={SHARED_BOX}>
+            <primitive object={hatchSeam} attach="material" />
+          </mesh>
+          <mesh name="bath-apron-access-hatch-door" position={[0, 0, 0.0012]}
+            scale={[0.234, 0.174, 0.002]} geometry={SHARED_BOX} castShadow receiveShadow>
+            <primitive object={hatchFace} attach="material" />
+          </mesh>
+          <mesh name="bath-apron-access-hatch-latch" position={[0.103, 0, 0.0028]}
+            rotation={[Math.PI / 2, 0, 0]} scale={[0.0045, 0.0045, 0.0045]} geometry={SHARED_CYLINDER}>
+            <primitive object={hatchLatch} attach="material" />
+          </mesh>
+        </group>
+      ) : null}
     </group>
   );
 }

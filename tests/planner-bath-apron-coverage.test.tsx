@@ -48,6 +48,17 @@ test("the production tub is an open bowl, with two tiled faces beneath the rim a
       expect(mesh.geometry.getAttribute("uv")).toBeDefined();
       expect(item.size[2]).toBeCloseTo(0.035, 5);
     }
+    const apronFace = state!.scene.getObjectByName("bath-apron-tiled-face") as Mesh;
+    const sideFace = state!.scene.getObjectByName("bath-foot-tiled-face") as Mesh;
+    const longFront = new Raycaster(new Vector3(-1.60, 0.25, 9.19), new Vector3(-1, 0, 0)).intersectObject(apronFace)[0];
+    const shortFront = new Raycaster(new Vector3(-2.06, 0.25, 8.30), new Vector3(0, 0, 1)).intersectObject(sideFace)[0];
+    expect(longFront, "long tiled face must be visible from the room (+X)").toBeDefined();
+    expect(shortFront, "short tiled face must be visible from the room (-Z)").toBeDefined();
+    const hatch = state!.scene.getObjectByName("bath-apron-access-hatch-door") as Mesh;
+    expect(hatch).toBeDefined();
+    const hatchBounds = new Box3().setFromObject(hatch).getSize(new Vector3());
+    expect(hatchBounds.y).toBeCloseTo(0.174, 4);
+    expect(hatchBounds.z).toBeCloseTo(0.234, 4);
     expect(state!.scene.getObjectByName("bath-tub-drain-ring")).toBeDefined();
     expect(state!.scene.getObjectByName("bath-tub-overflow")).toBeDefined();
   } finally { await act(async () => root.unmount()); }

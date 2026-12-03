@@ -106,16 +106,14 @@ test('catalog material change is saved and restored', async ({ page }, info) => 
   await expect(material).toHaveValue(chosen);
 });
 
-test('bathroom renders the white-gold marble finish', async ({ page }, info) => {
+test('bathroom renders warm ivory square ceramic tiles and the tiled bathtub apron', async ({ page }, info) => {
   await startPlanner(page);
   await page.getByRole('combobox', { name: 'Raum', exact: true }).selectOption('bad');
-  const texture = page.waitForResponse((response) => response.url().includes('temu-white-gold-601100207687761.webp'));
   await page.getByRole('button', { name: '3D-Ansicht', exact: true }).click();
-  expect((await texture).ok()).toBe(true);
   const canvas = page.locator('canvas[aria-label="3D-Planungsfläche"]');
   await expect(canvas).toHaveAttribute('data-render-ready', 'true', { timeout: 60_000 });
   await assertRendered(page, canvas);
-  await screenshot(page, info, 'bath-white-gold-marble');
+  await screenshot(page, info, 'bath-ivory-ceramic-tiles');
 });
 
 test('WC renders the current ivory ceramic design and keeps Onyx as an alternative', async ({ page }, info) => {

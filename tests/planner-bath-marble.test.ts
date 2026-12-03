@@ -23,9 +23,9 @@ test("tiles the complete bathtub wall from corner to corner and floor to ceiling
   }
 });
 
-test("uses a 20 x 20 cm module and crops the finish at the surface edges", () => {
+test("uses an aligned 20 x 20 cm square module and crops the finish at the surface edges", () => {
   const { positions, uvs } = marbleTileBuffers(1.6, 0.53);
-  assert.equal(positions.length / 18, 25);
+  assert.equal(positions.length / 18, 24);
   assert.ok(Math.abs(positions[3] - positions[0] - 0.19925) < 1e-6);
   assert.ok(Math.abs(positions[7] - positions[1] - 0.19925) < 1e-6);
   const xs = positions.filter((_, index) => index % 3 === 0);

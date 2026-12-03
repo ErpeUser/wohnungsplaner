@@ -20,6 +20,8 @@ test("tiled bath apron closes the lower and side seams with the tub", () => {
   assert.equal(apron.elevation, 0);
   assert.equal(side.elevation, 0);
   assert.equal(side.size.depth, 0.035);
+  assert.equal(apron.rotation, -90);
+  assert.equal(side.rotation, 180);
   assert.ok(Math.abs(apron.position.z + apron.size.width / 2 - 9.99) < 1e-8);
   assert.ok(Math.abs(side.position.z - side.size.depth / 2 - (tub.position.z - tub.size.depth / 2) - 0.005) < 1e-8);
   assert.ok(Math.abs(apron.position.x + apron.size.depth / 2 - (tub.position.x + tub.size.width / 2) + 0.005) < 1e-8);
@@ -47,6 +49,7 @@ test("existing browser saves get the bath seam and shower repair without losing 
   oldApron.position = {x:-1.685,z:9.19};
   oldApron.size = {width:1.6,depth:0.035,height:0.53};
   oldApron.elevation = 0.015;
+  oldApron.rotation = 90;
   doc.builtIns.push({...structuredClone(oldApron), id:"builtin-bath-tub-end-ledge", catalogId:"bath-tub-end-ledge",
     label:"Gefliester Wannenkopf mit Ablage", position:{x:-2.06,z:9.99}, rotation:0,
     size:{width:0.74,depth:0.14,height:0.54}, elevation:0.01});
@@ -54,6 +57,7 @@ test("existing browser saves get the bath seam and shower repair without losing 
   oldSide.position = {x:-2.06,z:8.305};
   oldSide.size = {width:0.74,depth:0.19,height:0.55};
   oldSide.elevation = 0.01;
+  oldSide.rotation = 0;
   const shower = findBuiltIn(doc, "builtin-bath-shower-set");
   shower.position = { x: -2.34, z: 9.62 };
   shower.rotation = 90;
@@ -89,6 +93,16 @@ test("deliberately changed shower position and chair model remain untouched", ()
   assert.equal(next.placements.find((item) => item.id === "zimmer1-chair")?.catalogId, "chair-office");
 });
 
+
+test("previous default apron faces are turned out into the room when a saved plan is loaded", () => {
+  const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);
+  findBuiltIn(doc, "builtin-bath-tub-apron").rotation = 90;
+  findBuiltIn(doc, "builtin-bath-tub-side-apron").rotation = 0;
+  const refreshed = prepareSavedPlannerDocument(doc);
+  assert.equal(findBuiltIn(refreshed, "builtin-bath-tub-apron").rotation, -90);
+  assert.equal(findBuiltIn(refreshed, "builtin-bath-tub-side-apron").rotation, 180);
+  assert.equal(prepareSavedPlannerDocument(refreshed), refreshed);
+});
 
 test("a customized apron is not overwritten by the targeted bath migration", () => {
   const doc = structuredClone(DEFAULT_APARTMENT_DOCUMENT);

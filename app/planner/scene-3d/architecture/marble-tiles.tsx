@@ -8,10 +8,11 @@ const TILE_WIDTH = TILE_SIZE_METRES;
 const TILE_HEIGHT = TILE_SIZE_METRES;
 const FINISHES = {
   bath: {
-    atlas: "/planner-assets/textures/stone/temu-white-gold-601100207687761.webp",
-    name: "bath-white-gold-marble",
+    // The supplied bathroom photo shows warm-white, aligned square ceramic tiles.
+    atlas: null,
+    name: "bath-ivory-ceramic-tiles",
     joint: 0.0015,
-    jointColor: "#d0c8bc",
+    jointColor: "#d7d0c5",
   },
   wc: {
     // The supplied WC photograph shows ivory/cream ceramic on every wall.
@@ -78,7 +79,8 @@ export function marbleTileBuffers(width: number, height: number, patternOffset =
   const uvs: number[] = [];
   for (let row = 0; row * TILE_HEIGHT < height; row++) {
     const y = row * TILE_HEIGHT;
-    const shift = (alignment + (row % 2 ? TILE_WIDTH / 2 : 0)) % TILE_WIDTH;
+    const stagger = finish === "bath" ? 0 : row % 2 ? TILE_WIDTH / 2 : 0;
+    const shift = (alignment + stagger) % TILE_WIDTH;
     for (let column = 0; column * TILE_WIDTH - shift < width; column++) {
       const x = column * TILE_WIDTH - shift;
       // Leave joints between tiles, never a grout-colored slit at the
@@ -119,18 +121,21 @@ export function MarbleTileSurface({ width, height, patternOffset = 0, finish = "
     for (let i = 2; i < normals.length; i += 3) normals[i] = 1;
     // Slightly varied warm-ivory fired-ceramic panels, without any uploaded
     // photograph being stored in this public application.
-    const tones = [
-      [0.942, 0.882, 0.826], [0.950, 0.895, 0.845],
-      [0.925, 0.870, 0.812], [0.944, 0.888, 0.834],
-    ];
-    const colors = finish === "wc" ? new Float32Array(tiles.positions.length) : null;
-    if (colors) {
-      for (let vertex = 0; vertex < tiles.positions.length / 3; vertex++) {
-        const tone = tones[(Math.floor(vertex / 6) + patternOffset) % tones.length];
-        colors[vertex * 3] = tone[0];
-        colors[vertex * 3 + 1] = tone[1];
-        colors[vertex * 3 + 2] = tone[2];
-      }
+    const tones = finish === "bath"
+      ? [
+        [0.954, 0.940, 0.913], [0.966, 0.952, 0.928],
+        [0.945, 0.931, 0.902], [0.960, 0.947, 0.920],
+      ]
+      : [
+        [0.942, 0.882, 0.826], [0.950, 0.895, 0.845],
+        [0.925, 0.870, 0.812], [0.944, 0.888, 0.834],
+      ];
+    const colors = new Float32Array(tiles.positions.length);
+    for (let vertex = 0; vertex < tiles.positions.length / 3; vertex++) {
+      const tone = tones[(Math.floor(vertex / 6) + patternOffset) % tones.length];
+      colors[vertex * 3] = tone[0];
+      colors[vertex * 3 + 1] = tone[1];
+      colors[vertex * 3 + 2] = tone[2];
     }
     return { ...tiles, normals, colors };
   }, [width, height, patternOffset, finish]);
@@ -149,7 +154,7 @@ export function MarbleTileSurface({ width, height, patternOffset = 0, finish = "
           {colors ? <bufferAttribute attach="attributes-color" args={[colors, 3]} /> : null}
         </bufferGeometry>
         <meshPhysicalMaterial color="#ffffff" map={texture} vertexColors={Boolean(colors)}
-          roughness={finish === "wc" ? 0.41 : 0.34}
+          roughness={finish === "wc" ? 0.41 : 0.38}
           clearcoat={finish === "wc" ? 0.16 : 0.22} clearcoatRoughness={0.31} metalness={0} />
       </mesh>
     </group>
