@@ -40,7 +40,15 @@ test('docker context excludes generated and private local data', () => {
 });
 
 test('cloud build config constrains main deployment and instance cost', () => {
-  const config = read('cloudbuild.yaml');
+  const yaml = read('cloudbuild.yaml');
+  const release = read('scripts/cloudbuild-release.sh');
+  assert.match(yaml, /scripts\/cloudbuild-release\.sh.*"gate"/);
+  assert.match(yaml, /scripts\/cloudbuild-release\.sh.*"deploy"/);
+  assert.doesNotMatch(yaml, /^import\s/m);
+  assert.match(release, /--no-traffic/);
+  assert.match(release, /CODEX_SOURCE_COMMIT/);
+  assert.match(release, /--to-revisions/);
+  const config = yaml + '\n' + release;
   assert.match(config, /cloudbuild-plan\.mjs/);
   assert.match(config, /Dockerfile\.assets/);
   assert.match(config, /publish-live-assets\.py/);

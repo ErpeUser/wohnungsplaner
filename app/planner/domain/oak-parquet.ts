@@ -17,16 +17,16 @@ export const OAK_PARQUET = {
   atlasDepth: 1.68,
   width: 2048,
   height: 1024,
-  planColor: "#967b66",
+  planColor: "#9b7f63",
 } as const;
 
 const STAVES = 32;
 const PIXELS_PER_STAVE = OAK_PARQUET.height / STAVES;
 const PALETTE: readonly [number, number, number][] = [
-  [155, 129, 102], [162, 138, 112], [149, 123, 99],
-  [136, 110, 86], [174, 149, 122], [162, 135, 106],
-  [150, 125, 103], [143, 114, 89], [181, 159, 133],
-  [157, 130, 107], [147, 122, 98], [159, 133, 108],
+  [160, 133, 99], [167, 142, 109], [154, 127, 96],
+  [141, 114, 83], [179, 153, 119], [167, 139, 103],
+  [155, 129, 100], [148, 118, 86], [186, 163, 130],
+  [162, 134, 104], [152, 126, 95], [164, 137, 105],
 ];
 
 function random(seed: number) {

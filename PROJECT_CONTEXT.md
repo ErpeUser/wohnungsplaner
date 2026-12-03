@@ -25,11 +25,12 @@ Diese Datei bewahrt nutzerspezifische Gestaltungsentscheidungen und offene Abnah
 ## 2. Eichenparkett / Boden
 
 - Gemeinsame Implementierung für 2D und 3D: `app/planner/domain/oak-parquet.ts`.
-- Aktuelle Codebasis: `OAK_PARQUET.planColor = "#967b66"`; die deterministische Palette liegt in `PALETTE`.
+- Aktuelle Codebasis: `OAK_PARQUET.planColor = "#9b7f63"`; die deterministische Palette liegt in `PALETTE`.
 - Gestaltungsziel laut letzter Nutzerkorrektur: heller, natürlicher Eicheton mit **nur leicht mehr Eichenorange/Honigwärme**. Nicht wieder zu dunkelbraun/rotbraun; auch nicht zu graubeige. Kleine, kontrollierte Farbschritte statt starker Sprünge.
 - Dielenaufteilung, Stabbreite, Maserung, Verlegerichtung und Geometrie unverändert lassen, sofern nicht ausdrücklich beauftragt.
 - Verlauf: `39517bf` hellte den zuvor zu braunen Boden ab; `ffcdbb0` fügte anschließend eine leichte Eichenorange-/Honignuance hinzu. Der zweite Commit trug `[skip ci]`; später wurde ein Cloud Build manuell angestoßen.
-- **Status:** Die gewünschte Farbpalette ist in `main` vorhanden. Ob genau dieser Stand mit 100 % Traffic live ausgeliefert wird und optisch der Referenz entspricht, ist nicht abschließend belegt. Bei Wiederaufnahme zuerst Commit, aktive Cloud-Run-Revision und sichtbare 2D-/3D-Farbe prüfen, bevor erneut geändert wird.
+- Nach erneuter Nutzerkorrektur am 03.12.2026: 2D-Grundfarbe `#9b7f63`; alle zwölf Atlasfarben einheitlich um RGB (+5, +4, −3) angepasst. Dielenlayout und Maserung unverändert; Farbstatistik-Test entsprechend präzisiert.
+- **Status:** Farbfeinkorrektur im Code. Live-Auslieferung und visuelle Nutzerabnahme noch offen. Vor weiteren Farbänderungen die tatsächliche 2D-/3D-Darstellung und den ausgelieferten Commit prüfen.
 
 ## 3. Weitere bekannte visuelle Anforderungen
 
