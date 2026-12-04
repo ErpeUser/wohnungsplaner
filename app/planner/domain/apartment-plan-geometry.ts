@@ -138,17 +138,17 @@ type OpeningSpec = {
 };
 const specs: OpeningSpec[] = [
   {id:"zimmer1-window",label:"Fenster Zimmer 1",rooms:["zimmer1"],a:[1254,202],b:[1254,330],kind:"window",height:1.8,sill:.62,glazing:[{fraction:.66,hinge:"start"},{fraction:.34,hinge:"fixed"}]},
-  {id:"zimmer1-door",label:"Zimmer 1 - 80/200",rooms:["zimmer1","wohnkueche"],a:livingDoor1Point(13.5,-5),b:livingDoor1Point(101.5,-5),kind:"door",hinge:"end",swing:1,nominal:"80 x 200 cm",survey:true},
+  {id:"zimmer1-door",label:"Zimmer 1 · 80/200",rooms:["zimmer1","wohnkueche"],a:livingDoor1Point(13.5,-5),b:livingDoor1Point(101.5,-5),kind:"door",hinge:"end",swing:1,nominal:"80 x 200 cm",survey:true},
   {id:"hall-living-door",label:"Wohnküche · 80/200",rooms:["vorraum","wohnkueche"],a:[886,666],b:[886,747],kind:"door",hinge:"start",swing:1,nominal:"80 × 200 cm",style:"glass-clear"},
   {id:"apartment-entry-door",label:"Wohnungseingang",rooms:["vorraum"],a:[646,675],b:[646,771],kind:"door",hinge:"start",swing:-1},
   {id:"hall-bath-door",label:"Bad · 80/200",rooms:["vorraum","bad"],a:[784,872],b:[867,872],kind:"door",hinge:"end",swing:1,nominal:"80 × 200 cm"},
   {id:"hall-wc-door",label:"WC · 80/200",rooms:["vorraum","wc"],a:[655,641],b:[744,641],kind:"door",hinge:"start",swing:1,nominal:"80 × 200 cm"},
   {id:"hall-store-door",label:"Abstellraum · 80/200",rooms:["vorraum","abstellraum"],a:[791,641],b:[874,641],kind:"door",hinge:"end",swing:-1,nominal:"80 × 200 cm"},
-  {id:"living-zimmer2-door",label:"Zimmer 2 - 80/200",rooms:["wohnkueche","zimmer2"],a:livingDoor2Point(98,-5),b:livingDoor2Point(10,-5),kind:"door",hinge:"end",swing:-1,nominal:"80 x 200 cm",survey:true},
-  {id:"living-east-window",label:"F1 - Fenster 74,5 cm",rooms:["wohnkueche"],a:livingFacadePoint(40,-19/.975),b:livingFacadePoint(114.5,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:1,hinge:"end"}],survey:true},
-  {id:"living-feature-window",label:"F2 / F3 - Fenster 115 + 103 cm",rooms:["wohnkueche"],a:livingFacadePoint(245,-19/.975),b:livingFacadePoint(463,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:115/218,hinge:"start"},{fraction:103/218,hinge:"fixed"}],survey:true},
+  {id:"living-zimmer2-door",label:"Zimmer 2 · 80/200",rooms:["wohnkueche","zimmer2"],a:livingDoor2Point(98,-5),b:livingDoor2Point(10,-5),kind:"door",hinge:"end",swing:-1,nominal:"80 x 200 cm",survey:true},
+  {id:"living-east-window",label:"F1 · Fenster 74,5 cm",rooms:["wohnkueche"],a:livingFacadePoint(40,-19/.975),b:livingFacadePoint(114.5,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:1,hinge:"end"}],survey:true},
+  {id:"living-feature-window",label:"F2 / F3 · Fenster 115 + 103 cm",rooms:["wohnkueche"],a:livingFacadePoint(245,-19/.975),b:livingFacadePoint(463,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:115/218,hinge:"start"},{fraction:103/218,hinge:"fixed"}],survey:true},
 
-  {id:"living-loggia-door",label:"Balkontuer - 84 cm Blatt / 100 cm Rahmen",rooms:["wohnkueche","balkon"],a:livingReturnPoint(19.5,-19/.975),b:livingReturnPoint(119.5,-19/.975),kind:"door",hinge:"start",swing:1,height:LIVING_SURVEY.head,leafWidth:.84,survey:true},
+  {id:"living-loggia-door",label:"Balkontür · 84 cm Blatt / 100 cm Rahmen",rooms:["wohnkueche","balkon"],a:livingReturnPoint(19.5,-19/.975),b:livingReturnPoint(119.5,-19/.975),kind:"door",hinge:"start",swing:1,height:LIVING_SURVEY.head,leafWidth:.84,survey:true},
   {id:"zimmer2-window",label:"Fenster Zimmer 2 zum Balkon",rooms:["zimmer2","balkon"],a:[1260,1039],b:[1260,1167],kind:"window",height:1.8,sill:.62,glazing:[{fraction:.34,hinge:"fixed"},{fraction:.66,hinge:"end"}]},
 ];
 function makeOpening(spec: OpeningSpec): PlannerOpening {

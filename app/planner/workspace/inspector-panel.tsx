@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState } from "react";
 
 import { getFurnitureCatalogItem } from "../catalog/catalog.ts";
 import type { CommandResult, PlannerCommand } from "../domain/commands.ts";

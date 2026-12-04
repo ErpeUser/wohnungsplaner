@@ -34,9 +34,13 @@ export function FixtureMarker({ fixture }: { fixture: SceneFixture }) {
         </RoundedBox>,
       ) : null}
       {fixture.kind === "outlet" ? plate(
-        <group rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.018]}>
-          <mesh scale={[0.065, 0.014, 0.065]} geometry={SHARED_CYLINDER}><primitive object={white} attach="material" /></mesh>
-          {[-0.018, 0.018].map((x) => <mesh key={x} position={[x, -0.01, 0.015]} scale={[0.009, 0.008, 0.009]} geometry={SHARED_CYLINDER}><primitive object={dark} attach="material" /></mesh>)}
+        <group rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.014]}>
+          {/* Approximate recessed Schuko face within the measured 80 mm cover.
+              The contacts sit on the room-facing side of the insert. */}
+          <mesh scale={[0.048, 0.003, 0.048]} geometry={SHARED_CYLINDER}><primitive object={getPlannerMaterial("#d6d1c7")} attach="material" /></mesh>
+          <mesh position={[0, 0.002, 0]} scale={[0.038, 0.003, 0.038]} geometry={SHARED_CYLINDER}><primitive object={white} attach="material" /></mesh>
+          {[-0.0095, 0.0095].map(x => <mesh key={x} position={[x, 0.004, 0]} scale={[0.006, 0.002, 0.006]} geometry={SHARED_CYLINDER}><primitive object={dark} attach="material" /></mesh>)}
+          {[-0.019, 0.019].map(z => <mesh key={z} position={[0, 0.0035, z]} scale={[0.009, 0.003, 0.003]} geometry={SHARED_BOX}><primitive object={metal} attach="material" /></mesh>)}
         </group>,
       ) : null}
       {/* Functional markers from the plan legend; these are not product models. */}

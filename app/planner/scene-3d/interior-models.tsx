@@ -1,5 +1,5 @@
-import { KitchenBacksplash as SharedKitchenBacksplash } from "./architecture/kitchen.tsx";
 'use client';
+import { KitchenBacksplash as SharedKitchenBacksplash } from "./architecture/kitchen.tsx";
 import {useEffect,useMemo} from 'react';
 import {RoundedBox} from '@react-three/drei';
 import {RoundedBoxGeometry} from 'three-stdlib';
