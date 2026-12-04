@@ -208,13 +208,13 @@ export function DoorFrame({ door }: { door: SceneModel["doors"][number] }) {
   const frame = getPlannerMaterial("white-matte");
   const narrowHallFrame = door.id === "hall-wc-door" || door.id === "hall-store-door" || isBalconyDoor(door.id);
   // The retained 195-cm TV panel was specified beside a 4-cm hall-door casing.
-  const trimWidth = door.id === "hall-living-door" ? 0.04 : narrowHallFrame ? 0.045 : 0.085;
+  const trimWidth = door.surveyFrame ? (isBalconyDoor(door.id) ? .08 : .04) : door.id === "hall-living-door" ? 0.04 : narrowHallFrame ? 0.045 : 0.085;
   const jambGap = Math.max(0, (door.frameWidth - door.width) / 2);
   // Fill the complete reveal on both sides. A wide raster opening must not
   // produce a wider leaf or leave gaps behind its nominal 80-cm door frame.
   const jambWidth = Math.max(trimWidth, jambGap);
   const jambCenter = door.width / 2 + jambWidth / 2;
-  const headerOffset = narrowHallFrame ? 0.0225 : 0.035;
+  const headerOffset = trimWidth/2;
   const topWidth = Math.max(door.frameWidth, door.width + 2 * jambWidth);
   const frameDepth = 0.13;
   const revealDepth = door.wallThickness + 0.002;
@@ -225,8 +225,8 @@ export function DoorFrame({ door }: { door: SceneModel["doors"][number] }) {
         scale={[jambGap, door.height, revealDepth]} geometry={SHARED_BOX} castShadow receiveShadow>
         <primitive object={frame} attach="material" />
       </mesh>) : null}
-      <mesh position={[-jambCenter, 0, 0]} scale={[jambWidth, door.height + 0.11, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
-      <mesh position={[jambCenter, 0, 0]} scale={[jambWidth, door.height + 0.11, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
+      <mesh position={[-jambCenter, headerOffset, 0]} scale={[jambWidth, door.height + trimWidth, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
+      <mesh position={[jambCenter, headerOffset, 0]} scale={[jambWidth, door.height + trimWidth, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
       <mesh position={[0, door.height / 2 + headerOffset, 0]} scale={[topWidth, trimWidth, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
       <mesh position={[0, -door.height / 2 + 0.014, door.frameRevealOffset]} scale={[door.width, 0.028, Math.max(0.11, door.wallThickness)]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
     </group>
@@ -243,9 +243,11 @@ function BalconyDoorAssembly({ door, angle, center, onToggleDoor }: Parameters<t
   const crossHeight = 0.075;
   return <group name={"door-" + door.id} position={center} rotation={[0, -angle, 0]} onClick={event => { event.stopPropagation(); onToggleDoor?.(door.id); }}>
     <PvcFrame left={left} right={right} bottom={bottom} top={top} rail={rail} depth={0.082} />
+    {door.surveyFrame ? <GlazingField name="balcony-glass-full" left={left+rail} right={right-rail} bottom={bottom+rail} top={top-rail} rail={.021} /> : <>
     <GlazingField name="balcony-glass-upper" left={left + rail} right={right - rail} bottom={cross + crossHeight / 2} top={top - rail} rail={0.021} />
     <GlazingField name="balcony-glass-lower" left={left + rail} right={right - rail} bottom={bottom + rail} top={cross - crossHeight / 2} rail={0.021} />
     <mesh name="balcony-crossrail" position={[0, cross, 0]} scale={[door.width - 2 * rail, crossHeight, 0.082]} geometry={SHARED_BOX} castShadow><primitive object={getPlannerMaterial("white-matte")} attach="material" /></mesh>
+    </>}
     <TiltTurnHandle name="balcony-window-handle" x={right - rail / 2} y={0} side={1} />
     <TiltTurnHandle name="balcony-exterior-handle" x={right - rail / 2} y={0} side={-1} />
     <PvcHinges x={left + rail / 2} bottom={bottom} top={top} side={1} />

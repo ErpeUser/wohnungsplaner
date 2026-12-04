@@ -219,9 +219,9 @@ function ExplicitWindowShape({ opening }: { opening: PlanOpeningDescriptor }) {
     return { ...field, start, end: offset * opening.width };
   });
   return <Group listening={false}>
-    {opening.sillFootprint ? <Line points={flatten(opening.sillFootprint)} closed fill="#f3f0e9" stroke="#928e85" strokeWidth={0.012} /> : null}
     <Line points={[opening.cutStart.x, opening.cutStart.z, opening.cutEnd.x, opening.cutEnd.z]}
       stroke="#f7f5ef" strokeWidth={opening.wallThickness + 0.006} />
+    {opening.sillFootprint ? <Line points={flatten(opening.sillFootprint)} closed fill="#f3f0e9" stroke="#928e85" strokeWidth={0.012} /> : null}
     <Group x={opening.start.x} y={opening.start.z} rotation={angle}>
       <Line points={[0, 0, opening.width, 0]} stroke="#9fd0dc" strokeWidth={0.085} opacity={0.92} />
       {[-0.038, 0.038].map(y => <Line key={y} points={[0, y, opening.width, y]} stroke="#f8faf8" strokeWidth={0.028} />)}

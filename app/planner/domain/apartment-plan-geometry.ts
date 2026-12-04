@@ -1,6 +1,7 @@
 import type { PlannerFixture, PlannerMetadata, PlannerOpening, PlannerRoom, PlannerWall, Point2 } from "./types.ts";
 import { buildWallGraph, deriveWallLength, type RoomOutlineInput } from "./wall-graph.ts";
-import { APARTMENT_PLAN_REVISION } from "./apartment-plan-revision.ts";
+import { APARTMENT_PLAN_REVISION, LIVING_SURVEY_REVISION } from "./apartment-plan-revision.ts";
+import { LIVING_SURVEY, LIVING_CHAIN, livingFacadePoint, livingReturnPoint, livingDoor1Point, livingDoor2Point, livingCornerAxis, livingReturnAxis, livingSouthAxis, livingSouthShift } from "./living-survey.ts";
 
 /** Measured on the user's 2048 x 1448 raster. The bar is 390 px / 4 m.
  * Coordinates are retained in pixels so every corner can be checked against
@@ -21,7 +22,7 @@ const px = (p: Pixel) => planPoint(p[0], p[1]);
 const round = (n: number) => Number(n.toFixed(6));
 const source = "Nutzer-Grundriss M 1:50; 390 Rasterpixel = 4 m";
 const notes = [
-  APARTMENT_PLAN_REVISION,
+  APARTMENT_PLAN_REVISION, LIVING_SURVEY_REVISION,
   "Wandachsen und fertige Innenkanten getrennt aus dem Raster rekonstruiert; Ablesegenauigkeit etwa 1–3 cm.",
   "Planflächen sind übernommene Beschriftungen, keine durch Raumverzerrung erzwungenen Messwerte.",
 ];
@@ -29,30 +30,30 @@ const metadata: PlannerMetadata = { source, confidence: "estimated", notes };
 
 /** Clear finished faces, including virtual room allocation across doorways. */
 export const PLAN_CLEAR_OUTLINES: Record<string, readonly Pixel[]> = {
-  zimmer1: [[891,77],[1235,77],[1235,474],[1139,474],[1139,401],[891,401]],
-  wohnkueche: [[891,416],[1129,416],[1129,475],[1235.664,475],[1375.072764,895.191147],[1241,938.567629],[1241,940],[1230,940],[1230,945],[1146,945],[1146,940],[891,940]],
-  zimmer2: [[891,950],[1241,950],[1241,1226],[891,1226]],
+  zimmer1: [[891,77],[1235,77],[1235,474],[livingDoor1Point(0)[0]+10,474],[livingDoor1Point(0)[0]+10,401],[891,401]],
+  wohnkueche: [[891,416],[livingDoor1Point(0)[0],416],[livingDoor1Point(0)[0],475],LIVING_CHAIN.A,LIVING_CHAIN.B,LIVING_CHAIN.C,[livingDoor2Point(10)[0],LIVING_CHAIN.C[1]],[livingDoor2Point(10)[0],livingSouthAxis],[livingDoor2Point(98)[0],livingSouthAxis],[livingDoor2Point(98)[0],LIVING_CHAIN.C[1]],[891,LIVING_CHAIN.C[1]]],
+  zimmer2: [[891,livingSouthAxis+5],[1241,livingSouthAxis+5],[1241,1226],[891,1226]],
   vorraum: [[655,646],[881,646],[881,750],[874,750],[874,867],[655,867]],
   abstellraum: [[762,477],[881,477],[881,636],[762,636]],
   wc: [[655,498],[751,498],[751,636],[744,636],[744,639],[655,639]],
   bad: [[655,877],[881,877],[881,1058],[655,1058]],
-  balkon: [[1279,966],[1412,920],[1507,1208],[1279,1286]],
+  balkon: [[1279,966+livingReturnAxis[1]-952.390205],[1412+livingCornerAxis[0]-1399.133918,920+livingCornerAxis[1]-907.376291],[1507,1208],[1279,1286]],
 };
 
 // The diagonal facade is the offset of the traced finished face. Its return
 // meets the thick bedroom facade inside the small solid corner pier.
-const CORNER: Pixel = [1399.133918, 907.376291];
-const RETURN: Pixel = [1260, 952.390205];
-const RAIL_TOP: Pixel = [1416.616, 908.152];
+const CORNER: Pixel = livingCornerAxis;
+const RETURN: Pixel = livingReturnAxis;
+const RAIL_TOP: Pixel = [1416.616+CORNER[0]-1399.133918,908.152+CORNER[1]-907.376291];
 const RAIL_CORNER: Pixel = [1515.04, 1212.00];
 const RAIL_WEST: Pixel = [1260, 1299.25];
 const definitions: Array<{ id: string; name: string; area: number; floor: string; outline: Pixel[] }> = [
   { id: "zimmer1", name: "Zimmer 1", area: 12.36, floor: "parquet-oak-narrow",
-    outline: [[881,66.5],[1254,66.5],[1254,469.930398],[1134,469.930398],[1134,408.5],[881,408.5]] },
+    outline: [[881,66.5],[1254,66.5],[1254,469.930398],[livingDoor1Point(0)[0]+5,469.930398],[livingDoor1Point(0)[0]+5,408.5],[881,408.5]] },
   { id: "wohnkueche", name: "Wohnküche", area: 21.82, floor: "parquet-oak-narrow",
-    outline: [[881,408.5],[1134,408.5],[1134,469.930398],[1254,469.930398],CORNER,RETURN,[1260,945],[886,945],[886,872],[882.5,872],[882.5,750],[886,750],[886,466.5],[881,466.5]] },
+    outline: [[881,408.5],[livingDoor1Point(0)[0]+5,408.5],[livingDoor1Point(0)[0]+5,469.930398],[1254,469.930398],CORNER,RETURN,[1260,livingSouthAxis],[886,livingSouthAxis],[886,872],[882.5,872],[882.5,750],[886,750],[886,466.5],[881,466.5]] },
   { id: "zimmer2", name: "Zimmer 2", area: 10.15, floor: "parquet-oak-narrow",
-    outline: [[886,945],[1260,945],[1260,1236.5],[881,1236.5],[881,1064],[886,1064]] },
+    outline: [[886,livingSouthAxis],[1260,livingSouthAxis],[1260,1236.5],[881,1236.5],[881,1064],[886,1064]] },
   { id: "vorraum", name: "Vorraum", area: 5.2, floor: "porcelain-light-taupe",
     outline: [[646,641],[886,641],[886,750],[882.5,750],[882.5,872],[646,872]] },
   { id: "abstellraum", name: "Abstellraum", area: 2, floor: "porcelain-light-taupe",
@@ -69,7 +70,7 @@ const inputs: RoomOutlineInput[] = definitions.map(d => ({
   ...(d.id === "balkon" ? { wnfArea: 2.23 } : {}),
   outline: d.outline.map(px),
   surfaces: { floor: d.floor, walls: d.id === "bad" || d.id === "wc" ? "tile-white-square" : d.id === "balkon" ? "balcony-facade-grey" : "paint-warm-white", ceiling: "paint-white" },
-  metadata: { ...metadata, notes: [...notes, ...(d.id === "balkon" ? [
+  metadata: { ...metadata, notes: [...notes, ...(d.id==="wohnkueche"?[LIVING_SURVEY.source,"Lichte Massketten 110 / 463 / 159,5 / 117 cm, Raumhoehe 250 cm. Winkel, Wanddicke und nicht vermessene Anschluesse bleiben Modellannahmen."]:[]), ...(d.id === "balkon" ? [
     "Zusammenhängende Außenfläche ohne Trennwand: Loggia im Grundriss 2,23 m², in der Tabelle 2,32 m²; Balkon 3,80 m². Widerspruch bleibt dokumentiert.",
     "Die WNF 59,49 m² ergibt sich mit der im Grundriss beschrifteten Loggia 2,23 m².",
   ] : [])] },
@@ -96,13 +97,13 @@ function wallThickness(wall: PlannerWall) {
   return 10 / 97.5;
 }
 for (const wall of graph.walls) {
-  wall.height = 2.56;
+  wall.height = wall.roomIds.includes("wohnkueche") ? LIVING_SURVEY.height : 2.56;
   wall.thickness = round(wallThickness(wall));
-  wall.metadata = metadata;
+  wall.metadata = wall.roomIds.includes("wohnkueche") ? {...metadata,notes:[...notes,LIVING_SURVEY.source,"Lichte Hoehe 250 cm; Wandstaerke weiterhin aus Mietplan."]} : metadata;
   // Only the two actual free parapets use the renderer's railing prefix.
   if (wall.id.startsWith("wall-balkon-")) {
     const [a,b] = [pixel(wall.start),pixel(wall.end)];
-    const isRailing = (a[0] > 1405 && b[0] > 1405) || (a[1] > 1200 && b[1] > 1200 && !at(a[0],b[0]));
+    const isRailing = (a[0] >= RAIL_TOP[0]-.02 && b[0] >= RAIL_TOP[0]-.02) || (a[1] > 1200 && b[1] > 1200 && !at(a[0],b[0]));
     if (!isRailing) {
       const old = wall.id;
       wall.id = old.replace("wall-balkon-", "wall-facade-balcony-");
@@ -133,20 +134,21 @@ type OpeningSpec = {
   id: string; label: string; rooms: string[]; a: Pixel; b: Pixel; kind: "door" | "window";
   hinge?: "start" | "end"; swing?: 1 | -1; height?: number; sill?: number;
   glazing?: PlannerOpening["glazing"]; nominal?: string; style?: PlannerOpening["visualStyle"];
+  survey?: boolean; leafWidth?: number;
 };
 const specs: OpeningSpec[] = [
   {id:"zimmer1-window",label:"Fenster Zimmer 1",rooms:["zimmer1"],a:[1254,202],b:[1254,330],kind:"window",height:1.8,sill:.62,glazing:[{fraction:.66,hinge:"start"},{fraction:.34,hinge:"fixed"}]},
-  {id:"zimmer1-door",label:"Zimmer 1 · 80/200",rooms:["zimmer1","wohnkueche"],a:[1146,469.930398],b:[1229,469.930398],kind:"door",hinge:"end",swing:1,nominal:"80 × 200 cm"},
+  {id:"zimmer1-door",label:"Zimmer 1 - 80/200",rooms:["zimmer1","wohnkueche"],a:livingDoor1Point(13.5,-5),b:livingDoor1Point(101.5,-5),kind:"door",hinge:"end",swing:1,nominal:"80 x 200 cm",survey:true},
   {id:"hall-living-door",label:"Wohnküche · 80/200",rooms:["vorraum","wohnkueche"],a:[886,666],b:[886,747],kind:"door",hinge:"start",swing:1,nominal:"80 × 200 cm",style:"glass-clear"},
   {id:"apartment-entry-door",label:"Wohnungseingang",rooms:["vorraum"],a:[646,675],b:[646,771],kind:"door",hinge:"start",swing:-1},
   {id:"hall-bath-door",label:"Bad · 80/200",rooms:["vorraum","bad"],a:[784,872],b:[867,872],kind:"door",hinge:"end",swing:1,nominal:"80 × 200 cm"},
   {id:"hall-wc-door",label:"WC · 80/200",rooms:["vorraum","wc"],a:[655,641],b:[744,641],kind:"door",hinge:"start",swing:1,nominal:"80 × 200 cm"},
   {id:"hall-store-door",label:"Abstellraum · 80/200",rooms:["vorraum","abstellraum"],a:[791,641],b:[874,641],kind:"door",hinge:"end",swing:-1,nominal:"80 × 200 cm"},
-  {id:"living-zimmer2-door",label:"Zimmer 2 · 80/200",rooms:["wohnkueche","zimmer2"],a:[1146,945],b:[1230,945],kind:"door",hinge:"end",swing:-1,nominal:"80 × 200 cm"},
-  {id:"living-east-window",label:"Fenster nördlich der Blumenwand",rooms:["wohnkueche"],a:[1265,503],b:[1288.5,573.5],kind:"window",height:1.8,sill:.62,glazing:[{fraction:1,hinge:"start"}]},
-  {id:"living-feature-window",label:"Eckfenster südlich der Blumenwand",rooms:["wohnkueche"],a:[1329.2,697],b:[1361.2,793],kind:"window",height:1.67,sill:.68,glazing:[{fraction:1,hinge:"start"}]},
-  {id:"living-corner-fixed-window",label:"Festes Eckglas neben der Balkontür",rooms:["wohnkueche"],a:[1361.2,793],b:[1396.62,899.80],kind:"window",height:1.67,sill:.68,glazing:[{fraction:1,hinge:"fixed"}]},
-  {id:"living-loggia-door",label:"Balkon / Loggia · Wohnküche",rooms:["wohnkueche","balkon"],a:[1280,952.35],b:[1395,915.15],kind:"door",hinge:"end",swing:1,height:2.35},
+  {id:"living-zimmer2-door",label:"Zimmer 2 - 80/200",rooms:["wohnkueche","zimmer2"],a:livingDoor2Point(98,-5),b:livingDoor2Point(10,-5),kind:"door",hinge:"end",swing:-1,nominal:"80 x 200 cm",survey:true},
+  {id:"living-east-window",label:"F1 - Fenster 74,5 cm",rooms:["wohnkueche"],a:livingFacadePoint(40,-19/.975),b:livingFacadePoint(114.5,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:1,hinge:"end"}],survey:true},
+  {id:"living-feature-window",label:"F2 / F3 - Fenster 115 + 103 cm",rooms:["wohnkueche"],a:livingFacadePoint(245,-19/.975),b:livingFacadePoint(463,-19/.975),kind:"window",height:LIVING_SURVEY.head-LIVING_SURVEY.sillTop,sill:LIVING_SURVEY.sillTop,glazing:[{fraction:115/218,hinge:"start"},{fraction:103/218,hinge:"fixed"}],survey:true},
+
+  {id:"living-loggia-door",label:"Balkontuer - 84 cm Blatt / 100 cm Rahmen",rooms:["wohnkueche","balkon"],a:livingReturnPoint(19.5,-19/.975),b:livingReturnPoint(119.5,-19/.975),kind:"door",hinge:"start",swing:1,height:LIVING_SURVEY.head,leafWidth:.84,survey:true},
   {id:"zimmer2-window",label:"Fenster Zimmer 2 zum Balkon",rooms:["zimmer2","balkon"],a:[1260,1039],b:[1260,1167],kind:"window",height:1.8,sill:.62,glazing:[{fraction:.34,hinge:"fixed"},{fraction:.66,hinge:"end"}]},
 ];
 function makeOpening(spec: OpeningSpec): PlannerOpening {
@@ -169,15 +171,16 @@ function makeOpening(spec: OpeningSpec): PlannerOpening {
     id:spec.id,label:spec.label,roomIds:spec.rooms,wallId:target.w.id,
     offset:round(Math.max(0,target.lo)),width:round(Math.min(target.length,target.hi)-Math.max(0,target.lo)),
     height:spec.height??2,sill:spec.sill??0,kind:spec.kind,hinge,
-    ...(spec.nominal?{leafWidth:.8}:{}),
-    ...(spec.kind==="window"||spec.id==="living-loggia-door"?{inwardOffset:round(9.5/97.5)}:{}),
+    ...(spec.leafWidth?{leafWidth:spec.leafWidth}:spec.nominal?{leafWidth:.8}:{}),
+    ...(spec.kind==="window"||spec.id==="living-loggia-door"?{inwardOffset:round(spec.survey ? Math.max(0,target.w.thickness/2-.14) : 9.5/97.5)}:{}),
     swingDirection:spec.swing??1,swingDegrees:spec.kind==="door"?90:0,
     ...(glazing?{glazing}:{}),...(spec.style?{visualStyle:spec.style}:{}),
     ...(spec.id==="hall-bath-door"?{visualOpenFraction:1}:{}),
-    metadata:{source,confidence:"estimated",notes:[
-      APARTMENT_PLAN_REVISION,
-      spec.nominal ? "Beschriftetes lichtes Planmaß: "+spec.nominal+"; Wandöffnung einschließlich Zarge aus dem Raster." : "Öffnungsbreite aus dem Raster; keine bemaßte Außenöffnungs-Maßkette.",
-      "Anschlag und Öffnungsrichtung aus dem Grundriss; vorhandene Höhen und Beschlagmodelle beibehalten.",
+    metadata:{source:spec.survey?LIVING_SURVEY.source:source,confidence:"estimated",notes:[
+      APARTMENT_PLAN_REVISION,LIVING_SURVEY_REVISION,
+      ...(spec.survey?["Horizontale Masskette nach Nutzeraufmass; Rahmenhoehe 225 cm und Winkel sind Schaetzwerte, Profilquerschnitte nicht vermessen."]:[]),
+      spec.survey ? "Masskette des Bestandsaufmasses statt Rasterbreite." : spec.nominal ? "Lichtes Planmass: "+spec.nominal+"; Wandoeffnung einschliesslich Zarge aus dem Raster." : "Oeffnungsbreite aus Raster; keine vermessene Masskette.",
+      spec.survey ? "Anschlag und Fensterteilung aus Aufmass und Fotos; Profilquerschnitte geschaetzt." : "Anschlag und Oeffnungsrichtung aus dem Grundriss; vorhandene Hoehen beibehalten.",
       ...(spec.id==="zimmer2-window"?["Fenster mit festem Teilfeld und nach innen öffnendem Flügel; keine Balkontür. Brüstung wie beim vergleichbar gezeichneten Zimmer-1-Fenster angenommen."]:[]),
     ]},
   };
@@ -257,14 +260,28 @@ const fixtureSpecs: FixtureSpec[] = [
 ];
 export function tracedApartmentFixtures(previous: readonly PlannerFixture[]): PlannerFixture[] {
   const previousById=new Map(previous.map(f=>[f.id,f]));
+  const facadeAngle=LIVING_CHAIN.angle*180/Math.PI;
+  const measuredFixtures: Record<string,{point:Pixel;rotation:number;height:number}> = {
+    "kitchen-entry-switches":{point:livingDoor1Point(7,1),rotation:0,height:1.05},
+    "kitchen-entry-outlet":{point:livingDoor1Point(7,1),rotation:0,height:.30},
+    "living-diagonal-outlet":{point:livingFacadePoint(149,4.85),rotation:facadeAngle,height:.30},
+    "living-balcony-switch":{point:livingReturnPoint(143.5,1),rotation:facadeAngle+90,height:1.05},
+    "living-balcony-outlet":{point:livingReturnPoint(143.5,1),rotation:facadeAngle+90,height:.30},
+    "living-z2-switch":{point:livingDoor2Point(113,1),rotation:180,height:1.05},
+    "living-z2-outlet":{point:livingDoor2Point(113,1),rotation:180,height:.30},
+  };
   const knownOldIds = new Set(["fixture-z1-outlet-west","fixture-z1-blind"]);
   const fixtures=fixtureSpecs.map(([id,roomId,kind,label,x,y,height,rotation])=>{
     const old=previousById.get("fixture-"+id);
+    const measured=measuredFixtures[id];
+    const point=measured?.point ?? ([x,y+(roomId==="zimmer2"&&y<960?livingSouthShift:0)] as const);
+    const mountHeight=measured?.height ?? (roomId==="wohnkueche"&&kind==="ceiling-light"?LIVING_SURVEY.height:roomId==="wohnkueche"&&kind==="smoke-detector"?LIVING_SURVEY.height-.04:old?.height??height);
     return {
-      ...old,id:"fixture-"+id,roomId,kind,label,position:planPoint(x,y),height:old?.height??height,rotation:rotation??0,
+      ...old,id:"fixture-"+id,roomId,kind,label,position:px(point),height:mountHeight,rotation:measured?.rotation??rotation??0,
       wallId:undefined,
-      metadata:{source,confidence:"estimated" as const,notes:[
-        APARTMENT_PLAN_REVISION,
+      metadata:{source:measured?LIVING_SURVEY.source:source,confidence:"estimated" as const,notes:[
+        APARTMENT_PLAN_REVISION,LIVING_SURVEY_REVISION,
+        ...(measured?["Foto- und masskettenbezogene Position; Schaltermitte 105 cm, Steckdosenmitte 30 cm geschaetzt."]:[]),
         "Symbolgruppe anhand Elektrolegende verortet; genaue Anschlussbelegung bei überlagerten Rasterzeichen nicht festgelegt.",
         "Vorhandene Montagehöhe erhalten; neue Montagehöhen sind Darstellungsannahmen, im 2D-Plan nicht bemaßt.",
         ...(kind==="ceiling-light"?["Montageart/Höhe aus Bestand erhalten: Die Beschriftung der Wand-/Deckensymbole in der Rasterlegende ist nicht eindeutig mit der Raumanordnung vereinbar."]:[]),

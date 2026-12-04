@@ -10,9 +10,10 @@ export function FixtureMarker({ fixture }: { fixture: SceneFixture }) {
   const white = getPlannerMaterial("white-matte");
   const metal = getPlannerMaterial("metal-satin");
   const dark = getPlannerMaterial("screen-black");
+  const plateSize=fixture.kind==="outlet"||fixture.kind==="switch" ? .08 : .12;
   const plate = (children?: ReactNode) => (
     <group>
-      <RoundedBox args={[0.12, 0.12, 0.025]} radius={0.018} smoothness={3} castShadow>
+      <RoundedBox args={[plateSize, plateSize, 0.025]} radius={0.008} smoothness={3} castShadow>
         <primitive object={white} attach="material" />
       </RoundedBox>
       {children}
@@ -28,7 +29,7 @@ export function FixtureMarker({ fixture }: { fixture: SceneFixture }) {
         </group>
       ) : null}
       {fixture.kind === "switch" || fixture.kind === "blind-control" ? plate(
-        <RoundedBox args={[0.072, 0.068, 0.018]} radius={0.012} smoothness={2} position={[0, 0, 0.018]} castShadow>
+        <RoundedBox args={[0.057, 0.057, 0.012]} radius={0.006} smoothness={2} position={[0, 0, 0.018]} castShadow>
           <primitive object={white} attach="material" />
         </RoundedBox>,
       ) : null}

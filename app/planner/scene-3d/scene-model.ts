@@ -1,5 +1,6 @@
 import { doorPose, GEOMETRY_EPSILON, openingInteriorSide, openingSegment, openingVisibleSegment, placementPolygon, pointInPolygon } from "../domain/geometry.ts";
 import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
+import { hasLivingSurvey } from "../domain/apartment-plan-revision.ts";
 import { livingWindowDetail, windowInteriorSide, type LivingWindowDetail } from "../domain/window-details.ts";
 import type {
   PlannerBuiltIn,
@@ -52,6 +53,7 @@ export type SceneDoor = {
   /** Leaf width; frameWidth retains the rough wall opening. */
   width: number;
   frameWidth: number;
+  surveyFrame?: boolean;
   wallThickness: number;
   /** Local Z offset from the visible frame plane back to the rough wall axis. */
   frameRevealOffset: number;
@@ -515,9 +517,10 @@ function createDoor(document: PlannerDocumentV3, opening: PlannerOpening): Scene
     hinge,
     width: opening.leafWidth ?? opening.width,
     frameWidth: opening.width,
+    surveyFrame: hasLivingSurvey(document) && ["zimmer1-door","living-zimmer2-door","living-loggia-door"].includes(opening.id),
     wallThickness: line.wall.thickness,
     frameRevealOffset: -openingInteriorSide(document, opening) * (opening.inwardOffset ?? 0),
-    height: opening.height,
+    height: opening.id==="living-loggia-door" && hasLivingSurvey(document) ? opening.height-.08 : opening.height,
     baseAngle,
     openAngle,
     displayOpenAngle: baseAngle + openDelta * (opening.visualOpenFraction ?? 1),

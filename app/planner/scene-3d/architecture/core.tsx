@@ -191,12 +191,14 @@ function ParametricBuiltIn({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   }
   if (item.renderProfile === "wall-wc") return <WcWallHungPan item={item} />;
   if (item.catalogId === "living-slat-wall") {
-    const slatCount = Math.max(18, Math.round(item.size[0] / 0.055));
+    const slatCount = Math.max(18, Math.round(item.size[0] / (item.id==="builtin-living-slats" ? .04 : .055)));
+    const backing=Math.min(.009,item.size[2]/3);
+    const relief=item.size[2]-backing;
     return (
       <group>
-        <mesh scale={item.size} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-dark")} attach="material" /></mesh>
+        <mesh position={[0,0,-item.size[2]/2+backing/2]} scale={[item.size[0],item.size[1],backing]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-dark")} attach="material" /></mesh>
         {Array.from({ length: slatCount }, (_, index) => (
-          <mesh key={index} position={[(index - (slatCount - 1) / 2) * item.size[0] / slatCount, 0, item.size[2] / 2 + 0.018]} scale={[item.size[0] / (slatCount * 1.75), item.size[1], 0.025]} geometry={SHARED_BOX} castShadow>
+          <mesh key={index} position={[(index - (slatCount - 1) / 2) * item.size[0] / slatCount, 0, item.size[2] / 2 - relief/2]} scale={[item.size[0] / (slatCount * 1.75), item.size[1], relief]} geometry={SHARED_BOX} castShadow>
             <primitive object={getPlannerMaterial(item.materialId)} attach="material" />
           </mesh>
         ))}

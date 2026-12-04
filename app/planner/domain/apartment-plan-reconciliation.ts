@@ -1,8 +1,9 @@
 import type { PlannerBuiltIn, PlannerDocumentV3, PlannerPlacement, Point2 } from "./types.ts";
 import { placementPolygon, pointInPolygon, roomContainsPlacement } from "./geometry.ts";
 import { deriveRoomClearPolygon } from "./wall-graph.ts";
-import { APARTMENT_PLAN_REVISION, APARTMENT_PLAN_UNFITTED_PLACEMENT_NOTE, hasReconciledApartmentPlan } from "./apartment-plan-revision.ts";
+import { APARTMENT_PLAN_REVISION, APARTMENT_PLAN_UNFITTED_PLACEMENT_NOTE, hasReconciledApartmentPlan, hasLivingSurvey, LIVING_SURVEY_REVISION } from "./apartment-plan-revision.ts";
 import { planPoint, tracedApartmentArchitecture, tracedApartmentFixtures } from "./apartment-plan-geometry.ts";
+import { LIVING_CHAIN, LIVING_SURVEY, livingFacadePoint, livingSouthShift } from "./living-survey.ts";
 
 type Item = PlannerBuiltIn | PlannerPlacement;
 const round = (n: number) => Number(n.toFixed(6));
@@ -33,6 +34,34 @@ const featureFace=planPoint(1235+(635.25-473)*142/428,635.25);
 const featureNormal={x:-428/Math.hypot(142,428),z:142/Math.hypot(142,428)};
 const featureTarget=p(featureFace.x+featureNormal.x*.0185,featureFace.z+featureNormal.z*.0185);
 const featureIds=new Set(["builtin-living-slats","builtin-living-moss","builtin-living-clock","builtin-living-panel-light"]);
+
+function applyLivingSurvey(item:PlannerBuiltIn):PlannerBuiltIn {
+  const id=item.id;
+  const specs:Record<string,{width:number;height:number;elevation:number;depthFromWall:number;station:number}> = {
+    "builtin-living-slats":{width:1.305,height:2.50,elevation:0,depthFromWall:0.001,station:179.75},
+    "builtin-living-moss":{width:1.48,height:.75,elevation:1.125,depthFromWall:.036,station:179.75},
+    "builtin-living-clock":{width:.50,height:.50,elevation:1.25,depthFromWall:.091,station:179.75},
+    "builtin-living-panel-light":{width:.18,height:.20,elevation:2.15,depthFromWall:.036,station:190.75},
+  };
+  const spec=specs[id];
+  if(spec){
+    const xy=livingFacadePoint(spec.station,(spec.depthFromWall+item.size.depth/2)*100);
+    const pos=planPoint(...xy);
+    return {
+      ...move(item,pos.x,pos.z,LIVING_CHAIN.angle*180/Math.PI),
+      size:{...item.size,width:spec.width,height:spec.height},elevation:spec.elevation,
+      metadata:{...item.metadata,source:LIVING_SURVEY.source,confidence:"estimated",notes:[
+        ...(item.metadata?.notes??[]),LIVING_SURVEY_REVISION,
+        "Breite/Hoehe laut Aufmass: Lamellenfeld 130,5 cm und Raumhoehe 250 cm, Blumenfeld 148 x 75 cm (Breite geschaetzt), Uhr 50 x 50 cm, Wandleuchte 18 x 20 cm (geschaetzt). Tiefen unvermessene Modellwerte; Montagehoehen aus Wandabwicklung geschaetzt.",
+      ]},
+    };
+  }
+  if(id==="builtin-living-tv-slats"&&item.size.height===2.54)return {
+    ...item,size:{...item.size,height:LIVING_SURVEY.height},
+    metadata:{...item.metadata,notes:[...(item.metadata?.notes??[]),"195 cm bestaetigte Breite bleibt; installierte Bekleidungshoehe auf die gemessene lichte Raumhoehe 250 cm begrenzt."]},
+  };
+  return item;
+}
 
 function relocateBuiltIn(item:PlannerBuiltIn):PlannerBuiltIn {
   const id=item.id;
@@ -164,17 +193,21 @@ function tubWallInfill(items:PlannerBuiltIn[]):PlannerBuiltIn[]{
 /** Rebuild the apartment shell once. Existing furniture dimensions, catalogue
  * identity, materials and elevations are never reset from a newer default. */
 export function reconcileApartmentPlan(document:PlannerDocumentV3,force=false):PlannerDocumentV3{
-  if(document.id!=="wohnung-v3"||(!force&&hasReconciledApartmentPlan(document)))return document;
+  if(document.id!=="wohnung-v3"||(!force&&hasLivingSurvey(document)))return document;
+  const alreadyReconciled=hasReconciledApartmentPlan(document);
   const architecture=tracedApartmentArchitecture();
   const oldRooms=new Map(document.rooms.map(room=>[room.id,room]));
   const rooms=architecture.rooms.map(room=>({...room,surfaces:oldRooms.get(room.id)?.surfaces??room.surfaces}));
   const doorStates=Object.fromEntries(architecture.openings.filter(o=>o.kind==="door").map(o=>[o.id,document.doorStates[o.id]??(o.id==="hall-bath-door"?"open":"closed")]));
   const next:PlannerDocumentV3={
     ...document,...architecture,rooms,doorStates,
-    builtIns:tubWallInfill(document.builtIns.map(relocateBuiltIn)),
+    builtIns:(alreadyReconciled?document.builtIns:tubWallInfill(document.builtIns.map(relocateBuiltIn))).map(applyLivingSurvey),
     fixtures:tracedApartmentFixtures(document.fixtures),
-    placements:document.placements.map(item=>({...relocatePlacement(item),wallId:undefined})),
+    placements:document.placements.map(item=>alreadyReconciled?{...item,...(item.wallId&&!architecture.walls.some(w=>w.id===item.wallId)?{wallId:undefined}:{})}:{...relocatePlacement(item),wallId:undefined}),
   };
-  next.placements=next.placements.map(item=>fitPlacement(next,item));
+  next.placements=next.placements.map(item=>{
+    if(!alreadyReconciled && item.id==="living-rug-concept") item=translate(item,0,livingSouthShift/97.5);
+    return !alreadyReconciled || ["wohnkueche","zimmer1","zimmer2","balkon"].includes(item.roomId) ? fitPlacement(next,item) : item;
+  });
   return next;
 }

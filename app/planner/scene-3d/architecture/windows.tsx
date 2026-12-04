@@ -8,7 +8,7 @@ import { SHARED_BOX, SHARED_CYLINDER } from "../shared/architecture-primitives.t
 
 export function WindowAssembly({ window }: { window: SceneModel["windows"][number] }) {
   if (window.glazing) return <ExplicitWindowAssembly window={window} />;
-  if (window.livingDetail) return <LivingWindowAssembly window={window} detail={window.livingDetail} />;
+  if (window.livingDetail?.lowerTransomHeight !== undefined) return <LivingWindowAssembly window={window} detail={window.livingDetail} />;
   const frame = getPlannerMaterial("white-matte");
   const rail = 0.07;
   return (
@@ -72,8 +72,8 @@ function ExplicitWindowAssembly({ window }: { window: SceneModel["windows"][numb
       const fieldBottom = bottom + outer;
       const fieldTop = top - outer;
       // Preserve the photographed lower fixed light of the living windows.
-      const lowerLight = Boolean(window.livingDetail) && index === firstOperable;
-      const crossY = bottom + window.height * 0.22;
+      const lowerLight = window.livingDetail?.lowerTransomHeight !== undefined && index === firstOperable;
+      const crossY = bottom + (window.livingDetail?.lowerTransomHeight ?? window.height * 0.22);
       const crossHeight = 0.06;
       const sashBottom = lowerLight ? crossY + crossHeight / 2 + 0.003 : fieldBottom + 0.003;
       const hingeX = field.hinge === "start" ? field.left + 0.02 : field.right - 0.02;
@@ -97,8 +97,8 @@ function ExplicitWindowAssembly({ window }: { window: SceneModel["windows"][numb
       </group>;
     })}
     <mesh name="window-sill"
-      position={[0, bottom - (window.livingDetail ? 0.0175 : 0.035), sillOffset]}
-      scale={[window.livingDetail?.sillWidth ?? window.width + 0.16, window.livingDetail ? 0.035 : 0.055, sillDepth]}
+      position={[0, bottom - (window.livingDetail?.sillThickness ?? .055)/2, sillOffset]}
+      scale={[window.livingDetail?.sillWidth ?? window.width + 0.16, window.livingDetail?.sillThickness ?? .055, sillDepth]}
       geometry={SHARED_BOX} castShadow receiveShadow><primitive object={frame} attach="material" /></mesh>
   </group>;
 }
@@ -113,7 +113,7 @@ function LivingWindowAssembly({ window, detail }: { window: SceneModel["windows"
   const outer = 0.052;
   const crossHeight = 0.06;
   // Photographed lower light occupies roughly the bottom fifth of the frame.
-  const crossY = bottom + height * 0.22;
+  const crossY = bottom + (detail.lowerTransomHeight ?? height * 0.22);
   const innerLeft = left + outer;
   const innerRight = right - outer;
   const split = detail.splitRight;

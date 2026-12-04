@@ -119,8 +119,10 @@ function floralNoise(seed: number) {
 }
 function createFloralLayout(width: number, height: number, depth: number): FloralWallLayout {
   // 22 x 17 larger, clearly separated flower heads remain recognizable in the room overview.
-  const columns = 22;
-  const rows = 17;
+  const columns = Math.max(2,Math.round(width/.047));
+  const rows = Math.max(2,Math.round(height/.047));
+  const backing=Math.min(.012,depth*.25);
+  const relief=depth-backing;
   const petals = FLOWER_PETAL_MATERIALS.map(() => [] as FloralInstance[]);
   const leaves: [FloralInstance[], FloralInstance[]] = [[], []];
   const centers: FloralInstance[] = [];
@@ -133,7 +135,7 @@ function createFloralLayout(width: number, height: number, depth: number): Flora
       const y = -height / 2 + 0.04 + row * ((height - 0.08) / (rows - 1)) + (noise(2) - 0.5) * 0.012;
       const flowerScale = 0.78 + noise(3) * 0.42;
       const rotation = noise(4) * Math.PI * 2;
-      const flowerZ = depth / 2 + 0.042 + noise(5) * 0.008;
+      const flowerZ = depth / 2 - .011 + noise(5) * .003;
       const colorRoll = noise(6);
       const colorIndex = colorRoll < 0.23 ? 0 : colorRoll < 0.55 ? 1 : colorRoll < 0.78 ? 2 : colorRoll < 0.96 ? 3 : 4;
       for (let petal = 0; petal < 6; petal += 1) {
@@ -158,7 +160,7 @@ function createFloralLayout(width: number, height: number, depth: number): Flora
           position: [
             x + Math.cos(angle) * 0.022 * flowerScale,
             y + Math.sin(angle) * 0.022 * flowerScale,
-            depth / 2 + 0.018 + noise(15 + leaf) * 0.006,
+            -depth/2+backing+relief*.38+noise(15+leaf)*relief*.12,
           ],
           rotation: [0, 0, angle],
           scale: [0.028 * leafScale, 0.0085 * leafScale, 0.0045 * leafScale],
@@ -170,7 +172,7 @@ function createFloralLayout(width: number, height: number, depth: number): Flora
           position: [
             x + Math.cos(budAngle) * 0.033 * flowerScale,
             y + Math.sin(budAngle) * 0.033 * flowerScale,
-            depth / 2 + 0.03 + noise(19) * 0.006,
+            depth/2-.022+noise(19)*.004,
           ],
           rotation: [0, 0, budAngle],
           scale: [0.0055 * flowerScale, 0.0055 * flowerScale, 0.0045 * flowerScale],
@@ -215,7 +217,7 @@ export function FlowerWall({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const layout = useMemo(() => createFloralLayout(width, height, depth), [width, height, depth]);
   return (
     <group name={"living-floral-wall-" + item.id}>
-      <mesh name={"floral-wall-backing-" + item.id} scale={item.size} geometry={SHARED_BOX} castShadow receiveShadow>
+      <mesh name={"floral-wall-backing-" + item.id} position={[0,0,-depth/2+Math.min(.012,depth*.25)/2]} scale={[width,height,Math.min(.012,depth*.25)]} geometry={SHARED_BOX} castShadow receiveShadow>
         <primitive object={getPlannerMaterial("flower-wall-foliage")} attach="material" />
       </mesh>
       {layout.leaves.map((instances, index) => (
