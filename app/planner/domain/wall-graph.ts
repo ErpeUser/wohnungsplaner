@@ -144,3 +144,32 @@ function normalize(value: number) {
 function pointsEqual(left: Point2, right: Point2) {
   return Math.hypot(left.x - right.x, left.z - right.z) <= POINT_EPSILON;
 }
+
+/** Finished room faces for dimensions and area evidence. Traced apartments
+ * carry the source contour; other plans derive an inset of their wall axes. */
+export function deriveRoomClearPolygon(document: PlannerDocumentV3, roomId: string): Point2[] {
+  const room = document.rooms.find(candidate => candidate.id === roomId);
+  if (!room) throw new Error("Unknown room: " + roomId);
+  if (room.clearOutline?.length) return room.clearOutline.map(point => ({ ...point }));
+  const polygon = deriveRoomPolygon(document, roomId);
+  const signedArea = polygon.reduce((sum,p,i) => {
+    const next=polygon[(i+1)%polygon.length];
+    return sum+p.x*next.z-next.x*p.z;
+  },0);
+  const side=signedArea>=0?1:-1;
+  const walls=new Map(document.walls.map(wall=>[wall.id,wall]));
+  const lines=room.boundary.map((ref,index)=>{
+    const a=polygon[index],b=polygon[(index+1)%polygon.length];
+    const dx=b.x-a.x,dz=b.z-a.z,length=Math.hypot(dx,dz);
+    const inset=(walls.get(ref.wallId)?.thickness??0)/2;
+    return {p:{x:a.x-side*dz/length*inset,z:a.z+side*dx/length*inset},d:{x:dx,z:dz}};
+  });
+  return lines.map((line,index)=>{
+    const previous=lines[(index+lines.length-1)%lines.length];
+    const cross=previous.d.x*line.d.z-previous.d.z*line.d.x;
+    if(Math.abs(cross)<1e-10)return {...line.p};
+    const delta={x:line.p.x-previous.p.x,z:line.p.z-previous.p.z};
+    const t=(delta.x*line.d.z-delta.z*line.d.x)/cross;
+    return {x:Number((previous.p.x+t*previous.d.x).toFixed(6)),z:Number((previous.p.z+t*previous.d.z).toFixed(6))};
+  });
+}

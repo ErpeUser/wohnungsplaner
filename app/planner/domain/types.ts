@@ -58,6 +58,8 @@ export type PlannerRoom = {
   includedInWnf: boolean;
   wnfArea?: number;
   boundary: WallRef[];
+  /** Finished interior contour traced from the plan; floors still use wall axes. */
+  clearOutline?: Point2[];
   surfaces: {
     floor: string;
     walls: string;
@@ -66,16 +68,29 @@ export type PlannerRoom = {
   metadata?: PlannerMetadata;
 };
 
+/** Horizontal fields ordered along the opening's start-to-end wall direction. */
+export type PlannerGlazingField = {
+  fraction: number;
+  hinge: "start" | "end" | "fixed";
+};
+
 export type PlannerOpening = {
   id: string;
   label: string;
   roomIds?: string[];
   wallId: string;
   offset: number;
+  /** Rough opening width, including its frame/reveal. */
   width: number;
+  /** Nominal door leaf/clear width; centred in the rough opening. */
+  leafWidth?: number;
+  /** Visible frame offset toward the first associated room; wall cut stays on its axis. */
+  inwardOffset?: number;
   height: number;
   sill: number;
   kind: "door" | "window" | "passage";
+  /** Explicit window fields; positive fractions sum to one. */
+  glazing?: PlannerGlazingField[];
   hinge: "start" | "end" | "none";
   swingDirection: 1 | -1;
   swingDegrees: number;

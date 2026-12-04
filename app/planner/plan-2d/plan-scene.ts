@@ -1,15 +1,15 @@
-import { openingSegment, placementPolygon } from "../domain/geometry.ts";
+import { openingSegment, openingVisibleSegment, placementPolygon } from "../domain/geometry.ts";
 import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
-import { livingWindowDetail } from "../domain/window-details.ts";
+import { livingWindowDetail, windowInteriorSide } from "../domain/window-details.ts";
 import type {
   PlannerDocumentV3,
   PlannerMetadata,
+  PlannerGlazingField,
   PlannerOpening,
   PlannerViewPreferences,
   Point2,
 } from "../domain/types.ts";
-import { deriveRoomPolygon } from "../domain/wall-graph.ts";
-import { getWcClearOutline } from "../domain/wc-layout.ts";
+import { deriveRoomPolygon, deriveRoomClearPolygon } from "../domain/wall-graph.ts";
 
 export type PlanRoomDescriptor = {
   id: string;
@@ -39,10 +39,17 @@ export type PlanOpeningDescriptor = {
   swingDegrees: number;
   visualStyle?: PlannerOpening["visualStyle"];
   width: number;
+  leafWidth?: number;
   start: Point2;
   end: Point2;
+  /** Rough wall cut remains on the wall axis when the visible frame is inset. */
+  cutStart: Point2;
+  cutEnd: Point2;
   state: "open" | "closed" | null;
   sillFootprint?: Point2[];
+  glazing?: PlannerGlazingField[];
+  interiorSide?: 1 | -1;
+  wallThickness: number;
 };
 
 export type PlanObjectDescriptor = {
@@ -151,6 +158,7 @@ export function createPlanScene(
     ))
     .map((opening) => {
       const segment = openingSegment(document, opening);
+      const visible = openingVisibleSegment(document, opening);
       return {
         id: opening.id,
         label: opening.label,
@@ -161,9 +169,15 @@ export function createPlanScene(
         swingDegrees: opening.swingDegrees,
         visualStyle: opening.visualStyle,
         width: opening.width,
-        start: segment.start,
-        end: segment.end,
+        leafWidth: opening.leafWidth,
+        start: visible.start,
+        end: visible.end,
+        cutStart: segment.start,
+        cutEnd: segment.end,
         sillFootprint: livingWindowDetail(document, opening)?.sillFootprint,
+        glazing: opening.glazing,
+        interiorSide: opening.kind === "window" ? windowInteriorSide(document, opening) : undefined,
+        wallThickness: segment.wall.thickness,
         state: opening.kind === "door" ? document.doorStates[opening.id] ?? "closed" : null,
       };
     });
@@ -356,18 +370,7 @@ function boundsFromScene(
 }
 
 function dimensionOutline(document: PlannerDocumentV3, room: PlanRoomDescriptor): Point2[] {
-  if (room.id === "wc") return getWcClearOutline(document) ?? room.points;
-  if (room.id !== "abstellraum") return room.points;
-
-  // The shared partition is split at the WC corners, but the storage wall
-  // still has one continuous dimension.
-  const points = room.points;
-  return points.filter((point, index) => {
-    const previous = points[(index + points.length - 1) % points.length];
-    const next = points[(index + 1) % points.length];
-    return Math.abs((point.x - previous.x) * (next.z - point.z)
-      - (point.z - previous.z) * (next.x - point.x)) > 0.001;
-  });
+  return deriveRoomClearPolygon(document, room.id);
 }
 
 function createRoomDimensions(room: PlanRoomDescriptor, points: Point2[]): PlanDimensionDescriptor[] {

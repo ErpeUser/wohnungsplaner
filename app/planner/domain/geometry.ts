@@ -6,7 +6,7 @@ import type {
   Point2,
   Size3,
 } from "./types.ts";
-import { deriveRoomPolygon } from "./wall-graph.ts";
+import { deriveRoomPolygon, deriveRoomClearPolygon } from "./wall-graph.ts";
 
 export const GEOMETRY_EPSILON = 0.001;
 const DOOR_SAFETY_MARGIN = 0.05;
@@ -61,14 +61,14 @@ export function roomContainsPlacement(
   roomId: string,
   placement: RectangularItem,
 ): boolean {
-  const room = deriveRoomPolygon(document, roomId);
+  const clearOutline = document.rooms.find((room) => room.id === roomId)?.clearOutline;
+  const room = clearOutline ?? deriveRoomPolygon(document, roomId);
   const footprint = placementPolygon(placement);
   if (!footprint.every((point) => pointInPolygon(point, room))) return false;
-  // The room polygon follows wall centre lines. A footprint can therefore be
-  // technically inside while still penetrating the physical wall face by half
-  // the wall thickness. Keep doors/windows passable, then enforce the actual
-  // interior face for every remaining boundary segment.
-  if (!footprint.every((point) => hasWallFaceClearance(document, roomId, point))) return false;
+  // Traced rooms use their finished interior contour, including at windows.
+  // Keep the former wall-axis/clearance rule only for legacy documents that
+  // must still parse before the apartment-plan migration adds clearOutline.
+  if (!clearOutline && !footprint.every((point) => hasWallFaceClearance(document, roomId, point))) return false;
   return !footprint.some((start, index) => {
     const end = footprint[(index + 1) % footprint.length];
     return room.some((roomStart, roomIndex) => (
@@ -112,7 +112,7 @@ export function doorSweepPolygon(document: PlannerDocumentV3, openingId: string)
   if (opening.kind !== "door") return [];
   const { hinge, closedEnd, swingDirection } = doorPose(document, openingId);
   const leafDirection = unitVector(hinge, closedEnd);
-  const radius = opening.width + DOOR_SAFETY_MARGIN;
+  const radius = Math.hypot(closedEnd.x - hinge.x, closedEnd.z - hinge.z) + DOOR_SAFETY_MARGIN;
   const steps = Math.max(8, Math.ceil(opening.swingDegrees / 6));
   const points = [hinge];
 
@@ -126,9 +126,23 @@ export function doorSweepPolygon(document: PlannerDocumentV3, openingId: string)
   return points;
 }
 
+/** The rough opening remains the wall cut; the centred inner span carries
+ * the leaf, hinges, sweep and unobstructed passage. */
+export function doorLeafSegment(document: PlannerDocumentV3, opening: PlannerOpening) {
+  const line = openingVisibleSegment(document, opening);
+  const tangent = unitVector(line.start, line.end);
+  const inset = Math.max(0, (opening.width - (opening.leafWidth ?? opening.width)) / 2);
+  return {
+    ...line,
+    start: addScaled(line.start, tangent, inset),
+    end: addScaled(line.end, tangent, -inset),
+  };
+}
+
 export function doorPose(document: PlannerDocumentV3, openingId: string) {
-  const { opening, start, end } = resolveOpening(document, openingId);
-  if (opening.kind !== "door") throw new Error(`Opening ${openingId} is not a door`);
+  const { opening } = resolveOpening(document, openingId);
+  if (opening.kind !== "door") throw new Error("Opening " + openingId + " is not a door");
+  const { start, end } = doorLeafSegment(document, opening);
   const hinge = opening.hinge === "end" ? end : start;
   const closedEnd = opening.hinge === "end" ? start : end;
   const swingDirection = opening.swingDirection ?? (opening.hinge === "end" ? -1 : 1);
@@ -142,7 +156,10 @@ export function doorPose(document: PlannerDocumentV3, openingId: string) {
 }
 
 export function doorPassagePolygon(document: PlannerDocumentV3, openingId: string): Point2[] {
-  const { start, end } = resolveOpening(document, openingId);
+  const resolved = resolveOpening(document, openingId);
+  const { start, end } = resolved.opening.kind === "door"
+    ? doorLeafSegment(document, resolved.opening)
+    : resolved;
   const tangent = unitVector(start, end);
   const normal = { x: -tangent.z, z: tangent.x };
   return [
@@ -200,6 +217,39 @@ export function openingSegment(document: PlannerDocumentV3, opening: PlannerOpen
   const start = addScaled(wall.start, tangent, requiredStart);
   const end = addScaled(wall.start, tangent, requiredEnd);
   return { wall, start, end };
+}
+
+/** Resolve the inward side of an opening against its first associated room.
+ * Finished room contours establish which side of a facade faces the room. */
+export function openingInteriorSide(document: PlannerDocumentV3, opening: PlannerOpening): 1 | -1 {
+  const line = openingSegment(document, opening);
+  const tangent = unitVector(line.start, line.end);
+  const normal = { x: -tangent.z, z: tangent.x };
+  const center = { x: (line.start.x + line.end.x) / 2, z: (line.start.z + line.end.z) / 2 };
+  const distance = line.wall.thickness / 2 + 0.05;
+  const roomIds = [...new Set([...(opening.roomIds ?? []), ...line.wall.roomIds])];
+  for (const roomId of roomIds) {
+    if (!document.rooms.some(room => room.id === roomId)) continue;
+    const outlines = [deriveRoomClearPolygon(document, roomId), deriveRoomPolygon(document, roomId)];
+    for (const outline of outlines) {
+      const positive = pointInPolygon(addScaled(center, normal, distance), outline);
+      const negative = pointInPolygon(addScaled(center, normal, -distance), outline);
+      if (positive !== negative) return positive ? 1 : -1;
+    }
+  }
+  return 1;
+}
+
+/** Visible joinery sits inside the rough wall cut when the facade contains
+ * insulation outside the structural frame plane. The wall cut never moves. */
+export function openingVisibleSegment(document: PlannerDocumentV3, opening: PlannerOpening) {
+  const line = openingSegment(document, opening);
+  const offset = opening.inwardOffset ?? 0;
+  if (offset === 0) return line;
+  const tangent = unitVector(line.start, line.end);
+  const normal = { x: -tangent.z, z: tangent.x };
+  const signedOffset = openingInteriorSide(document, opening) * offset;
+  return { ...line, start: addScaled(line.start, normal, signedOffset), end: addScaled(line.end, normal, signedOffset) };
 }
 
 function resolveOpening(document: PlannerDocumentV3, openingId: string) {

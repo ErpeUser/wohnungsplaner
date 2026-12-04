@@ -112,7 +112,7 @@ function DoorHandleSet({ door }: { door: SceneModel["doors"][number] }) {
               <primitive object={metal} attach="material" />
             </mesh>
           </group>
-          <RoundedBox args={[0.22, 0.038, 0.04]} radius={0.016} smoothness={3} position={[handleX + 0.075, 0.02, side * 0.11]} castShadow>
+          <RoundedBox args={[0.22, 0.038, 0.04]} radius={0.016} smoothness={3} position={[handleX - 0.075, 0.02, side * 0.11]} castShadow>
             <primitive object={metal} attach="material" />
           </RoundedBox>
           <group position={[handleX, -0.115, side * 0.076]} rotation={[Math.PI / 2, 0, 0]}>
@@ -207,15 +207,28 @@ function DoorLeafRails({ width, height, materialId }: { width: number; height: n
 export function DoorFrame({ door }: { door: SceneModel["doors"][number] }) {
   const frame = getPlannerMaterial("white-matte");
   const narrowHallFrame = door.id === "hall-wc-door" || door.id === "hall-store-door" || isBalconyDoor(door.id);
-  const jambWidth = narrowHallFrame ? 0.045 : 0.085;
-  const jambOffset = narrowHallFrame ? 0.0225 : 0.035;
-  const topWidth = narrowHallFrame ? door.width + 0.09 : door.width + 0.16;
+  // The retained 195-cm TV panel was specified beside a 4-cm hall-door casing.
+  const trimWidth = door.id === "hall-living-door" ? 0.04 : narrowHallFrame ? 0.045 : 0.085;
+  const jambGap = Math.max(0, (door.frameWidth - door.width) / 2);
+  // Fill the complete reveal on both sides. A wide raster opening must not
+  // produce a wider leaf or leave gaps behind its nominal 80-cm door frame.
+  const jambWidth = Math.max(trimWidth, jambGap);
+  const jambCenter = door.width / 2 + jambWidth / 2;
+  const headerOffset = narrowHallFrame ? 0.0225 : 0.035;
+  const topWidth = Math.max(door.frameWidth, door.width + 2 * jambWidth);
+  const frameDepth = 0.13;
+  const revealDepth = door.wallThickness + 0.002;
   return (
     <group position={[door.frameCenter.x, door.height / 2, door.frameCenter.z]} rotation={[0, -door.frameAngle, 0]}>
-      <mesh position={[-door.width / 2 - jambOffset, 0, 0]} scale={[jambWidth, door.height + 0.11, 0.13]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
-      <mesh position={[door.width / 2 + jambOffset, 0, 0]} scale={[jambWidth, door.height + 0.11, 0.13]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
-      <mesh position={[0, door.height / 2 + jambOffset, 0]} scale={[topWidth, jambWidth, 0.13]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
-      <mesh position={[0, -door.height / 2 + 0.014, 0]} scale={[door.width, 0.028, 0.11]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
+      {jambGap > 0 ? [-1, 1].map(side => <mesh key={"reveal-" + side}
+        position={[side * (door.width / 2 + jambGap / 2), 0, door.frameRevealOffset]}
+        scale={[jambGap, door.height, revealDepth]} geometry={SHARED_BOX} castShadow receiveShadow>
+        <primitive object={frame} attach="material" />
+      </mesh>) : null}
+      <mesh position={[-jambCenter, 0, 0]} scale={[jambWidth, door.height + 0.11, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
+      <mesh position={[jambCenter, 0, 0]} scale={[jambWidth, door.height + 0.11, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
+      <mesh position={[0, door.height / 2 + headerOffset, 0]} scale={[topWidth, trimWidth, frameDepth]} geometry={SHARED_BOX} castShadow><primitive object={frame} attach="material" /></mesh>
+      <mesh position={[0, -door.height / 2 + 0.014, door.frameRevealOffset]} scale={[door.width, 0.028, Math.max(0.11, door.wallThickness)]} geometry={SHARED_BOX}><primitive object={getPlannerMaterial("metal-satin")} attach="material" /></mesh>
     </group>
   );
 }

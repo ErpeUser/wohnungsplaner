@@ -38,6 +38,44 @@ export function FixtureMarker({ fixture }: { fixture: SceneFixture }) {
           {[-0.018, 0.018].map((x) => <mesh key={x} position={[x, -0.01, 0.015]} scale={[0.009, 0.008, 0.009]} geometry={SHARED_CYLINDER}><primitive object={dark} attach="material" /></mesh>)}
         </group>,
       ) : null}
+      {/* Functional markers from the plan legend; these are not product models. */}
+      {fixture.kind === "data-outlet" ? plate(
+        <mesh position={[0, 0, 0.015]} scale={[0.043, 0.028, 0.004]} geometry={SHARED_BOX}>
+          <primitive object={dark} attach="material" />
+        </mesh>,
+      ) : null}
+      {fixture.kind === "cooker-connection" ? plate(
+        <RoundedBox args={[0.084, 0.084, 0.008]} radius={0.005} smoothness={2} position={[0, 0, 0.015]}>
+          <primitive object={white} attach="material" />
+        </RoundedBox>,
+      ) : null}
+      {fixture.kind === "thermostat" ? (
+        <group>
+          <RoundedBox args={[0.10, 0.08, 0.025]} radius={0.006} smoothness={2} castShadow>
+            <primitive object={white} attach="material" />
+          </RoundedBox>
+          <mesh position={[-0.012, 0.007, 0.014]} scale={[0.044, 0.025, 0.003]} geometry={SHARED_BOX}>
+            <primitive object={getPlannerMaterial("object-neutral")} attach="material" />
+          </mesh>
+          <mesh position={[0.030, -0.010, 0.019]} rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.017, 0.010, 0.017]} geometry={SHARED_CYLINDER}>
+            <primitive object={white} attach="material" />
+          </mesh>
+        </group>
+      ) : null}
+      {fixture.kind === "earth-connection" ? (
+        <group>
+          <mesh rotation={[Math.PI / 2, 0, 0]} scale={[0.045, 0.012, 0.045]} geometry={SHARED_CYLINDER}>
+            <primitive object={white} attach="material" />
+          </mesh>
+          <mesh position={[0, 0, 0.009]} scale={[0.014, 0.014, 0.008]} geometry={SHARED_SPHERE}>
+            <primitive object={metal} attach="material" />
+          </mesh>
+        </group>
+      ) : null}
+      {fixture.kind === "wall-light" ? (
+        <group position={[0, 0, 0.03]} rotation={[-Math.PI / 2, 0, 0]}><BareBulb /></group>
+      ) : null}
       {fixture.kind === "intercom" ? (
         <group>
           {/* Recorded user size: 125 × 165 mm. The unchanged mounting centre keeps the lower edge at 133 cm. */}

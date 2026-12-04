@@ -1,5 +1,5 @@
 import type { PlannerDocumentV3 } from "./types.ts";
-import { deriveRoomPolygon } from "./wall-graph.ts";
+import { deriveRoomClearPolygon } from "./wall-graph.ts";
 
 export const OFFICIAL_ROOM_AREAS = {
   wohnkueche: 21.82,
@@ -32,7 +32,7 @@ export type RoomAreaAudit = {
 
 export function getRoomAreaAudit(document: PlannerDocumentV3): RoomAreaAudit[] {
   return document.rooms.map((room) => {
-    const polygonArea = areaOfPolygon(deriveRoomPolygon(document, room.id));
+    const polygonArea = areaOfPolygon(deriveRoomClearPolygon(document, room.id));
     const difference = polygonArea - room.area;
     return {
       roomId: room.id,

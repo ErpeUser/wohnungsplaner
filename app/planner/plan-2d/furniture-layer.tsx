@@ -583,12 +583,13 @@ function FurnitureSymbol({
     return (
       <Group>
         <Rect {...common} fill={variant.base} stroke="#625f49" strokeWidth={0.018} cornerRadius={0.025} />
-        <Group x={-width / 2} y={-depth / 2} scaleX={scaleX} scaleY={scaleY} listening={false}>
+        <Group x={-width / 2} y={-depth / 2} scaleX={scaleX} scaleY={scaleY} clipX={0} clipY={0} clipWidth={100} clipHeight={150} listening={false}>
           {pattern.map((shape, index) => (
             <Path
               key={`temu-easy-line-${index}`}
               data={shape.data}
-              fill={shape.fill}
+              fill={shape.fill === "none" ? undefined : shape.fill}
+              fillEnabled={shape.fill !== "none"}
               stroke={shape.stroke ?? (materialId === "rug-hall-olive-lineart" ? "#3f4035" : "#f8f1e5")}
               strokeWidth={0.65}
               lineJoin="round"

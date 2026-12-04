@@ -310,17 +310,20 @@ export function BathTowelHookRail({ item }: { item: SceneObject<PlannerBuiltIn> 
 
 export function BathShowerRod({ item }: { item: SceneObject<PlannerBuiltIn> }) {
   const [width, height, depth] = item.size;
-  // The supplied Temu rod is a 171–210 cm pressure-fit tube.  Keep the
-  // document's 205 cm setting as the single source of placement truth and
-  // model the telescoping sleeve, collars and wall pads inside that existing
-  // built-in footprint.
+  // The 171-210 cm pressure-fit product keeps its hardware dimensions.
+  // Width is the full mounting span between the outer wall-contact faces;
+  // the tube, sleeves and end caps stay inside those two faces.
   const rod = getPlannerMaterial(item.materialId || "chrome-polished");
   const plate = getPlannerMaterial("metal-satin");
   const collarX = width * 0.17;
-  const plateRadius = Math.max(0.045, Math.min(0.06, width * 0.028));
+  const plateDiameter = 2.05 * 0.028; // Retain the former 205-cm setup's hardware.
+  const plateLength = depth * 0.7;
+  const mountLength = depth * 1.4;
+  const endCapLength = depth * 0.16;
+  const tubeLength = width - 2 * plateLength;
   return (
     <group>
-      <mesh rotation={[0, 0, Math.PI / 2]} scale={[depth, width, height]} geometry={SHARED_CYLINDER} renderOrder={18} castShadow>
+      <mesh rotation={[0, 0, Math.PI / 2]} scale={[depth, tubeLength, height]} geometry={SHARED_CYLINDER} renderOrder={18} castShadow>
         <primitive object={rod} attach="material" />
       </mesh>
       <mesh rotation={[0, 0, Math.PI / 2]} position={[-collarX, 0, 0]} scale={[depth * 1.28, width * 0.21, height * 1.28]} geometry={SHARED_CYLINDER} castShadow>
@@ -335,20 +338,20 @@ export function BathShowerRod({ item }: { item: SceneObject<PlannerBuiltIn> }) {
         </mesh>
       ))}
       {[-0.5, 0.5].map((ratio) => (
-        <group key={`mount-${ratio}`} position={[ratio * width, 0, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]} scale={[depth * 1.1, depth * 1.4, depth * 1.1]} geometry={SHARED_CYLINDER} castShadow>
+        <group key={`mount-${ratio}`} position={[ratio * (width - plateLength), 0, 0]}>
+          <mesh position={[-ratio * (plateLength + mountLength), 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[depth * 1.1, mountLength, depth * 1.1]} geometry={SHARED_CYLINDER} castShadow>
             <primitive object={rod} attach="material" />
           </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]} scale={[plateRadius, depth * 0.7, plateRadius]} geometry={SHARED_CYLINDER} castShadow>
+          <mesh rotation={[0, 0, Math.PI / 2]} scale={[plateDiameter, plateLength, plateDiameter]} geometry={SHARED_CYLINDER} castShadow>
             <primitive object={plate} attach="material" />
           </mesh>
-          <mesh position={[ratio * 0.008, 0, 0]} rotation={[0, Math.PI / 2, 0]} scale={[plateRadius * 0.94, plateRadius * 0.94, plateRadius * 0.94]} geometry={SHARED_TORUS}>
+          <mesh position={[-ratio * 0.008, 0, 0]} rotation={[0, Math.PI / 2, 0]} scale={[plateDiameter * 0.94, plateDiameter * 0.94, plateDiameter * 0.94]} geometry={SHARED_TORUS}>
             <primitive object={plate} attach="material" />
           </mesh>
         </group>
       ))}
       {[-0.5, 0.5].map((ratio) => (
-        <mesh key={`end-cap-${ratio}`} position={[ratio * width, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[depth * 1.5, depth * 0.16, depth * 1.5]} geometry={SHARED_CYLINDER} castShadow>
+        <mesh key={`end-cap-${ratio}`} position={[ratio * (width - 2 * plateLength - endCapLength), 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[depth * 1.5, endCapLength, depth * 1.5]} geometry={SHARED_CYLINDER} castShadow>
           <primitive object={rod} attach="material" />
         </mesh>
       ))}

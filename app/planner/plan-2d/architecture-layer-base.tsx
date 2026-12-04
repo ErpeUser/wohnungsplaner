@@ -83,7 +83,7 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
               closed
               fill={planObjectColor(item.catalogId, item.kind)}
               stroke={selected ? "#176b61" : "#506366"}
-              strokeWidth={wcPanel ? (selected ? 0.02 : 0.005) : (selected ? 0.045 : 0.025)}
+              strokeWidth={item.catalogId === "bath-shower-rod" ? 0 : wcPanel ? (selected ? 0.02 : 0.005) : (selected ? 0.045 : 0.025)}
               hitStrokeWidth={0.12}
               dash={item.metadata?.confidence === "estimated" || item.metadata?.confidence === "legacy"
                 ? [0.04, 0.03]
@@ -125,12 +125,14 @@ export function ArchitectureLayer({ scene, selectionId, temporarilyHiddenIds, on
 
 function OpeningShape({ opening, onToggleDoor }: { opening: PlanOpeningDescriptor; onToggleDoor?(openingId: string): void }) {
   const common = [opening.start.x, opening.start.z, opening.end.x, opening.end.z];
+  const wallCut = [opening.cutStart.x, opening.cutStart.z, opening.cutEnd.x, opening.cutEnd.z];
   if (opening.kind === "window") {
+    if (opening.glazing) return <ExplicitWindowShape opening={opening} />;
     const normal = segmentNormal(opening.start, opening.end, 0.038);
     return (
       <Group>
         {opening.sillFootprint ? <Line points={flatten(opening.sillFootprint)} closed fill="#f3f0e9" stroke="#928e85" strokeWidth={0.012} listening={false} /> : null}
-        <Line points={common} stroke="#f7f5ef" strokeWidth={0.18} />
+        <Line points={wallCut} stroke="#f7f5ef" strokeWidth={opening.wallThickness + 0.006} />
         <Line points={common} stroke="#9fd0dc" strokeWidth={0.085} opacity={0.92} />
         <Line points={[opening.start.x + normal.x, opening.start.z + normal.z, opening.end.x + normal.x, opening.end.z + normal.z]} stroke="#f8faf8" strokeWidth={0.028} />
         <Line points={[opening.start.x - normal.x, opening.start.z - normal.z, opening.end.x - normal.x, opening.end.z - normal.z]} stroke="#f8faf8" strokeWidth={0.028} />
@@ -140,11 +142,19 @@ function OpeningShape({ opening, onToggleDoor }: { opening: PlanOpeningDescripto
     );
   }
   if (opening.kind === "passage") {
-    return <Line points={common} stroke="#f7f5ef" strokeWidth={0.17} />;
+    return <Line points={wallCut} stroke="#f7f5ef" strokeWidth={opening.wallThickness + 0.006} />;
   }
 
-  const hinge = opening.hinge === "end" ? opening.end : opening.start;
-  const leafEnd = opening.hinge === "end" ? opening.start : opening.end;
+  const leafWidth = opening.leafWidth ?? opening.width;
+  const jambInset = Math.max(0, (opening.width - leafWidth) / 2);
+  const ratio = jambInset / opening.width;
+  const delta = { x: opening.end.x - opening.start.x, z: opening.end.z - opening.start.z };
+  const leafStart = { x: opening.start.x + delta.x * ratio, z: opening.start.z + delta.z * ratio };
+  const leafFinish = { x: opening.end.x - delta.x * ratio, z: opening.end.z - delta.z * ratio };
+  const cutLeafStart = { x: opening.cutStart.x + delta.x * ratio, z: opening.cutStart.z + delta.z * ratio };
+  const cutLeafEnd = { x: opening.cutEnd.x - delta.x * ratio, z: opening.cutEnd.z - delta.z * ratio };
+  const hinge = opening.hinge === "end" ? leafFinish : leafStart;
+  const leafEnd = opening.hinge === "end" ? leafStart : leafFinish;
   const displayedLeafEnd = opening.state === "open"
     ? rotateAround(leafEnd, hinge, opening.swingDirection * opening.swingDegrees)
     : leafEnd;
@@ -163,14 +173,20 @@ function OpeningShape({ opening, onToggleDoor }: { opening: PlanOpeningDescripto
       onClick={() => onToggleDoor?.(opening.id)}
       onTap={() => onToggleDoor?.(opening.id)}
     >
-      <Line points={common} stroke="#f7f5ef" strokeWidth={0.2} />
+      <Line points={wallCut} stroke="#f7f5ef" strokeWidth={opening.wallThickness + 0.006} />
+      {jambInset > 0 ? <>
+        <Line points={[opening.cutStart.x, opening.cutStart.z, cutLeafStart.x, cutLeafStart.z]}
+          stroke="#deded7" strokeWidth={opening.wallThickness + 0.006} />
+        <Line points={[cutLeafEnd.x, cutLeafEnd.z, opening.cutEnd.x, opening.cutEnd.z]}
+          stroke="#deded7" strokeWidth={opening.wallThickness + 0.006} />
+      </> : null}
       <Line points={[hinge.x, hinge.z, displayedLeafEnd.x, displayedLeafEnd.z]} stroke={glassDoor ? "#8ac2cf" : "#26383b"} strokeWidth={glassDoor ? 0.085 : 0.055} />
       {glassDoor ? <Line points={[hinge.x, hinge.z, displayedLeafEnd.x, displayedLeafEnd.z]} stroke="#f8faf8" strokeWidth={0.025} /> : null}
       <Arc
         x={hinge.x}
         y={hinge.z}
-        innerRadius={opening.width - 0.012}
-        outerRadius={opening.width + 0.012}
+        innerRadius={leafWidth - 0.012}
+        outerRadius={leafWidth + 0.012}
         angle={opening.swingDegrees}
         rotation={arcRotation}
         fill="#8f6a4d"
@@ -189,6 +205,49 @@ function OpeningShape({ opening, onToggleDoor }: { opening: PlanOpeningDescripto
       />
     </Group>
   );
+}
+
+/** Plan-symbol arcs describe operable sashes; fixed glazing has no arc or handle. */
+function ExplicitWindowShape({ opening }: { opening: PlanOpeningDescriptor }) {
+  const fields = opening.glazing!;
+  const side = opening.interiorSide ?? 1;
+  const angle = Math.atan2(opening.end.z - opening.start.z, opening.end.x - opening.start.x) * 180 / Math.PI;
+  let offset = 0;
+  const spans = fields.map(field => {
+    const start = offset * opening.width;
+    offset += field.fraction;
+    return { ...field, start, end: offset * opening.width };
+  });
+  return <Group listening={false}>
+    {opening.sillFootprint ? <Line points={flatten(opening.sillFootprint)} closed fill="#f3f0e9" stroke="#928e85" strokeWidth={0.012} /> : null}
+    <Line points={[opening.cutStart.x, opening.cutStart.z, opening.cutEnd.x, opening.cutEnd.z]}
+      stroke="#f7f5ef" strokeWidth={opening.wallThickness + 0.006} />
+    <Group x={opening.start.x} y={opening.start.z} rotation={angle}>
+      <Line points={[0, 0, opening.width, 0]} stroke="#9fd0dc" strokeWidth={0.085} opacity={0.92} />
+      {[-0.038, 0.038].map(y => <Line key={y} points={[0, y, opening.width, y]} stroke="#f8faf8" strokeWidth={0.028} />)}
+      {[0, ...spans.map(field => field.end)].map((x, index) => <Line key={index}
+        points={[x, -0.065, x, 0.065]} stroke="#526f75" strokeWidth={0.024} />)}
+      {spans.map((field, index) => {
+        if (field.hinge === "fixed") return null;
+        const hinge = field.hinge === "start" ? field.start + 0.035 : field.end - 0.035;
+        const leafLength = field.end - field.start - 0.07;
+        if (leafLength <= 0) return null;
+        const baseAngle = field.hinge === "start" ? 0 : Math.PI;
+        const sweep = side * (field.hinge === "start" ? 1 : -1) * Math.PI / 2;
+        const arc = Array.from({ length: 19 }, (_, step) => {
+          const radians = baseAngle + sweep * step / 18;
+          return [hinge + Math.cos(radians) * leafLength, Math.sin(radians) * leafLength];
+        }).flat();
+        const handleX = field.hinge === "start" ? field.end - 0.075 : field.start + 0.075;
+        return <Group key={index}>
+          <Line points={arc} stroke="#788f94" strokeWidth={0.01} dash={[0.045, 0.035]} />
+          <Line points={[hinge, 0, hinge, side * leafLength]} stroke="#788f94" strokeWidth={0.015} dash={[0.045, 0.035]} />
+          <Circle x={hinge} y={side * 0.028} radius={0.018} fill="#526f75" />
+          <Line points={[handleX, side * 0.045, handleX, side * 0.10]} stroke="#526f75" strokeWidth={0.018} />
+        </Group>;
+      })}
+    </Group>
+  </Group>;
 }
 
 function BuiltInDetail({ item }: { item: PlanObjectDescriptor }) {
@@ -285,12 +344,9 @@ function BuiltInDetail({ item }: { item: PlanObjectDescriptor }) {
     </Group>;
   }
   if (id === "bath-round-mirror") {
-    const centerX = (box.minX + box.maxX) / 2;
-    const centerY = (box.minZ + box.maxZ) / 2;
-    return <Group listening={false}>
-      <Circle x={centerX} y={centerY} radius={width * 0.5 + 0.035} stroke="#f2c77f" strokeWidth={0.018} opacity={0.9} />
-      <Circle x={centerX} y={centerY} radius={width * 0.47} stroke="#cfdfe1" strokeWidth={0.018} fill="#dbe5e6" />
-    </Group>;
+    // A wall-mounted mirror is seen edge-on in plan, not as its circular elevation.
+    return <Line points={item.points.flatMap(point => [point.x, point.z])} closed
+      fill="#dbe5e6" stroke="#cfdfe1" strokeWidth={0.008} listening={false} />;
   }
   if (id === "bath-mat" || id === "wc-mat") {
     const fringe = .025, x0 = box.minX + fringe, z0 = box.minZ + fringe, x1 = box.maxX - fringe, z1 = box.maxZ - fringe;
@@ -318,13 +374,25 @@ function BuiltInDetail({ item }: { item: PlanObjectDescriptor }) {
       }))}
     </Group>;
   }
-  if (id === "bath-shower-rod") {
-    const centerZ = (box.minZ + box.maxZ) / 2;
-    return <Group listening={false}>
-      <Line points={[box.minX, centerZ, box.maxX, centerZ]} stroke="#d6d9d7" strokeWidth={0.045} />
-      <Line points={[box.minX, centerZ, box.maxX, centerZ]} stroke="#717876" strokeWidth={0.018} opacity={0.8} />
-      <Circle x={box.minX} y={centerZ} radius={0.065} fill="#dfe2df" stroke="#6f7774" strokeWidth={0.018} />
-      <Circle x={box.maxX} y={centerZ} radius={0.065} fill="#dfe2df" stroke="#6f7774" strokeWidth={0.018} />
+  if (id === "bath-shower-rod" && item.points.length >= 4) {
+    // Follow the actual mounting axis, including the stock -90-degree rotation.
+    const [a, b, d] = [item.points[0], item.points[1], item.points[3]];
+    const span = Math.hypot(b.x - a.x, b.z - a.z);
+    const tubeDepth = Math.hypot(d.x - a.x, d.z - a.z);
+    const rotation = Math.atan2(b.z - a.z, b.x - a.x) * 180 / Math.PI;
+    const plateDiameter = 2.05 * 0.028;
+    const plateLength = tubeDepth * 0.7;
+    const outlineWidth = 0.003;
+    return <Group x={a.x} y={a.z} rotation={rotation} listening={false}>
+      <Line points={[plateLength, tubeDepth / 2, span - plateLength, tubeDepth / 2]}
+        stroke="#d6d9d7" strokeWidth={tubeDepth} lineCap="butt" />
+      <Line points={[plateLength, tubeDepth / 2, span - plateLength, tubeDepth / 2]}
+        stroke="#717876" strokeWidth={0.018} lineCap="butt" opacity={0.8} />
+      {[0, span - plateLength].map((x) => (
+        <Rect key={x} x={x + outlineWidth / 2} y={(tubeDepth - plateDiameter + outlineWidth) / 2}
+          width={plateLength - outlineWidth} height={plateDiameter - outlineWidth}
+          fill="#dfe2df" stroke="#6f7774" strokeWidth={outlineWidth} />
+      ))}
     </Group>;
   }
   if (id === "bath-shower-curtain") {

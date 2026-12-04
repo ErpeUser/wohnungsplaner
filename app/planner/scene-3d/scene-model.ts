@@ -1,11 +1,12 @@
-import { doorPose, GEOMETRY_EPSILON, openingSegment, placementPolygon, pointInPolygon } from "../domain/geometry.ts";
+import { doorPose, GEOMETRY_EPSILON, openingInteriorSide, openingSegment, openingVisibleSegment, placementPolygon, pointInPolygon } from "../domain/geometry.ts";
 import { alignKitchenFloorZones } from "../domain/kitchen-floor-layout.ts";
-import { livingWindowDetail, type LivingWindowDetail } from "../domain/window-details.ts";
+import { livingWindowDetail, windowInteriorSide, type LivingWindowDetail } from "../domain/window-details.ts";
 import type {
   PlannerBuiltIn,
   PlannerAssetRecord,
   PlannerDocumentV3,
   PlannerFixture,
+  PlannerGlazingField,
   PlannerOpening,
   PlannerPlacement,
   PlannerWall,
@@ -48,7 +49,12 @@ export type SceneDoor = {
   label: string;
   state: "open" | "closed";
   hinge: Point2;
+  /** Leaf width; frameWidth retains the rough wall opening. */
   width: number;
+  frameWidth: number;
+  wallThickness: number;
+  /** Local Z offset from the visible frame plane back to the rough wall axis. */
+  frameRevealOffset: number;
   height: number;
   baseAngle: number;
   openAngle: number;
@@ -71,6 +77,10 @@ export type SceneWindow = {
   sill: number;
   rotationY: number;
   mullions: number;
+  glazing?: PlannerGlazingField[];
+  inwardOffset: number;
+  interiorSide: 1 | -1;
+  wallThickness: number;
   livingDetail?: LivingWindowDetail;
 };
 
@@ -494,7 +504,7 @@ function segment(
 
 function createDoor(document: PlannerDocumentV3, opening: PlannerOpening): SceneDoor {
   const { hinge, closedEnd, openEnd } = doorPose(document, opening.id);
-  const line = openingSegment(document, opening);
+  const line = openingVisibleSegment(document, opening);
   const baseAngle = Math.atan2(closedEnd.z - hinge.z, closedEnd.x - hinge.x);
   const openAngle = Math.atan2(openEnd.z - hinge.z, openEnd.x - hinge.x);
   const openDelta = Math.atan2(Math.sin(openAngle - baseAngle), Math.cos(openAngle - baseAngle));
@@ -503,7 +513,10 @@ function createDoor(document: PlannerDocumentV3, opening: PlannerOpening): Scene
     label: opening.label,
     state: document.doorStates[opening.id] ?? "closed",
     hinge,
-    width: opening.width,
+    width: opening.leafWidth ?? opening.width,
+    frameWidth: opening.width,
+    wallThickness: line.wall.thickness,
+    frameRevealOffset: -openingInteriorSide(document, opening) * (opening.inwardOffset ?? 0),
     height: opening.height,
     baseAngle,
     openAngle,
@@ -527,7 +540,7 @@ function createDoor(document: PlannerDocumentV3, opening: PlannerOpening): Scene
 }
 
 function createWindow(document: PlannerDocumentV3, opening: PlannerOpening): SceneWindow {
-  const line = openingSegment(document, opening);
+  const line = openingVisibleSegment(document, opening);
   const width = distance(line.start, line.end);
   return {
     id: opening.id,
@@ -541,7 +554,11 @@ function createWindow(document: PlannerDocumentV3, opening: PlannerOpening): Sce
     height: opening.height,
     sill: opening.sill,
     rotationY: -Math.atan2(line.end.z - line.start.z, line.end.x - line.start.x),
-    mullions: width > 1.15 ? 2 : 1,
+    mullions: opening.glazing ? opening.glazing.length - 1 : width > 1.15 ? 2 : 1,
+    glazing: opening.glazing,
+    inwardOffset: opening.inwardOffset ?? 0,
+    interiorSide: windowInteriorSide(document, opening),
+    wallThickness: line.wall.thickness,
     livingDetail: livingWindowDetail(document, opening),
   };
 }

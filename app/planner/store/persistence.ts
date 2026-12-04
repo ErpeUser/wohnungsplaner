@@ -1,3 +1,5 @@
+import { reconcileApartmentPlan } from "../domain/apartment-plan-reconciliation.ts";
+import { hasReconciledApartmentPlan } from "../domain/apartment-plan-revision.ts";
 import { upgradeLivingDiningTable } from "../domain/livetastic-cashmere-table.ts";
 import { OAK_PARQUET } from "../domain/oak-parquet.ts";
 import { upgradeZimmer1Margarete } from "../domain/zimmer1-margarete.ts";
@@ -166,6 +168,7 @@ export type PlannerImportPreview = MigrationResult & {
 };
 
 export function upgradeRetiredDiningGroup(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (hasReconciledApartmentPlan(document)) return document;
   const containsRetiredChair = document.placements.some((item) => RETIRED_DINING_PLACEMENT_IDS.has(item.id));
   const hasLegacyPosition = LEGACY_DINING_GROUP_POSITION_SETS.some((positions) => (
     [...positions].every(([id, position]) => {
@@ -211,6 +214,7 @@ export function upgradeRetiredDiningGroup(document: PlannerDocumentV3): PlannerD
  * 358-cm south wall while customized positions are preserved.
  */
 export function upgradeLivingSofaRugGroup(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (hasReconciledApartmentPlan(document)) return document;
   const rug = document.placements.find((item) => item.id === "living-rug-concept");
   const sofa = document.placements.find((item) => item.id === "living-chicago-sofa");
   if (!rug || !sofa) return document;
@@ -338,7 +342,7 @@ export function createLocalStoragePlannerRepository(
       const migration = migrateStoredPlannerData(value, DEFAULT_APARTMENT_DOCUMENT);
       return {
         ...migration,
-        document: upgradeSelectedApartmentDocument(upgradeZimmer1Margarete(upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1WardrobeToFly(upgradeZimmer1EntryGold(upgradeZimmer1WallLights(removeZimmer1EntryNiche(migration.document))))))))),
+        document: parsePlannerDocument(reconcileApartmentPlan(migration.document)),
         canCommit: isValidV3(value) || isRecognizedLegacyDocument(value),
       };
     },
@@ -371,6 +375,10 @@ function readStoredValue(raw: string): MigrationResult {
     try {
       const normalized = normalizeLegacyV3Aliases(value);
       const parsed = parsePlannerDocument(normalized.document);
+      if (parsed.id === "wohnung-v3") {
+        const document = parsePlannerDocument(reconcileApartmentPlan(parsed));
+        return { document, warnings: [], legacyBackupJson: null, unmapped: [] };
+      }
       const withoutEntryNiche = removeZimmer1EntryNiche(parsed);
       const withEntryGold = upgradeZimmer1EntryGold(withoutEntryNiche);
       const withWallLights = upgradeZimmer1WallLights(withEntryGold);
@@ -1112,6 +1120,7 @@ export function upgradeBathSanitaryReference(document: PlannerDocumentV3): Plann
 
 /** Selected apartment revisions. Preserve custom placement transforms and unrelated catalogue objects. */
 export function upgradeSelectedApartmentDocument(document: PlannerDocumentV3): PlannerDocumentV3 {
+  if (hasReconciledApartmentPlan(document)) return document;
   if (document.id !== DEFAULT_APARTMENT_DOCUMENT.id) return document;
   const next = upgradeBathSanitaryReference(upgradeBathTubReference(upgradeWcPanelMeasurements(upgradeZimmer1Margarete(upgradeLivingDiningTable(document)))));
   const chairs = new Map(DEFAULT_APARTMENT_DOCUMENT.placements.filter(item => item.id.startsWith("living-kaleo-chair-")).map(item => [item.id, item]));

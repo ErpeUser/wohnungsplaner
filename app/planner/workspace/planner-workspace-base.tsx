@@ -5,6 +5,8 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { useStore } from "zustand";
 
 import { DEFAULT_APARTMENT_DOCUMENT } from "../domain/apartment-v3.ts";
+import { isPreservedUnfittedPlanPlacement } from "../domain/apartment-plan-revision.ts";
+import { roomContainsPlacement } from "../domain/geometry.ts";
 import { deriveRoomPolygon } from "../domain/wall-graph.ts";
 import type { PlannerAssetRecord } from "../domain/types.ts";
 import { ExportDialog } from "../export/export-dialog.tsx";
@@ -17,6 +19,7 @@ import { CatalogPanel } from "./catalog-panel.tsx";
 import { DetailsDrawer } from "./details-drawer.tsx";
 import { InspectorPanel } from "./inspector-panel.tsx";
 import { PlannerStatus } from "./planner-status.tsx";
+import { placementLabel } from "./placement-label.ts";
 import { PlannerToolbar } from "./planner-toolbar.tsx";
 import { ShoppingListDrawer } from "./shopping-list-drawer.tsx";
 import "./planner-workspace.css";
@@ -33,6 +36,14 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
   }));
   const store = providedStore ?? internalStore;
   const state = useStore(store);
+  const preservedPlacementWarnings = useMemo(() => state.document.placements
+    .filter((item) => isPreservedUnfittedPlanPlacement(state.document, item)
+      && !roomContainsPlacement(state.document, item.roomId, item))
+    .map((item) => {
+      const name = state.document.assets?.find((asset) => asset.assetId === item.catalogId)?.name ?? placementLabel(item);
+      const room = state.document.rooms.find((candidate) => candidate.id === item.roomId)?.name ?? item.roomId;
+      return { id: item.id, message: `${name} (${room}) passt nach der Grundrisskorrektur nicht vollständig in den Raum.` };
+    }), [state.document]);
   const detailsButtonRef = useRef<HTMLButtonElement>(null);
   const shoppingButtonRef = useRef<HTMLButtonElement>(null);
   const exportButtonRef = useRef<HTMLButtonElement>(null);
@@ -261,6 +272,16 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
             <span>{state.activeRoomId ? state.document.rooms.find((room) => room.id === state.activeRoomId)?.name : "Gesamtwohnung"}</span>
             <span>{state.viewMode === "2d" ? "Grundriss · Nord oben" : state.cameraMode === "walk" ? "Begehbare Ansicht" : "3D-Übersicht"}</span>
           </div>
+          {preservedPlacementWarnings.length ? (
+            <div className="planner-canvas__warning" role="status"
+              style={{ position: "relative", inset: "auto", margin: "0 16px 12px", maxHeight: 160, overflowY: "auto", flexShrink: 0 }}>
+              <strong>Platzierung anpassen</strong>
+              <ul style={{ margin: "6px 0", paddingLeft: 18 }}>
+                {preservedPlacementWarnings.map((warning) => <li key={warning.id}>{warning.message}</li>)}
+              </ul>
+              <span>Die Produktmaße bleiben erhalten. Bitte eine passende Position oder einen anderen Raum wählen.</span>
+            </div>
+          ) : null}
           <div className="planner-canvas__stage">
             <div className="planner-canvas__ruler planner-canvas__ruler--top" aria-hidden="true" />
             <div className="planner-canvas__ruler planner-canvas__ruler--left" aria-hidden="true" />
@@ -323,7 +344,7 @@ export function PlannerWorkspace({ store: providedStore }: { store?: PlannerStor
         document={state.document}
         autosaveStatus={state.autosaveStatus}
         selectionId={state.selectionId}
-        warningCount={state.warnings.length}
+        warningCount={state.warnings.length + preservedPlacementWarnings.length}
         hasError={Boolean(state.lastError)}
       />
     </main>

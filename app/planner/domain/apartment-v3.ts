@@ -1,113 +1,21 @@
+import { reconcileApartmentPlan } from "./apartment-plan-reconciliation.ts";
+import { refineRoomLayout } from "./room-refinement.ts";
 import { LIVETASTIC_CASHMERE_TABLE, LIVETASTIC_CASHMERE_METADATA } from "./livetastic-cashmere-table.ts";
 import { ZIMMER1_MARGARETE, ZIMMER1_MARGARETE_METADATA } from "./zimmer1-margarete.ts";
 import { ZIMMER1_NIGHTSTAND, ZIMMER1_NIGHTSTAND_METADATA } from "./zimmer1-nightstand.ts";
 import { parsePlannerDocument } from "./schema.ts";
-import { alignKitchenFloorZones } from "./kitchen-floor-layout.ts";
 import { ZIMMER1_ENTRY_GOLD_STRIPS } from "./zimmer1-entry-gold.ts";
 import { ZGV_WARDROBE_BOXES } from "./zimmer1-wardrobe-boxes.ts";
-import { ensureHallTejoPillow } from "./hall-tejo-pillow.ts";
 import { ZIMMER1_FICUS, ZIMMER1_FICUS_METADATA } from "./zimmer1-ficus.ts";
 import type {
   PlannerBuiltIn,
   PlannerFixture,
-  PlannerOpening,
   PlannerPlacement,
   PlannerDocumentV3,
-  PlannerWall,
   Point2,
 } from "./types.ts";
-import { buildWallGraph, deriveWallLength, type RoomOutlineInput } from "./wall-graph.ts";
 
 export const LIVING_SOFA_POSITION_NOTE = "Gewählte Sofa-Standardposition X 220 cm / Z 799 cm, Drehung 90°.";
-
-const roomOutlines: RoomOutlineInput[] = [
-  room("wohnkueche", "Wohnküche", 21.82, true, "parquet-oak-narrow", [
-    point(0, 3.47), point(2.5, 3.47), point(2.5, 4.08), point(3.56, 4.08),
-    point(3.56, 3.17), point(3.74, 3.17), point(3.74, 3.97), point(3.82, 4.6),
-    point(4.48, 6.67), point(5.12, 8.86), point(3.58, 8.95), point(0, 8.95),
-  ]),
-  room("zimmer1", "Zimmer 1", 12.36, true, "parquet-oak-narrow", [
-    point(0, 0), point(3.56, 0), point(3.56, 3.97), point(2.5, 3.97),
-    point(2.5, 3.33), point(0, 3.33),
-  ]),
-  room("zimmer2", "Zimmer 2", 10.15, true, "parquet-oak-narrow", [
-    point(0, 8.95), point(3.58, 8.95), point(3.58, 11.78), point(0, 11.78),
-  ]),
-  room("vorraum", "Vorraum", 5.2, true, "porcelain-light-taupe", [
-    point(-2.42, 5.87), point(-0.16, 5.87), point(-0.16, 8.2), point(-2.42, 8.2),
-  ]),
-  room("abstellraum", "Abstellraum", 2, true, "porcelain-light-taupe", [
-    point(-1.33, 4.1), point(-0.16, 4.1), point(-0.16, 5.81), point(-1.33, 5.81),
-  ]),
-  room("bad", "Bad", 4.31, true, "porcelain-light-taupe", [
-    point(-2.42, 8.2), point(-0.09, 8.2), point(-0.09, 10.05), point(-2.42, 10.05),
-  ]),
-  room("wc", "WC", 1.42, true, "porcelain-light-taupe", [
-    // Wall centerlines. Clear dimensions are 0.98 m between the finished
-    // side walls and approximately 1.42 m to the inside entrance plane.
-    point(-2.42, 4.14), point(-1.33, 4.14), point(-1.33, 5.68), point(-2.42, 5.68),
-  ]),
-  // The Vermietungsplan labels the 2.23 m² loggia as epoxy resin and the
-  // adjoining 3.80 m² balcony as the same hard-wearing exterior finish.  The
-  // single room polygon keeps the existing plan topology while using the
-  // measured grey epoxy surface instead of the previous beige placeholder.
-  room("balkon", "Balkon / Loggia", 6.03, true, "epoxy-grey", [
-    point(5.12, 8.86), point(5.2, 8.6), point(5.643, 10.07),
-    point(6.12, 11.65), point(3.58, 11.78), point(3.58, 8.95),
-  ], 2.23),
-];
-
-const wallGraph = buildWallGraph(roomOutlines);
-
-// The Vermietungsplan and the installed ceiling fixtures use a 2.56 m clear
-// room height.  `buildWallGraph` keeps a generic 2.60 m fallback for older
-// documents, so pin this measured apartment to its documented height here.
-// This keeps wall tops, ceiling lights and the room-finish references on the
-// same datum without changing the generic graph builder.
-for (const wall of wallGraph.walls) {
-  wall.height = 2.56;
-  // The WC and storage room share one 10 cm partition.
-  if (wall.roomIds.includes("wc") && wall.roomIds.includes("abstellraum")) wall.thickness = 0.10;
-}
-
-type LegacyOpening = {
-  id: string;
-  label: string;
-  rooms: string[];
-  kind: "door" | "window";
-  start: Point2;
-  end: Point2;
-  headHeight: number;
-  sillHeight?: number;
-  hinge?: "start" | "end";
-  swingDirection?: 1 | -1;
-  visualStyle?: PlannerOpening["visualStyle"];
-  confidence: "confirmed" | "plan-scaled";
-};
-
-const sourceOpenings: LegacyOpening[] = [
-  opening("zimmer1-window", "Fenster Zimmer 1", ["zimmer1"], "window", 3.56, 1.29, 3.56, 2.6, 2.42, 0.62, undefined, "confirmed"),
-  opening("zimmer1-door", "Zimmer 1", ["zimmer1", "wohnkueche"], "door", 2.5, 3.97, 3.3, 3.97, 2, 0, "end", "confirmed", 1),
-  opening("hall-living-door", "Wohnküche", ["vorraum", "wohnkueche"], "door", -0.16, 6.125, -0.16, 6.975, 2, 0, "start", "confirmed", 1, "glass-clear"),
-  opening("apartment-entry-door", "Wohnungseingang", ["vorraum"], "door", -2.42, 6.11, -2.42, 7.22, 2, 0, "start", "confirmed", -1),
-  opening("hall-bath-door", "Bad", ["vorraum", "bad"], "door", -1.13, 8.2, -0.28, 8.2, 2, 0, "end", "confirmed", 1),
-  // Planmaß: je 80 cm lichte Türbreite, 38 cm Abstand zwischen den
-  // gegenüberliegenden Türrahmen im Vorraum.
-  opening("hall-wc-door", "WC", ["vorraum", "wc"], "door", -2.34, 5.87, -1.54, 5.87, 2, 0, "end", "confirmed", -1),
-  opening("hall-store-door", "Abstellraum", ["vorraum", "abstellraum"], "door", -1.06, 5.87, -0.26, 5.87, 2, 0, "start", "confirmed", 1),
-  opening("living-zimmer2-door", "Zimmer 2", ["wohnkueche", "zimmer2"], "door", 2.78, 8.95, 3.58, 8.95, 2, 0, "end", "confirmed", -1),
-  opening("living-east-window", "Fenster links der Dekowand", ["wohnkueche"], "window", 3.94, 4.98, 4.27, 6.02, 2.42, 0.62, undefined, "plan-scaled"),
-  opening("living-feature-window", "Fenster rechts der Dekowand", ["wohnkueche"], "window", 4.6, 7.05, 4.899, 8.091, 2.35, 0.68, undefined, "plan-scaled"),
-  opening("living-loggia-door", "Balkon / Loggia", ["wohnkueche", "balkon"], "door", 3.76, 8.939, 4.558, 8.893, 2.35, 0, "end", "plan-scaled", 1),
-  opening("zimmer2-balcony-door", "Balkontür Zimmer 2", ["zimmer2", "balkon"], "door", 3.58, 10.02, 3.58, 10.82, 2.42, 0, "end", "confirmed", -1),
-];
-
-const openings: PlannerOpening[] = sourceOpenings.map((source) => {
-  const result = toPlannerOpening(source);
-  return result.id === "hall-bath-door" ? { ...result, visualOpenFraction: 1 } : result;
-});
-
-const defaultOpenDoorIds = new Set<string>(["hall-bath-door"]);
 
 /** Model reference retained for isolated preview; no active placement. */
 export const ZIMMER1_ENTRY_NICHE_MODEL: PlannerBuiltIn = {
@@ -743,27 +651,25 @@ const placements: PlannerPlacement[] = [
   ),
 ];
 
-export const DEFAULT_APARTMENT_DOCUMENT = parsePlannerDocument({
+const defaultInterior = refineRoomLayout({ id: "wohnung-v3", builtIns: finalBuiltIns, placements });
+
+export const DEFAULT_APARTMENT_DOCUMENT = parsePlannerDocument(reconcileApartmentPlan({
   schemaVersion: 3,
   id: "wohnung-v3",
   name: "Wohnungsplanung",
   updatedAt: "2026-10-30T18:30:00.000Z",
-  walls: wallGraph.walls,
-  rooms: wallGraph.rooms,
-  openings,
-  builtIns: alignKitchenFloorZones(ensureHallTejoPillow({ id: "wohnung-v3", builtIns: finalBuiltIns, placements })).builtIns,
+  walls: [],
+  rooms: [],
+  openings: [],
+  builtIns: defaultInterior.builtIns,
   fixtures,
-  placements,
-  doorStates: Object.fromEntries(
-    openings
-      .filter((candidate) => candidate.kind === "door")
-      .map((candidate) => [candidate.id, defaultOpenDoorIds.has(candidate.id) ? "open" : "closed"]),
-  ),
+  placements: defaultInterior.placements,
+  doorStates: { "hall-bath-door": "open" },
   viewPreferences: {
     activeRoomId: null,
     overlays: { dimensions: true, fixtures: false, evidence: false },
   },
-});
+}, true));
 
 /** Replace the existing fixed bedroom pair in older saves without rebasing furniture. */
 export function upgradeZimmer1WallLights(document: PlannerDocumentV3): PlannerDocumentV3 {
@@ -780,146 +686,6 @@ export function upgradeZimmer1WallLights(document: PlannerDocumentV3): PlannerDo
 
 function point(x: number, z: number): Point2 {
   return { x, z };
-}
-
-function room(
-  id: string,
-  name: string,
-  area: number,
-  includedInWnf: boolean,
-  floor: string,
-  outline: Point2[],
-  wnfArea?: number,
-): RoomOutlineInput {
-  return {
-    id,
-    name,
-    area,
-    includedInWnf,
-    wnfArea,
-    outline,
-    surfaces: {
-      floor,
-      walls: id === "wc"
-        ? "tile-white-square"
-        : id === "bad"
-          ? "tile-white-square"
-          : id === "balkon"
-            ? "balcony-facade-grey"
-            : "paint-warm-white",
-      ceiling: "paint-white",
-    },
-    metadata: {
-      source: "Vermietungsplan M 1:50",
-      confidence: "estimated",
-      notes: [
-        `Planfläche ${area.toLocaleString("de-AT", { minimumFractionDigits: 2 })} m² bestätigt`,
-        "Kontur planmaßstäblich abgeleitet; keine vollständige Maßkette im Vermietungsplan",
-      ],
-    },
-  };
-}
-
-function opening(
-  id: string,
-  label: string,
-  rooms: string[],
-  kind: "door" | "window",
-  x1: number,
-  z1: number,
-  x2: number,
-  z2: number,
-  headHeight: number,
-  sillHeight: number,
-  hinge: "start" | "end" | undefined,
-  confidence: "confirmed" | "plan-scaled",
-  swingDirection?: 1 | -1,
-  visualStyle?: PlannerOpening["visualStyle"],
-): LegacyOpening {
-  return { id, label, rooms, kind, start: point(x1, z1), end: point(x2, z2), headHeight, sillHeight, hinge, confidence, swingDirection, visualStyle };
-}
-
-function toPlannerOpening(source: LegacyOpening, forcedKind?: "passage"): PlannerOpening {
-  const wall = findOpeningWall(source);
-  const width = Math.hypot(source.end.x - source.start.x, source.end.z - source.start.z);
-  const startDistance = distance(wall.start, source.start);
-  const endDistance = distance(wall.start, source.end);
-  const hingePoint = source.hinge === "end" ? source.end : source.start;
-  const tangent = {
-    x: (wall.end.x - wall.start.x) / deriveWallLength(wall),
-    z: (wall.end.z - wall.start.z) / deriveWallLength(wall),
-  };
-  const offset = Math.min(startDistance, endDistance);
-  const segmentStart = point(wall.start.x + tangent.x * offset, wall.start.z + tangent.z * offset);
-  const segmentEnd = point(segmentStart.x + tangent.x * width, segmentStart.z + tangent.z * width);
-
-  return {
-    id: source.id,
-    label: source.label,
-    roomIds: source.rooms,
-    wallId: wall.id,
-    offset: Number(offset.toFixed(4)),
-    width: Number(width.toFixed(4)),
-    height: source.headHeight - (source.sillHeight ?? 0),
-    sill: source.sillHeight ?? 0,
-    kind: forcedKind ?? source.kind,
-    hinge: source.kind === "door" && !forcedKind
-      ? distance(segmentStart, hingePoint) <= distance(segmentEnd, hingePoint) ? "start" : "end"
-      : "none",
-    swingDirection: source.swingDirection ?? 1,
-    swingDegrees: source.kind === "door" && !forcedKind ? 90 : 0,
-    visualStyle: source.visualStyle,
-    metadata: {
-      source: "Bestätigtes Wohnungsmodell",
-      confidence: source.confidence === "confirmed" ? "confirmed" : "estimated",
-    },
-  };
-}
-
-function findOpeningWall(source: LegacyOpening): PlannerWall {
-  const candidates = wallGraph.walls
-    .filter((wall) => wall.roomIds.some((roomId) => source.rooms.includes(roomId)))
-    .filter((wall) => pointOnWall(source.start, wall) || pointOnWall(source.end, wall))
-    .filter((wall) => openingCollinearWithWall(source, wall))
-    .sort((left, right) => candidateOpeningScore(source, left) - candidateOpeningScore(source, right));
-  const wall = candidates[0];
-  if (!wall) throw new Error(`No wall found for opening ${source.id}`);
-  return wall;
-}
-
-function openingCollinearWithWall(source: LegacyOpening, wall: PlannerWall) {
-  const length = deriveWallLength(wall);
-  return [source.start, source.end].every((candidate) => Math.abs(
-    (candidate.x - wall.start.x) * (wall.end.z - wall.start.z)
-      - (candidate.z - wall.start.z) * (wall.end.x - wall.start.x),
-  ) / length <= 0.012);
-}
-
-function candidateOpeningScore(source: LegacyOpening, wall: PlannerWall) {
-  const tangent = {
-    x: (wall.end.x - wall.start.x) / deriveWallLength(wall),
-    z: (wall.end.z - wall.start.z) / deriveWallLength(wall),
-  };
-  const projected = [source.start, source.end].map((point) => (
-    (point.x - wall.start.x) * tangent.x + (point.z - wall.start.z) * tangent.z
-  ));
-  const beginsOnWall = Math.min(...projected) >= -0.012 && Math.min(...projected) <= deriveWallLength(wall) + 0.012;
-  return (beginsOnWall ? 0 : 1000) + deriveWallLength(wall);
-}
-
-function pointOnWall(candidate: Point2, wall: PlannerWall) {
-  const length = deriveWallLength(wall);
-  const cross = Math.abs(
-    (candidate.x - wall.start.x) * (wall.end.z - wall.start.z)
-      - (candidate.z - wall.start.z) * (wall.end.x - wall.start.x),
-  ) / length;
-  return cross <= 0.012
-    && distance(wall.start, candidate) <= length + 0.012
-    && distance(wall.end, candidate) <= length + 0.012;
-}
-
-function distance(left: Point2, right: Point2) {
-  return Math.hypot(left.x - right.x, left.z - right.z);
 }
 
 function builtIn(

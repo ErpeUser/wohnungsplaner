@@ -1,3 +1,4 @@
+import { hasReconciledApartmentPlan } from "./apartment-plan-revision.ts";
 import {TILE_SIZE_METRES} from './tile-dimensions.ts';
 import {alignKitchenFloorZones} from './kitchen-floor-layout.ts';
 import { upgradeZimmer1EntryGold, ZIMMER1_ENTRY_ART_ID } from './zimmer1-entry-gold.ts';
@@ -173,7 +174,7 @@ export function hallWheatPrint():PlannerBuiltIn{
 
 /** Pure and idempotent: unrelated furniture, room boundaries and appliances remain. */
 export function refineRoomLayout<T extends {id:string;builtIns:PlannerBuiltIn[];placements?:PlannerPlacement[]}>(document:T):T{
-  if(document.id!=='wohnung-v3')return document;
+  if(document.id!=='wohnung-v3'||hasReconciledApartmentPlan(document))return document;
   document=upgradeZimmer1Ficus(ensureHallTejoPillow(upgradeZimmer1WardrobeBoxes(upgradeZimmer1EntryGold(document))));
   const activeHallDecor=[...hallBasketDecor(),...hallVaseDecor(),hallWheatPrint()];
   const hallIds=new Set(activeHallDecor.map(item=>item.id));

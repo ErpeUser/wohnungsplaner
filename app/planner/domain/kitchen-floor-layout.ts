@@ -1,3 +1,4 @@
+import { hasReconciledApartmentPlan } from "./apartment-plan-revision.ts";
 import { placementPolygon } from "./geometry.ts";
 import type { PlannerBuiltIn } from "./types.ts";
 
@@ -23,7 +24,7 @@ const round = (value: number) => Number(value.toFixed(6));
  * No furniture positions or unrelated built-ins are changed.
  */
 export function alignKitchenFloorZones<T extends { id: string; builtIns: PlannerBuiltIn[] }>(document: T): T {
-  if (document.id !== "wohnung-v3") return document;
+  if (document.id !== "wohnung-v3" || hasReconciledApartmentPlan(document)) return document;
   const items = document.builtIns;
   const edges = EDGE_IDS.map(id => items.find(item => item.id === id && item.roomId === "wohnkueche"));
   if (edges.some(item => !item)) return document;

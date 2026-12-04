@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { PlannerDocumentV3, PlannerWall, Point2, WallRef } from "./types.ts";
 import { roomContainsPlacement } from "./geometry.ts";
+import { isPreservedUnfittedPlanPlacement } from "./apartment-plan-revision.ts";
 
 const FINITE_MESSAGE = "Value must be finite";
 const EPSILON = 0.001;
@@ -73,6 +74,7 @@ const roomSchema = z.object({
   includedInWnf: z.boolean(),
   wnfArea: nonNegativeNumber.optional(),
   boundary: z.array(wallRefSchema).min(3),
+  clearOutline: z.array(pointSchema).min(3).optional(),
   surfaces: z.object({
     floor: entityId,
     walls: entityId,
@@ -81,6 +83,14 @@ const roomSchema = z.object({
   metadata: metadataSchema,
 });
 
+const glazingSchema = z.array(z.object({
+  fraction: positiveNumber.max(1),
+  hinge: z.enum(["start", "end", "fixed"]),
+})).min(1).refine(
+  (fields) => Math.abs(fields.reduce((sum, field) => sum + field.fraction, 0) - 1) <= 0.000001,
+  "Window glazing fractions must sum to one",
+);
+
 const openingSchema = z.object({
   id: entityId,
   label: z.string().trim().min(1),
@@ -88,9 +98,12 @@ const openingSchema = z.object({
   wallId: entityId,
   offset: nonNegativeNumber,
   width: positiveNumber,
+  leafWidth: positiveNumber.optional(),
+  inwardOffset: nonNegativeNumber.optional(),
   height: positiveNumber,
   sill: nonNegativeNumber,
   kind: z.enum(["door", "window", "passage"]),
+  glazing: glazingSchema.optional(),
   hinge: z.enum(["start", "end", "none"]),
   swingDirection: z.union([z.literal(1), z.literal(-1)]).optional(),
   swingDegrees: nonNegativeNumber.max(180),
@@ -215,6 +228,13 @@ const plannerDocumentSchema = z
 
     const openingsByWall = new Map<string, Array<{ offset: number; end: number; id: string }>>();
     for (const opening of document.openings) {
+      if (opening.leafWidth !== undefined
+        && (opening.kind !== "door" || opening.leafWidth > opening.width + 0.000001)) {
+        addIssue(context, ["openings"], "Opening " + opening.id + " has an invalid door leaf width");
+      }
+      if (opening.glazing && opening.kind !== "window") {
+        addIssue(context, ["openings"], "Opening " + opening.id + " has window glazing but is not a window");
+      }
       const wall = wallById.get(opening.wallId);
       if (!wall) {
         addIssue(context, ["openings"], `Opening ${opening.id} references an unknown wall`);
@@ -250,7 +270,9 @@ const plannerDocumentSchema = z
     }
 
     for (const placement of document.placements) {
-      if (roomIds.has(placement.roomId) && !roomContainsPlacement(document, placement.roomId, placement)) {
+      if (roomIds.has(placement.roomId)
+        && !isPreservedUnfittedPlanPlacement(document, placement)
+        && !roomContainsPlacement(document, placement.roomId, placement)) {
         addIssue(context, ["placements"], `Placement ${placement.id} must be fully inside room ${placement.roomId}`);
       }
     }
